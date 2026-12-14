@@ -1,7 +1,7 @@
 // Ergonomie mobilă (≤720px): bară jos, foaie de erori, „Mai multe”.
 // Modulul doar comută clase/atribute; CSS-ul din main.css le folosește exclusiv sub @media (max-width:720px),
 // deci pe desktop nu are niciun efect vizibil. Nu păstrează referințe la elemente (formularul se reconstruiește).
-import { getRaw, format2 } from './numeric.js?v=0.9-beta-31';
+import { getRaw, format2 } from './numeric.js?v=0.9-beta-32';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));

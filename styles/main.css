@@ -2218,6 +2218,57 @@ body.has-xml-sidebar .container {
     }
 }
 
+/* Mobil: culori pe secțiuni (varianta C) — dungă colorată pe fiecare card, la deschidere
+   fundal nuanțat + titlu colorat fix sus, ca să știi în ce secțiune ești când derulezi */
+@media (max-width: 720px) {
+    [data-m-sec="doc"]      { --sc: #2563eb; --st: #eff6ff; }
+    [data-m-sec="supplier"] { --sc: #16a34a; --st: #f0fdf4; }
+    [data-m-sec="customer"] { --sc: #d97706; --st: #fffbeb; }
+    [data-m-sec="note"]     { --sc: #64748b; --st: #f8fafc; }
+    [data-m-sec="delivery"] { --sc: #0d9488; --st: #f0fdfa; }
+    [data-m-sec="payment"]  { --sc: #7c3aed; --st: #f5f3ff; }
+    [data-m-sec="charges"]  { --sc: #e11d48; --st: #fff1f2; }
+    [data-m-sec="lines"]    { --sc: #4f46e5; --st: #eef2ff; }
+
+    body.m-acc [data-m-sec] {
+        border-left: 4px solid var(--sc);
+    }
+
+    body.m-acc [data-m-sec].m-open {
+        background: var(--st);
+    }
+
+    body.m-acc [data-m-sec].m-open > .section-title {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        margin: -18px -20px var(--space-3);
+        padding: 10px 20px;
+        border-radius: var(--radius-md) var(--radius-md) 0 0;
+        background: var(--sc);
+        color: #fff;
+    }
+
+    /* la pasul 5 din Factură Nouă, sub bara fixă de pași */
+    body.m-wiz [data-m-sec].m-open > .section-title {
+        top: 45px;
+    }
+
+    body.m-acc [data-m-sec].m-open > .section-title::before {
+        color: #fff;
+    }
+
+    body.m-acc [data-m-sec].m-open > .section-title button {
+        background: #fff;
+        border-color: #fff;
+        color: var(--sc);
+    }
+
+    body.m-acc [data-m-sec].m-open :is(input, select, textarea) {
+        background-color: var(--surface);
+    }
+}
+
 /* Mobil P4: pași pentru factura nouă (body.m-wiz, body[data-m-step]) */
 @media (max-width: 720px) {
     .m-bar-back,

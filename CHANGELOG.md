@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-32 - 14.12.2026
+
+### Modifications
+- Mobil (≤720px): fiecare secțiune are culoarea ei (dungă în stânga). Secțiunea deschisă are fundal nuanțat, iar titlul ei, colorat, rămâne fix sus când derulezi, ca să știi mereu în ce secțiune ești.
+
 ## 0.9-beta-31 - 14.12.2026
 
 ### Modifications

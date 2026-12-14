@@ -307,6 +307,22 @@ test.describe('P3 — acordeon la corectarea unui XML incarcat', () => {
   });
 });
 
+test.describe('culori pe sectiuni (varianta C)', () => {
+  const titleBox = (page: any, sec: string) => page.locator(`[data-m-sec="${sec}"] > .section-title`).boundingBox();
+
+  test('sectiunea deschisa: titlul colorat ramane sus la derulare; sectiunile au culori diferite', async ({ page }) => {
+    await openWithFixture(page);
+    await openSec(page, 'supplier');
+    const bg = (sec: string) => page.locator(`[data-m-sec="${sec}"]`).evaluate((e: Element) => getComputedStyle(e).borderLeftColor);
+    expect(await bg('supplier')).not.toBe(await bg('customer'));
+    await page.evaluate(() => { const s = document.querySelector('[name="supplierCity"]')!; window.scrollTo(0, s.getBoundingClientRect().top + scrollY - 250); });
+    const b = await titleBox(page, 'supplier');
+    expect(Math.round(b!.y)).toBe(0);
+    await expect(page.locator('[data-m-sec="supplier"] > .section-title')).toHaveCSS('color', 'rgb(255, 255, 255)');
+  });
+
+});
+
 test.describe('P4 — pasi pentru factura noua', () => {
   const startWizard = async (page: any) => {
     await openApp(page);
@@ -327,6 +343,17 @@ test.describe('P4 — pasi pentru factura noua', () => {
     await expect(next(page)).toBeVisible();
     await expect(next(page)).toHaveAttribute('aria-label', 'Continuă: Furnizor');
     await expect(page.getByRole('button', { name: 'Salvează XML' })).toHaveCount(0);
+  });
+
+  test('pasul 5: titlul sectiunii deschise sta fix sub bara de pasi, nu sub ea', async ({ page }) => {
+    await startWizard(page);
+    await page.locator('.m-steps button').nth(4).tap();
+    await expect(page.locator('body')).toHaveAttribute('data-m-step', '5');
+    await openSec(page, 'supplier');
+    await page.evaluate(() => { const s = document.querySelector('[name="supplierCity"]')!; window.scrollTo(0, s.getBoundingClientRect().top + scrollY - 250); });
+    const steps = await page.locator('.m-steps').boundingBox();
+    const title = await page.locator('[data-m-sec="supplier"] > .section-title').boundingBox();
+    expect(Math.abs(title!.y - (steps!.y + steps!.height))).toBeLessThanOrEqual(1);
   });
 
   test('parcurgerea pasilor nu dubleaza campurile; "Client" din progres sare la pasul 3; pasul 5 salveaza', async ({ page }) => {
