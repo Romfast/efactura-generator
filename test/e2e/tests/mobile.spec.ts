@@ -307,6 +307,63 @@ test.describe('P3 — acordeon la corectarea unui XML incarcat', () => {
   });
 });
 
+test.describe('erorile se vad in sectiune si se recalculeaza la scriere', () => {
+  const newInvoiceStep2 = async (page: any) => {
+    await openApp(page);
+    await page.getByRole('button', { name: 'Factură Nouă' }).tap();
+    await page.locator('#btnGenerateInvoice').tap();
+    await page.locator('.m-bar-next').tap();
+    await expect(page.locator('body')).toHaveAttribute('data-m-step', '2');
+  };
+  const supErrs = (page: any) => page.locator('[data-m-sec="supplier"] > .m-sec-errs .m-sec-err');
+
+  test('sectiunea deschisa listeaza erorile ei (Obligatoriu + mesaj); tap duce la camp', async ({ page }) => {
+    await newInvoiceStep2(page);
+    await expect(supErrs(page).first()).toBeVisible();
+    await expect(supErrs(page).first()).toContainText('Obligatoriu');
+    const n = await supErrs(page).count();
+    expect(n).toBeGreaterThan(0);
+    await supErrs(page).filter({ hasText: /nume/i }).first().tap();
+    await expect(page.locator('[name="supplierName"]')).toBeFocused();
+  });
+
+  test('completarea Furnizorului scade imediat numarul de erori (fara alta actiune)', async ({ page }) => {
+    await newInvoiceStep2(page);
+    const before = await supErrs(page).count();
+    await page.locator('[name="supplierName"]').fill('ROMFAST SRL');
+    await expect.poll(() => supErrs(page).count()).toBe(before - 1);
+    await expect(page.locator('[data-m-goto="2"]')).toHaveAttribute('data-m-count', String(before - 1));
+  });
+
+  test('"Cauta" ANAF pe furnizor recalculeaza erorile (receiver simulat)', async ({ page }) => {
+    await page.route(/anaf\.ro\//, r => r.abort());
+    await page.route(/receiver\.php\?action=ping/, r => r.fulfill({ json: { pong: true } }));
+    await page.route(/receiver\.php\?action=cif/, r => r.fulfill({ json: {
+      found: true, cui: 1879855, denumire: 'ROMFAST SRL', nrRegCom: 'J13/626/1991', tvaActiv: true,
+      strada: 'Bld. Mamaia 17', adresa: 'BLD. MAMAIA 17, CONSTANTA', oras: 'CONSTANTA', judetCod: 'RO-CT', codPostal: '900000' } }));
+    await newInvoiceStep2(page);
+    await expect(supErrs(page).first()).toBeVisible();
+    await page.locator('[name="supplierVAT"]').fill('1879855');
+    await expect(page.locator('#btnLookupSupplierCif')).toBeVisible({ timeout: 8000 });
+    await page.locator('#btnLookupSupplierCif').tap();
+    await expect(page.locator('[name="supplierName"]')).toHaveValue('ROMFAST SRL');
+    await expect(supErrs(page)).toHaveCount(0);
+    await expect(page.locator('[data-m-goto="2"]')).not.toHaveAttribute('data-m-count', /./);
+  });
+
+  test('"Foloseste profil" recalculeaza erorile', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('efactura.profil.v1', JSON.stringify({
+      supplierName: 'ROMFAST SRL', supplierVAT: 'RO1879855', supplierCompanyId: 'J13/626/1991',
+      supplierAddress: 'Bld. Mamaia 17', supplierCountrySubentity: 'RO-CT', supplierCity: 'Constanța', supplierCountry: 'RO' })));
+    await newInvoiceStep2(page);
+    await page.locator('[name="supplierName"]').fill('');
+    await expect(supErrs(page).first()).toBeVisible();
+    await page.locator('#btnUseProfile').tap();
+    await expect(supErrs(page)).toHaveCount(0);
+    await expect(page.locator('[data-m-goto="2"]')).not.toHaveAttribute('data-m-count', /./);
+  });
+});
+
 test.describe('culori pe sectiuni (varianta C)', () => {
   const titleBox = (page: any, sec: string) => page.locator(`[data-m-sec="${sec}"] > .section-title`).boundingBox();
 

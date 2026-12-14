@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9-beta-33 - 14.12.2026
+
+### New Features
+- Mobil (≤720px): secțiunea deschisă arată sub titlu lista problemelor ei, fiecare cu mesajul și eticheta „Obligatoriu” (ANAF respinge factura fără) sau „Recomandat”. Atingerea unei probleme duce la câmp.
+
+### Modifications
+- Mobil: butoanele din titlul colorat (profil furnizor, Adaugă…) sunt compacte, pe un rând sub titlu; starea (✓ / N erori) stă în colțul din dreapta.
+
+### Bugfixes
+- Fixed: numărul de erori (panoul BR, bara de jos, pașii, titlurile) nu se actualiza la completarea Furnizorului/Clientului și nici după „Folosește profil” sau „Caută” (ANAF). Rămânea vechi până la altă acțiune (ex. modificarea totalurilor). Acum regulile se reevaluează la orice câmp.
+
 ## 0.9-beta-32 - 14.12.2026
 
 ### Modifications

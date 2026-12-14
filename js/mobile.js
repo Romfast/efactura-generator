@@ -1,7 +1,7 @@
 // Ergonomie mobilă (≤720px): bară jos, foaie de erori, „Mai multe”.
 // Modulul doar comută clase/atribute; CSS-ul din main.css le folosește exclusiv sub @media (max-width:720px),
 // deci pe desktop nu are niciun efect vizibil. Nu păstrează referințe la elemente (formularul se reconstruiește).
-import { getRaw, format2 } from './numeric.js?v=0.9-beta-32';
+import { getRaw, format2 } from './numeric.js?v=0.9-beta-33';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -123,11 +123,36 @@ function critBySection(violations) {
     return m;
 }
 
+const isCrit = (v) => v.severity === 'fatal' || v.severity === 'error';
+
+// Lista problemelor secțiunii, sub titlu: ce anume e greșit și dacă e obligatoriu. Tap → câmpul.
+function refreshSecErrors(sec, t, violations) {
+    const own = violations.filter(v => v.fieldRef && $(v.fieldRef)?.closest('[data-m-sec]') === sec)
+        .sort((a, b) => isCrit(b) - isCrit(a));
+    let box = $(':scope > .m-sec-errs', sec);
+    if (!own.length) { box?.remove(); return; }
+    if (!box) { box = document.createElement('div'); box.className = 'm-sec-errs'; t.after(box); }
+    box.replaceChildren(...own.map(v => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'm-sec-err' + (isCrit(v) ? ' is-crit' : '');
+        b.dataset.fieldRef = v.fieldRef;
+        const tag = document.createElement('span');
+        tag.className = 'm-sec-err-tag';
+        tag.textContent = isCrit(v) ? 'Obligatoriu' : 'Recomandat';
+        const msg = document.createElement('span');
+        msg.textContent = v.message;
+        b.append(tag, msg);
+        return b;
+    }));
+}
+
 function refreshSections(violations) {
     const crit = critBySection(violations);
     $$('[data-m-sec]').forEach(sec => {
         const t = $(':scope > .section-title', sec);
         if (!t) return;
+        refreshSecErrors(sec, t, violations);
         const sum = SUMMARY[sec.dataset.mSec]?.() || '';
         const n = crit.get(sec) || 0;
         t.dataset.mSummary = sum || '—';
@@ -227,6 +252,19 @@ export function revealField(el) {
 }
 
 document.addEventListener('click', (e) => {
+    const err = e.target.closest('.m-sec-err');
+    if (err) {
+        const target = $(err.dataset.fieldRef);
+        if (!target) return;
+        revealField(target);
+        target.scrollIntoView({ block: 'center' });
+        target.classList.remove('br-field-highlight');
+        void target.offsetWidth;
+        target.classList.add('br-field-highlight');
+        setTimeout(() => target.classList.remove('br-field-highlight'), 2100);
+        target.focus?.();
+        return;
+    }
     const more = e.target.closest('[data-m-more]');
     if (more) {
         const open = more.closest('[data-m-sec]').classList.toggle('m-more-open');

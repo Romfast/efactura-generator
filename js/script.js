@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-32';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-33';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2,
     setRaw, getRaw, markDirty, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-32';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-32';
+} from './numeric.js?v=0.9-beta-33';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-33';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-32';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-32';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-32';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-32';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-32';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-32';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-33';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-33';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-33';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-33';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-33';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-33';
 
 // Constants
 const XML_NAMESPACES = {
@@ -1679,9 +1679,10 @@ function initializeUI() {
     if (invoiceForm) {
         invoiceForm.addEventListener('input', () => _markActiveDirty());
         invoiceForm.addEventListener('change', () => _markActiveDirty());
-        // Livrare: regulile BR-IC-11/12 se reevaluează live
+        // Regulile BR se reevaluează live la orice câmp (înainte doar Livrare/scadență/tip,
+        // iar numărul de erori rămânea vechi după completarea Furnizorului/Clientului)
         ['input', 'change'].forEach(ev => invoiceForm.addEventListener(ev, (e) => {
-            if (e.target.name && (e.target.name.startsWith('delivery') || e.target.name === 'dueDate' || e.target.name === 'invoiceTypeCode')) _updateBRPanel();
+            if (e.target.name) _updateBRPanel();
         }));
     }
 }
@@ -1733,6 +1734,7 @@ function useSupplierProfile() {
         const el = document.querySelector(`[name="${f}"]`);
         if (el && profile[f] !== undefined) el.value = profile[f];
     });
+    _updateBRPanel();
     showToast('Profil furnizor aplicat.', 'success');
 }
 
@@ -4966,6 +4968,9 @@ window.lookupCif = async function(party) {
             set('City', result.oras);
         }
         set('Phone',   result.telefon);
+        // câmpurile s-au completat fără evenimente: CIF-ul re-validat, erorile BR recalculate
+        document.querySelector(`[name="${prefix}VAT"]`)?.dispatchEvent(new Event('blur'));
+        _updateBRPanel();
 
         // Toast cu status TVA + eFactura
         const statuses = [
@@ -5597,7 +5602,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-32';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-33';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

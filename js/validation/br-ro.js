@@ -11,8 +11,8 @@
  * Toate funcțiile sunt pure — fără acces DOM, fără efecte secundare.
  */
 
-import { validateCIF } from './cif.js?v=0.9-beta-32';
-import { validateIBAN } from './iban.js?v=0.9-beta-32';
+import { validateCIF } from './cif.js?v=0.9-beta-33';
+import { validateIBAN } from './iban.js?v=0.9-beta-33';
 
 // Coduri TVA valide per CIUS-RO
 const VALID_VAT_TYPES = ['S', 'AE', 'O', 'Z', 'E', 'K', 'G'];

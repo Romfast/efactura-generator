@@ -2218,6 +2218,53 @@ body.has-xml-sidebar .container {
     }
 }
 
+/* Lista erorilor din secțiune: doar pe mobil */
+.m-sec-errs {
+    display: none;
+}
+
+@media (max-width: 720px) {
+    .m-sec-errs {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+        margin-bottom: var(--space-3);
+    }
+
+    .m-sec-err {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        width: 100%;
+        min-height: 44px;
+        padding: var(--space-2) var(--space-3);
+        background: var(--warning-soft);
+        border: 1px solid #fcd34d;
+        border-radius: var(--radius-sm);
+        text-align: left;
+        font: 400 13px/1.35 'Geist', system-ui, sans-serif;
+        color: var(--text);
+        cursor: pointer;
+    }
+
+    .m-sec-err.is-crit {
+        background: var(--danger-soft);
+        border-color: #fca5a5;
+    }
+
+    .m-sec-err-tag {
+        font: 600 11px 'Geist Mono', monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--warning);
+    }
+
+    .m-sec-err.is-crit .m-sec-err-tag {
+        color: var(--danger);
+    }
+}
+
 /* Mobil: culori pe secțiuni (varianta C) — dungă colorată pe fiecare card, la deschidere
    fundal nuanțat + titlu colorat fix sus, ca să știi în ce secțiune ești când derulezi */
 @media (max-width: 720px) {
@@ -2255,13 +2302,35 @@ body.has-xml-sidebar .container {
     }
 
     body.m-acc [data-m-sec].m-open > .section-title::before {
+        position: absolute;
+        top: 12px;
+        right: 20px;
         color: #fff;
+    }
+
+    /* titlul pe primul rând (starea în colț), butoanele pe rândul doi, pe toată lățimea */
+    body.m-acc [data-m-sec].m-open > .section-title {
+        row-gap: 6px;
+    }
+
+    body.m-acc [data-m-sec].m-open > .section-title::after {
+        content: "";
+        order: 1;
+        flex: 0 0 100%;
+        height: 0;
+    }
+
+    body.m-acc [data-m-sec].m-open > .section-title button {
+        order: 2;
     }
 
     body.m-acc [data-m-sec].m-open > .section-title button {
         background: #fff;
         border-color: #fff;
         color: var(--sc);
+        min-height: 28px;
+        padding: 2px 8px;
+        font-size: 12px;
     }
 
     body.m-acc [data-m-sec].m-open :is(input, select, textarea) {
