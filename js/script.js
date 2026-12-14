@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-35';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-36';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2,
     setRaw, getRaw, markDirty, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-35';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-35';
+} from './numeric.js?v=0.9-beta-36';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-36';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-35';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-35';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-35';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-35';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-35';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-35';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-36';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-36';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-36';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-36';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-36';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-36';
 
 // Constants
 const XML_NAMESPACES = {
@@ -1423,7 +1423,14 @@ function updateCountyVisibility(countrySelect, countySelect) {
     countySelect.required = showCounty;
     // livrare în afara RO: subdiviziunea ISO 3166-2 se scrie ca text (BR-RO-211)
     const other = countySelect.name === 'deliveryCountrySubentity' ? document.querySelector('[name="deliverySubdivision"]') : null;
-    if (other) other.style.display = (countrySelect.value && !showCounty) ? 'block' : 'none';
+    const showOther = !!other && !!countrySelect.value && !showCounty;
+    if (other) other.style.display = showOther ? 'block' : 'none';
+    // fără niciun câmp vizibil, eticheta „Județ” nu rămâne singură
+    const group = countySelect.closest('.form-group');
+    if (group) {
+        group.style.display = (showCounty || showOther) ? '' : 'none';
+        group.toggleAttribute('data-no-county', !(showCounty || showOther)); // pe mobil Orașul ia rândul întreg
+    }
 }
 
 // București: orașul e întotdeauna SECTOR1..SECTOR6 (CIUS-RO), nu ce dă ANAF/XML-ul
@@ -5606,7 +5613,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-35';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-36';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

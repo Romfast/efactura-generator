@@ -1940,6 +1940,11 @@ body.has-xml-sidebar .container {
         grid-column: auto;
     }
 
+    /* Județ ascuns (fără țară / țară străină): Orașul nu rămâne pe jumătate de rând */
+    .form-group[data-no-county] + .form-group.m-half {
+        grid-column: 1 / -1;
+    }
+
     /* era mai lat decât ecranul (IBAN cu minim 240px) și lărgea toată pagina */
     .payment-means-grid {
         grid-template-columns: minmax(0, 1fr);

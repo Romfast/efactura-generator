@@ -195,3 +195,46 @@ test.describe('livrare: reguli BR-IC-11 / BR-IC-12 / BR-57', () => {
     await expect(page.locator('#deliveryFields')).toBeVisible();
   });
 });
+
+test.describe('eticheta Județ nu ramane singura', () => {
+  const countyGroup = (page: any, party: string) =>
+    page.locator(`[name="${party}CountrySubentity"]`).locator('xpath=ancestor::div[contains(@class,"form-group")][1]');
+
+  test('Livrare: fara tara nu se vede deloc; RO = lista de judete; DE = subdiviziune text', async ({ page }) => {
+    await openApp(page);
+    await page.locator('#btnToggleDelivery').click();
+    await expect(page.locator('[name="deliveryAddress"]')).toBeVisible();
+    await expect(countyGroup(page, 'delivery')).toBeHidden();
+    await page.locator('[name="deliveryCountry"]').selectOption('RO');
+    await expect(countyGroup(page, 'delivery')).toBeVisible();
+    await expect(page.locator('[name="deliveryCountrySubentity"]')).toBeVisible();
+    await page.locator('[name="deliveryCountry"]').selectOption('DE');
+    await expect(countyGroup(page, 'delivery')).toBeVisible();
+    await expect(page.locator('[name="deliverySubdivision"]')).toBeVisible();
+    await expect(page.locator('[name="deliveryCountrySubentity"]')).toBeHidden();
+  });
+
+  test('Furnizor strain: grupul Județ dispare cu totul; inapoi la RO reapare', async ({ page }) => {
+    await openApp(page);
+    await expect(countyGroup(page, 'supplier')).toBeVisible();
+    await page.locator('[name="supplierCountry"]').selectOption('DE');
+    await expect(countyGroup(page, 'supplier')).toBeHidden();
+    await page.locator('[name="supplierCountry"]').selectOption('RO');
+    await expect(countyGroup(page, 'supplier')).toBeVisible();
+  });
+
+  test('mobil: fara Județ, Orasul ia toata latimea', async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 915 });
+    await openApp(page);
+    await page.locator('[data-m-sec="delivery"] > .section-title').click();
+    const w = async (n: string) => (await page.locator(`[name="${n}"]`).boundingBox())!.width;
+    expect(Math.abs(await w('deliveryCity') - await w('deliveryAddress'))).toBeLessThanOrEqual(1);
+    await page.locator('[name="deliveryCountry"]').selectOption('RO');
+    expect(await w('deliveryCity')).toBeLessThan(await w('deliveryAddress') * 0.6);
+  });
+
+  test('XML cu livrare in DE: subdiviziunea se vede cu eticheta ei', async ({ page }) => {
+    await openWithFixture(page, 'factura-k-livrare.xml');
+    await expect(countyGroup(page, 'delivery')).toBeVisible();
+  });
+});

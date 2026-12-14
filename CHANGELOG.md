@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-36 - 14.12.2026
+
+### Bugfixes
+- Fixed: eticheta „Județ” rămânea singură, fără câmp, la Livrare fără țară aleasă și la Furnizor/Client cu țară străină. Acum tot grupul se ascunde, iar pe mobil Orașul ia rândul întreg.
+
 ## 0.9-beta-35 - 14.12.2026
 
 ### Bugfixes
