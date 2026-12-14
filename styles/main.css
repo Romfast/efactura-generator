@@ -1735,7 +1735,7 @@ div.card-actions {
     animation: br-field-flash 2s ease-out forwards;
 }
 
-/* Mobile ≤720px: bottom-bar fix 44px (D20) */
+/* Mobile ≤720px: bara jos + foaie de erori (vezi blocul „Mobil” de la sfârșit) */
 @media (max-width: 720px) {
     .br-panel {
         bottom: 0;
@@ -1743,10 +1743,15 @@ div.card-actions {
         left: 0;
         width: 100%;
         max-width: 100%;
-        border-radius: 0;
+        border-radius: var(--radius-md) var(--radius-md) 0 0;
         border-left: none;
         border-right: none;
         border-bottom: none;
+        z-index: 900;
+    }
+
+    .br-panel:not(.is-expanded) {
+        display: none;
     }
 
     .br-panel__header {
@@ -1761,7 +1766,7 @@ div.card-actions {
     }
 
     .br-panel__body {
-        max-height: calc(100vh - 120px);
+        max-height: 70vh;
     }
 }
 
@@ -1891,5 +1896,148 @@ body.has-xml-sidebar .container {
 
     .xml-sidebar-header {
         display: none;
+    }
+}
+
+/* ----------------------------------------------------------------------------
+   Mobil ≤720px — bara de jos, „Mai multe”, grile pe 2 coloane (js/mobile.js)
+   Pe desktop elementele noi sunt ascunse; nimic de mai jos nu se aplică.
+   ---------------------------------------------------------------------------- */
+
+.m-bar,
+.m-more-btn {
+    display: none;
+}
+
+@media (max-width: 720px) {
+    :root {
+        --m-bar-h: 56px;
+    }
+
+    /* 16px: sub 16px iOS face zoom la fiecare focus (excepție de la DESIGN.md, 14px) */
+    input.form-input,
+    select.form-input,
+    textarea.form-input,
+    .form-input.mono,
+    .form-input.num {
+        font-size: 16px;
+    }
+
+    .compact-grid,
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .compact-grid > .form-group,
+    .grid > .form-group {
+        grid-column: 1 / -1;
+    }
+
+    .compact-grid > .form-group.m-half,
+    .grid > .form-group.m-half {
+        grid-column: auto;
+    }
+
+    /* era mai lat decât ecranul (IBAN cu minim 240px) și lărgea toată pagina */
+    .payment-means-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .payment-means-grid > button {
+        justify-self: end;
+    }
+
+    .m-rare:not(.m-has),
+    .m-ref:not(.m-has) {
+        display: none;
+    }
+
+    .m-more-open .m-rare:not(.m-has),
+    .m-more-open .m-ref:not(.m-has) {
+        display: block;
+    }
+
+    .m-more-btn {
+        display: block;
+        grid-column: 1 / -1;
+        min-height: 44px;
+        background: transparent;
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-sm);
+        color: var(--text-muted);
+        font-family: 'Geist', system-ui, sans-serif;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+    }
+
+    .button-group > button[onclick="saveXML()"] {
+        display: none;
+    }
+
+    body {
+        padding-bottom: var(--m-bar-h);
+    }
+
+    .m-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 800;
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        min-height: var(--m-bar-h);
+        padding: var(--space-2) var(--space-3);
+        background: var(--surface);
+        border-top: 1px solid var(--border-strong);
+        box-sizing: border-box;
+    }
+
+    /* tastatura Android ridică bara peste câmpul editat: o ascundem cât se scrie */
+    body:has(#invoiceForm :focus) .m-bar {
+        display: none;
+    }
+
+    .m-bar-total {
+        font-size: 16px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .m-bar-err {
+        flex: 1;
+        min-height: 44px;
+        padding: 0 var(--space-2);
+        background: transparent;
+        border: none;
+        text-align: left;
+        font-family: 'Geist', system-ui, sans-serif;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--success);
+        cursor: pointer;
+    }
+
+    .m-bar-err.is-warn {
+        color: var(--warning);
+    }
+
+    .m-bar-err.is-bad {
+        color: var(--danger);
+    }
+
+    .m-bar .button {
+        min-height: 44px;
+    }
+
+    /* textul vine din CSS: un al doilea „Salvează XML” în DOM ar încurca getByText pe desktop */
+    .m-bar-save::before {
+        content: "Salvează XML";
+    }
+
+    .toast-container {
+        bottom: calc(var(--space-4) + var(--m-bar-h));
     }
 }

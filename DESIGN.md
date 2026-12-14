@@ -229,10 +229,15 @@ Comportament:
 - Update live pe orice `updateTotals()` / `refreshTotals()` și după `parseXML()`.
 - `role="region"` + `aria-label="Probleme de validare"` + `aria-live="polite"`.
 
-Mobile ≤720px (D20):
-- `position: fixed; bottom: 0; left: 0; right: 0; width: 100%;`
-- Header: `min-height: 44px; border-top: 3px solid --warning; background: --warning-soft;`
-- Panel cu erori critice: `border-top-color: --danger; background: --danger-soft`.
+Mobile ≤720px (D20, înlocuit în v0.9-beta-27): panoul plutitor nu mai există ca bară; devine **foaie de jos** (vezi „Bara de jos mobilă”).
+
+### Bara de jos mobilă (≤720px, `js/mobile.js`)
+
+Bară fixă `bottom: 0`, `z-index: 800`, `--surface`, `border-top: 1px solid --border-strong`, înălțime `--m-bar-h` (56px), ținte de 44px. Conține: totalul (Geist Mono 700, 16px, `.m-bar-total`), numărul de erori critice (`.m-bar-err`, text colorat `--danger` / `--warning` / `--success`, fără emoji în afară de „✓” existent) și singurul buton „Salvează XML” vizibil pe mobil (cel din antet se ascunde). Se ascunde cât timp un câmp are focus (`body:has(#invoiceForm :focus)`), ca tastatura să nu o ridice peste câmp. Toast-urile se mută deasupra ei.
+
+Foaia de erori: panoul BR extins devine `bottom: 0; max-height: 70vh; z-index: 900`, colțuri sus `--radius-md`, antet cu aceleași culori de severitate; închis, e `display: none` (se deschide doar din bară). Alegerea unei erori închide foaia și duce la câmp (`revealField`).
+
+„Mai multe”: câmpurile rare (`.m-rare`, `.m-ref`) sunt ascunse până la butonul „Mai multe” (chenar punctat, 44px, `--text-muted`) sau până au valoare/eroare (`.m-has`). Grile pe 2 coloane pentru perechi scurte (`.m-half`: Județ/Oraș, Cantitate/UM).
 
 ### Drop-zone (empty state pentru încărcare XML)
 
@@ -333,3 +338,5 @@ Folosit inline în butoane ("Se validează… ⠹") și în badges/labels async.
 | 2026-04-30 | Border + subtle shadow over heavy box-shadow | Modernă convenție 2025+. Heavy shadow = SaaS 2010s. Border = clean editorial. Shadow rezidual `0 1px 2px rgba(0,0,0,0.03)` doar pentru lift sutil. |
 | 2026-04-30 | Bunny Fonts over Google Fonts CDN | Privacy-first (GDPR-friendly pentru audiența RO). Aceeași API ca Google Fonts. Fallback: system-ui dacă CDN cade. |
 | 2026-04-30 | PR-CSS: Toast + Drop-zone + Spinner Mono adăugate la Components | D17: PR-CSS introduce primele 3 componente noi (din lista plan/2026-04-30): Toast pentru notificări sistem (D14), Drop-zone pentru empty state (D13), Spinner Mono cycle pentru ANAF call states (D8). Toate compatibile cu posture industrial / utilitarian — text-only, semantic-soft backgrounds, zero icons. |
+| 2026-12-14 | Mobil ≤720px: inputuri de 16px (excepție de la 14px din Typography/Inputs) | Sub 16px iOS Safari face zoom automat la fiecare focus pe un câmp, iar pagina rămâne mărită. 16px e singura soluție fără a bloca zoom-ul utilizatorului. Desktopul rămâne la 14px. Aprobat de Marius. |
+| 2026-12-14 | Mobil: bară de jos + foaie de erori în loc de panou BR plutitor; câmpuri rare în „Mai multe” | Un singur buton Salvează la îndemâna degetului mare, erori la o atingere, formular mai scurt. Nr. înregistrare și Țară rămân vizibile (Țara condiționează Județul și regulile BR). |

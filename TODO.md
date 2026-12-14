@@ -7,6 +7,13 @@
 - [ ] Investigați rsync delete pe prod-romfast care lasă receiver.php afară din deploy
 - [ ] Tests E2E iter 2: acoperire PR-A13 (catalog IndexedDB), PR-A14 (bulk import), PR-A19 (numerotare automată serie)
 
+## Redesign mobil (≤720px) — plan în 4 faze
+- [x] P1 (beta-27): bară jos, foaie de erori, „Mai multe”, inputuri 16px, inputmode
+- [ ] P2 (beta-28): linii compacte, Defalcare TVA restrânsă
+- [ ] P3 (beta-29): acordeon la corectarea unui XML încărcat
+- [ ] P4 (beta-30): pași (wizard) la factură nouă
+- [ ] Regenerează pe Windows baseline-urile vizuale mobile: `--project=visual --update-snapshots -g mobil`
+
 ## Prioritare
 - [x] Inițializare și editare discount linie factură
 

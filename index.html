@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=geist:400,500,600,700|geist-mono:400,500,600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pikaday/1.8.0/css/pikaday.min.css">
-    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-26">
+    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-27">
     <link rel="shortcut icon" href="./favicon.ico" type="image/x-icon" />
 </head>
 <body>
@@ -48,7 +48,7 @@
             <!-- Details Grid -->
             <div class="details-grid">
                 <!-- Invoice Details -->
-                <div class="form-section invoice-details">
+                <div class="form-section invoice-details" data-m-sec="doc" data-m-step="1">
                     <h2 class="section-title">Detalii Factură</h2>
                     <div class="compact-grid">
                         <div class="form-group">
@@ -67,14 +67,14 @@
                         <div class="form-group">
                             <label class="form-label">Data Emiterii</label>
                             <div class="date-input-container">
-                                <input type="text" class="form-input date-input num" name="issueDate" placeholder="dd.mm.yyyy" maxlength="10" pattern="\d{2}.\d{2}.\d{4}">
+                                <input type="text" class="form-input date-input num" inputmode="numeric" name="issueDate" placeholder="dd.mm.yyyy" maxlength="10" pattern="\d{2}.\d{2}.\d{4}">
                                 <button type="button" class="calendar-button" tabindex="-1">📅</button>
                             </div>
                         </div>
                         <div class="form-group">
                             <label class="form-label">Data Scadentă</label>
                             <div class="date-input-container">
-                                <input type="text" class="form-input date-input num" name="dueDate" placeholder="dd.mm.yyyy" maxlength="10" pattern="\d{2}.\d{2}.\d{4}">
+                                <input type="text" class="form-input date-input num" inputmode="numeric" name="dueDate" placeholder="dd.mm.yyyy" maxlength="10" pattern="\d{2}.\d{2}.\d{4}">
                                 <button type="button" class="calendar-button" tabindex="-1">📅</button>
                             </div>
                         </div>
@@ -82,26 +82,27 @@
                             <label class="form-label">Monedă Factură</label>
                             <input type="text" class="form-input mono" name="documentCurrencyCode" value="RON" maxlength="3" style="text-align:left">
                         </div>
-                        <div class="form-group">
+                        <div class="form-group m-rare">
                             <label class="form-label">Monedă TVA (opțional)</label>
                             <input type="text" class="form-input mono" name="taxCurrencyCode" maxlength="3" style="text-align:left">
                         </div>
-                        <div class="form-group">
+                        <div class="form-group m-ref">
                             <label class="form-label">Factură Referită (nr.)</label>
                             <input type="text" class="form-input mono" name="billingRefId" placeholder="Nr. factură originală" style="text-align:left">
                         </div>
-                        <div class="form-group">
+                        <div class="form-group m-ref">
                             <label class="form-label">Data Factură Referită</label>
                             <div class="date-input-container">
-                                <input type="text" class="form-input date-input num" name="billingRefDate" placeholder="dd.mm.yyyy" maxlength="10" pattern="\d{2}.\d{2}.\d{4}">
+                                <input type="text" class="form-input date-input num" inputmode="numeric" name="billingRefDate" placeholder="dd.mm.yyyy" maxlength="10" pattern="\d{2}.\d{2}.\d{4}">
                                 <button type="button" class="calendar-button" tabindex="-1">📅</button>
                             </div>
                         </div>
+                        <button type="button" class="m-more-btn" data-m-more>Mai multe</button>
                     </div>
                 </div>
 
                 <!-- Supplier Details -->
-                <div class="form-section party-details">
+                <div class="form-section party-details" data-m-sec="supplier" data-m-step="2">
                     <h2 class="section-title">
                         Detalii Furnizor
                         <span class="card-actions" id="supplierProfileActions">
@@ -121,7 +122,7 @@
                         <div class="form-group">
                             <label class="form-label">Cod TVA</label>
                             <div class="input-with-action">
-                                <input type="text" class="form-input mono" name="supplierVAT" style="text-align:left">
+                                <input type="text" class="form-input mono" name="supplierVAT" autocapitalize="characters" spellcheck="false" autocomplete="off" style="text-align:left">
                                 <button type="button" id="btnLookupSupplierCif" class="button button-secondary button-small anaf-cif-btn" style="display:none" onclick="window.lookupCif('supplier')" title="Caută date firmă din ANAF">Caută</button>
                             </div>
                         </div>
@@ -133,11 +134,11 @@
                             <label class="form-label">Adresă</label>
                             <input type="text" class="form-input" name="supplierAddress">
                         </div>
-                        <div class="form-group">
+                        <div class="form-group m-half">
                             <label class="form-label">Județ</label>
                             <input type="text" class="form-input" name="supplierCountrySubentity">
                         </div>
-                        <div class="form-group">
+                        <div class="form-group m-half">
                             <label class="form-label">Oraș</label>
                             <input type="text" class="form-input" name="supplierCity">
                         </div>
@@ -145,23 +146,24 @@
                             <label class="form-label">Țară</label>
                             <input type="text" class="form-input" name="supplierCountry">
                         </div>
-                        <div class="form-group">
+                        <div class="form-group m-rare">
                             <label class="form-label">Telefon</label>
                             <input type="tel" class="form-input mono" name="supplierPhone" pattern="[0-9]*" style="text-align:left">
                         </div>
-                        <div class="form-group">
+                        <div class="form-group m-rare">
                             <label class="form-label">Persoană Contact</label>
                             <input type="text" class="form-input" name="supplierContactName">
                         </div>
-                        <div class="form-group">
+                        <div class="form-group m-rare">
                             <label class="form-label">Email</label>
                             <input type="email" class="form-input" name="supplierEmail">
                         </div>
+                        <button type="button" class="m-more-btn" data-m-more>Mai multe</button>
                     </div>
                 </div>
 
                 <!-- Customer Details -->
-                <div class="form-section party-details">
+                <div class="form-section party-details" data-m-sec="customer" data-m-step="3">
                     <h2 class="section-title">Detalii Client</h2>
                     <div class="compact-grid">
                         <div class="form-group">
@@ -171,7 +173,7 @@
                         <div class="form-group">
                             <label class="form-label">Cod TVA</label>
                             <div class="input-with-action">
-                                <input type="text" class="form-input mono" name="customerVAT" style="text-align:left">
+                                <input type="text" class="form-input mono" name="customerVAT" autocapitalize="characters" spellcheck="false" autocomplete="off" style="text-align:left">
                                 <button type="button" id="btnLookupCustomerCif" class="button button-secondary button-small anaf-cif-btn" style="display:none" onclick="window.lookupCif('customer')" title="Caută date firmă din ANAF">Caută</button>
                             </div>
                         </div>
@@ -183,11 +185,11 @@
                             <label class="form-label">Adresă</label>
                             <input type="text" class="form-input" name="customerAddress">
                         </div>
-                        <div class="form-group">
+                        <div class="form-group m-half">
                             <label class="form-label">Județ</label>
                             <input type="text" class="form-input" name="customerCountrySubentity">
                         </div>
-                        <div class="form-group">
+                        <div class="form-group m-half">
                             <label class="form-label">Oraș</label>
                             <input type="text" class="form-input" name="customerCity">
                         </div>
@@ -195,24 +197,25 @@
                             <label class="form-label">Țară</label>
                             <input type="text" class="form-input" name="customerCountry">
                         </div>
-                        <div class="form-group">
+                        <div class="form-group m-rare">
                             <label class="form-label">Telefon</label>
                             <input type="tel" class="form-input mono" name="customerPhone" pattern="[0-9]*" style="text-align:left">
                         </div>
-                        <div class="form-group">
+                        <div class="form-group m-rare">
                             <label class="form-label">Persoană Contact</label>
                             <input type="text" class="form-input" name="customerContactName">
                         </div>
-                        <div class="form-group">
+                        <div class="form-group m-rare">
                             <label class="form-label">Email</label>
                             <input type="email" class="form-input" name="customerEmail">
                         </div>
+                        <button type="button" class="m-more-btn" data-m-more>Mai multe</button>
                     </div>
                 </div>
             </div>
 
             <!-- Note field -->
-            <div class="form-section">
+            <div class="form-section" data-m-sec="note">
                 <h2 class="section-title">Text Adițional</h2>
                 <div class="form-group">
                     <textarea class="form-input note-input" name="invoiceNote" rows="4" maxlength="900"></textarea>
@@ -221,7 +224,7 @@
             </div>            
             
             <!-- Delivery (BG-13, opțional) -->
-            <div class="form-section" id="deliverySection">
+            <div class="form-section" id="deliverySection" data-m-sec="delivery">
                 <h2 class="section-title">
                     Livrare (opțional)
                     <button type="button" class="button button-small" id="btnToggleDelivery" onclick="window.toggleDelivery()">▼ Afișează</button>
@@ -230,7 +233,7 @@
                     <div class="form-group">
                         <label class="form-label">Data livrării</label>
                         <div class="date-input-container">
-                            <input type="text" class="form-input date-input num" name="deliveryDate" placeholder="dd.mm.yyyy" maxlength="10" pattern="\d{2}.\d{2}.\d{4}">
+                            <input type="text" class="form-input date-input num" inputmode="numeric" name="deliveryDate" placeholder="dd.mm.yyyy" maxlength="10" pattern="\d{2}.\d{2}.\d{4}">
                             <button type="button" class="calendar-button" tabindex="-1">📅</button>
                         </div>
                     </div>
@@ -242,12 +245,12 @@
                         <label class="form-label">Adresă livrare</label>
                         <input type="text" class="form-input" name="deliveryAddress">
                     </div>
-                    <div class="form-group">
+                    <div class="form-group m-half">
                         <label class="form-label">Județ</label>
                         <input type="text" class="form-input" name="deliveryCountrySubentity">
                         <input type="text" class="form-input mono" name="deliverySubdivision" placeholder="ex. DE-BE" maxlength="6" style="display:none;text-align:left">
                     </div>
-                    <div class="form-group">
+                    <div class="form-group m-half">
                         <label class="form-label">Oraș</label>
                         <input type="text" class="form-input" name="deliveryCity">
                     </div>
@@ -263,7 +266,7 @@
             </div>
 
             <!-- Payment Means (A5) -->
-            <div class="form-section" id="paymentMeansSection">
+            <div class="form-section" id="paymentMeansSection" data-m-sec="payment" data-m-step="2">
                 <h2 class="section-title">
                     Modalități de Plată
                     <button type="button" class="button button-small" onclick="window.addPaymentMeansRow()">+ Adaugă</button>
@@ -272,7 +275,7 @@
             </div>
 
             <!-- Allowances and Charges -->
-            <div class="allowance-charges" id="allowanceCharges">
+            <div class="allowance-charges" id="allowanceCharges" data-m-sec="charges" data-m-step="4">
                 <h2 class="section-title">
                     Reduceri și Taxe Suplimentare
                     <button type="button" class="button button-small" onclick="addAllowanceCharge()">
@@ -282,7 +285,7 @@
             </div>
 
             <!-- Line Items -->
-            <div class="line-items" id="lineItems">
+            <div class="line-items" id="lineItems" data-m-sec="lines" data-m-step="4">
                 <h2 class="section-title">
                     Articole Factură
                     <button type="button" class="button button-small" onclick="addLineItem()">
@@ -338,8 +341,14 @@
             </div>
         </form>
 
+        <div class="m-bar">
+            <span class="m-bar-total mono"></span>
+            <button type="button" class="m-bar-err" aria-controls="br-panel"></button>
+            <button type="button" class="button m-bar-save" onclick="saveXML()" aria-label="Salvează XML"></button>
+        </div>
+
         <footer class="app-footer">
-            <span id="app-version">v0.9-beta-26</span>
+            <span id="app-version">v0.9-beta-27</span>
             <div class="footer-brand">
                 <a href="https://romfast.ro" target="_blank" rel="noopener" class="footer-logo-link" title="romfast.ro">
                     <img src="./assets/romfast_logo.png" alt="Romfast" class="footer-logo">
@@ -350,7 +359,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pikaday/1.8.0/pikaday.min.js"></script>
-    <script type="module" src="./js/script.js?v=0.9-beta-26"></script> 
+    <script type="module" src="./js/script.js?v=0.9-beta-27"></script> 
 
 
 </body>

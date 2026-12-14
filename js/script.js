@@ -1,15 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-26';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-27';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2,
     setRaw, getRaw, markDirty, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-26';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-26';
+} from './numeric.js?v=0.9-beta-27';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-27';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-26';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-26';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-26';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-26';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-26';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-27';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-27';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-27';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-27';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-27';
+import { mobileRefresh, revealField } from './mobile.js?v=0.9-beta-27';
 
 // Constants
 const XML_NAMESPACES = {
@@ -850,7 +851,7 @@ function createAllowanceChargeHTML(index, charge) {
                 </div>
                 <div class="form-group">
                     <label class="form-label">Bază de calcul</label>
-                    <input type="number" step="0.01" class="form-input num" name="chargeBaseAmount${index}"
+                    <input type="number" step="0.01" inputmode="decimal" class="form-input num" name="chargeBaseAmount${index}"
                            value="${charge.baseAmount}" onchange="updateTotals()">
                 </div>
                 <div class="form-group">
@@ -863,7 +864,7 @@ function createAllowanceChargeHTML(index, charge) {
                 </div>
                 <div class="form-group">
                     <label class="form-label">Cotă TVA (%)</label>
-                    <input type="number" step="0.1" class="form-input num" name="chargeVatRate${index}"
+                    <input type="number" step="0.1" inputmode="decimal" class="form-input num" name="chargeVatRate${index}"
                            value="${charge.vatRate}" ${charge.vatTypeId !== 'S' ? 'disabled' : ''}>
                 </div>
             </div>
@@ -910,12 +911,12 @@ function createLineItemHTML(index, description = '', quantity = '1', price = '0'
                                autocomplete="off" data-catalog-input="${index}">
                     </div>
                 </div>
-                <div class="form-group">
+                <div class="form-group m-half">
                     <label class="form-label">Cantitate</label>
                     <input type="number" step="0.001" class="form-input num" name="quantity${index}"
                         value="${quantity}" onchange="updateTotals()">
                 </div>
-                <div class="form-group">
+                <div class="form-group m-half">
                     <label class="form-label">UM</label>
                     <select class="form-input" name="unit${index}">
                         ${createUnitCodeOptionsHTML(unitCode)}
@@ -923,15 +924,15 @@ function createLineItemHTML(index, description = '', quantity = '1', price = '0'
                 </div>
                 <div class="form-group">
                     <label class="form-label">Preț</label>
-                    <input type="number" step="0.01" class="form-input num" name="price${index}"
+                    <input type="number" step="0.01" inputmode="decimal" class="form-input num" name="price${index}"
                         value="${price}" onchange="updateTotals()">
                 </div>
-                <div class="form-group">
+                <div class="form-group m-rare">
                     <label class="form-label">Discount</label>
-                    <input type="number" step="0.01" class="form-input num" name="lineDiscount${index}"
+                    <input type="number" step="0.01" inputmode="decimal" class="form-input num" name="lineDiscount${index}"
                         value="${lineDiscount}" onchange="updateTotals()">
                 </div>
-                <div class="form-group">
+                <div class="form-group m-rare">
                     <label class="form-label">Cod Motiv Reducere</label>
                     <select class="form-input" name="discountReasonCode${index}" ${lineDiscount == 0 ? 'disabled' : ''}>
                         ${createLineDiscountReasonOptions(discountReasonCode)}
@@ -947,7 +948,7 @@ function createLineItemHTML(index, description = '', quantity = '1', price = '0'
                 </div>
                 <div class="form-group">
                     <label class="form-label">Cotă TVA (%)</label>
-                    <input type="number" step="1" class="form-input num" name="vatRate${index}"
+                    <input type="number" step="1" inputmode="decimal" class="form-input num" name="vatRate${index}"
                         value="${vatRate}" onchange="updateTotals()">
                 </div>
             </div>
@@ -1030,7 +1031,7 @@ function addVATBreakdownRow(rate, baseAmount, vatAmount, vatType = 'S', existing
                         ).join('')}
                     </select>
                     <label>Cotă:</label>
-                    <input type="text" class="form-input vat-rate num" value="${rate}"
+                    <input type="text" inputmode="decimal" class="form-input vat-rate num" value="${rate}"
                            onchange="window.updateVATRow('${rowId}', 'manual')">%
                     <label>Bază Impozabilă:</label>
                     <input type="text" class="form-input vat-base num" value="${baseAmount}"
@@ -1146,13 +1147,10 @@ window.toggleOptionalDetails = function(index) {
     const optionalDetails = document.getElementById(`optionalDetails${index}`);
     const button = optionalDetails.previousElementSibling.querySelector('button');
     
-    if (optionalDetails.style.display === 'none') {
-        optionalDetails.style.display = 'block';
-        button.innerHTML = '▲ Detalii Suplimentare';
-    } else {
-        optionalDetails.style.display = 'none';
-        button.innerHTML = '▼ Detalii Suplimentare';
-    }
+    const open = optionalDetails.style.display === 'none';
+    optionalDetails.style.display = open ? 'block' : 'none';
+    button.innerHTML = (open ? '▲' : '▼') + ' Detalii Suplimentare';
+    optionalDetails.closest('.line-item').classList.toggle('m-more-open', open);
 }
 
 // Form validation
@@ -1247,6 +1245,7 @@ function validateForm(silent = false) {
 
     if (!isValid && !silent) {
         if (firstInvalidField) {
+            revealField(firstInvalidField);
             firstInvalidField.focus();
         }
         alert('Vă rugăm să completați toate câmpurile obligatorii');
@@ -2256,7 +2255,7 @@ function createPaymentMeansRowHTML(index, code = '30', iban = '') {
                 <div class="form-group">
                     <label class="form-label">IBAN</label>
                     <input type="text" class="form-input mono" name="paymentMeansIBAN${index}"
-                           value="${iban}" placeholder="RO49AAAA1B31007593840000" style="text-align:left">
+                           value="${iban}" placeholder="RO49AAAA1B31007593840000" autocapitalize="characters" spellcheck="false" autocomplete="off" style="text-align:left">
                 </div>
                 <button type="button" class="button button-small button-danger"
                         onclick="window.removePaymentMeansRow(${index})" style="align-self:flex-end">✕</button>
@@ -4676,6 +4675,7 @@ function _updateBRPanel() {
     // Rulează regulile
     const data = collectInvoiceDataForBR();
     const violations = runBRRules(data);
+    mobileRefresh(violations);
 
     const fatals = violations.filter(v => v.severity === 'fatal').length;
     const errors = violations.filter(v => v.severity === 'error').length;
@@ -4723,7 +4723,7 @@ function _updateBRPanel() {
             if (!ref) return;
             const target = document.querySelector(ref);
             if (!target) return;
-            if (target.closest('#deliveryFields')) window.toggleDelivery(true);
+            revealField(target);
             target.scrollIntoView({ behavior: 'smooth', block: 'center' });
             target.classList.remove('br-field-highlight');
             void target.offsetWidth; // reflow to restart animation
@@ -5593,7 +5593,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-26';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-27';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

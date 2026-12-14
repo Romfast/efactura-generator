@@ -117,6 +117,7 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 79 | Rand complet gol ignorat la salvare (1 InvoiceLine, totaluri, toast, randul ramane in formular, indexare); linie partial completata se pastreaza; toate goale = BR-16-L; ANAF real ok cu rand gol la final | empty: ultimele 5 teste; anaf-real: factura noua cu rand gol |
 | 80 | Nota 381 cu scadenta si fara modalitate de plata: avertisment BR-CN-DUE in panou (apare/dispare cu plata sau cu alt tip), toast la salvare, fara PaymentDueDate in XML | cnx: scadenta fara modalitate de plata |
 | 81 | Tiparire Standard/Compact: blocul Livrare (data, destinatar, adresa pe un rand) apare doar cu date de livrare; PDF direct acelasi bloc | pp: blocul Livrare apare/lipseste (x2 sabloane) |
+| 82 | Mobil 390px (mobile.spec.ts, `P1`): bara jos cu total + nr. erori, foaia de erori (deschide din bara, tap pe eroare o inchide si focalizeaza campul), „Mai multe” (Telefon, Persoana contact, Email, Moneda TVA, Discount, referinta factura 381/384/storno), un singur buton Salvează XML vizibil, Judet/Oras pe jumatate de latime, inputmode, campuri 16px | mob: P1 (10 teste) |
 
 ## Verificare vizuala (visual/visual.spec.ts)
 

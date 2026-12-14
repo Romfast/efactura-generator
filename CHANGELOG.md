@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9-beta-27 - 14.12.2026
+
+### Modifications
+- Mobil (≤720px): bară fixă jos cu totalul facturii, numărul de erori și butonul „Salvează XML”. Atingerea numărului de erori deschide lista ca o foaie de jos; alegerea unei erori o închide și duce direct la câmp (deschizând și câmpurile ascunse). Butonul „Salvează XML” din antet se ascunde pe mobil. Bara se ascunde cât timp se scrie într-un câmp.
+- Mobil: câmpurile rare (Monedă TVA, Telefon, Persoană contact, Email, Discount și Cod motiv reducere pe linie, referința facturii) sunt ascunse în spatele butonului „Mai multe”; apar automat când au valoare sau eroare (referința facturii și la tipurile 381/384). Județ/Oraș și Cantitate/UM stau pe două coloane.
+- Mobil: câmpurile au 16px (fără zoom automat pe iOS la fiecare atingere); tastatură numerică pentru date, preț, cote TVA; IBAN și Cod TVA fără corecție automată și cu litere mari.
+
+### Bugfixes
+- Fixed: pe mobil, rândul „Modalități de plată” era mai lat decât ecranul și lărgea toată pagina.
+
 ## 0.9-beta-26 - 14.12.2026
 
 ### Modifications
