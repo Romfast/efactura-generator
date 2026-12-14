@@ -1905,7 +1905,8 @@ body.has-xml-sidebar .container {
    ---------------------------------------------------------------------------- */
 
 .m-bar,
-.m-more-btn {
+.m-more-btn,
+.m-line-head {
     display: none;
 }
 
@@ -1996,7 +1997,7 @@ body.has-xml-sidebar .container {
     }
 
     /* tastatura Android ridică bara peste câmpul editat: o ascundem cât se scrie */
-    body:has(#invoiceForm :focus) .m-bar {
+    body:has(#invoiceForm :is(input, textarea, select):focus) .m-bar {
         display: none;
     }
 
@@ -2039,5 +2040,91 @@ body.has-xml-sidebar .container {
 
     .toast-container {
         bottom: calc(var(--space-4) + var(--m-bar-h));
+    }
+}
+
+/* Mobil P2: linii compacte + defalcare TVA restrânsă */
+@media (max-width: 720px) {
+    .m-line-head {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        position: relative;
+        width: 100%;
+        min-height: 44px;
+        padding: var(--space-2) 28px var(--space-2) 0;
+        background: transparent;
+        border: none;
+        text-align: left;
+        font-family: 'Geist', system-ui, sans-serif;
+        color: var(--text);
+        cursor: pointer;
+    }
+
+    .m-line-title {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .m-line-sub {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 12px;
+        color: var(--text-muted);
+    }
+
+    .m-line-head::after {
+        content: "▼";
+        position: absolute;
+        right: 4px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 11px;
+        color: var(--text-muted);
+    }
+
+    .m-line-head[aria-expanded="true"]::after {
+        content: "▲";
+    }
+
+    .line-item.m-err {
+        border-left: 3px solid var(--danger);
+    }
+
+    .line-item:not(.m-line-open) > :not(.m-line-head):not(.line-total-row) {
+        display: none;
+    }
+
+    /* .remove-line-item are display:flex !important */
+    .line-item:not(.m-line-open) > .remove-line-item {
+        display: none !important;
+    }
+
+    #vatBreakdown > h3 {
+        display: block;
+        cursor: pointer;
+    }
+
+    #vatBreakdown > h3::after {
+        content: attr(data-m-summary);
+        display: block;
+        margin-top: 2px;
+        font-family: 'Geist Mono', monospace;
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0;
+        text-transform: none;
+        color: var(--text-muted);
+    }
+
+    #vatBreakdown:not(.m-open) > :not(.section-title):not(.vat-total-group) {
+        display: none;
     }
 }

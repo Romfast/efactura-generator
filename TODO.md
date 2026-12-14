@@ -9,7 +9,7 @@
 
 ## Redesign mobil (≤720px) — plan în 4 faze
 - [x] P1 (beta-27): bară jos, foaie de erori, „Mai multe”, inputuri 16px, inputmode
-- [ ] P2 (beta-28): linii compacte, Defalcare TVA restrânsă
+- [x] P2 (beta-28): linii compacte, Defalcare TVA restrânsă
 - [ ] P3 (beta-29): acordeon la corectarea unui XML încărcat
 - [ ] P4 (beta-30): pași (wizard) la factură nouă
 - [ ] Regenerează pe Windows baseline-urile vizuale mobile: `--project=visual --update-snapshots -g mobil`

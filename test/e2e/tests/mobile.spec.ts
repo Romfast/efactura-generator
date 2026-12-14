@@ -67,9 +67,11 @@ test.describe('P1 — bara de jos, foaia de erori, Mai multe', () => {
 
   test('discount linie ascuns la 0, vizibil cand XML-ul are discount', async ({ page }) => {
     await openWithFixture(page);
+    await page.locator('#lineItems .line-item > .m-line-head').first().tap();
     await expect(groupOf(page, 'lineDiscount0')).toBeHidden();
     await expect(groupOf(page, 'discountReasonCode0')).toBeHidden();
     await openWithFixture(page, 'user-br16-brco15.xml');
+    await page.locator('#lineItems .line-item > .m-line-head').first().tap();
     await expect(groupOf(page, 'lineDiscount0')).toBeVisible();
     await expect(groupOf(page, 'discountReasonCode0')).toBeVisible();
   });
@@ -110,5 +112,69 @@ test.describe('P1 — bara de jos, foaia de erori, Mai multe', () => {
       const fs = await page.locator(`[name="${n}"]`).evaluate(e => getComputedStyle(e).fontSize).catch(() => '16px');
       expect(fs, n).toBe('16px');
     }
+  });
+});
+
+test.describe('P2 — linii compacte, Defalcare TVA restransa', () => {
+  const heads = (page: any) => page.locator('#lineItems .line-item > .m-line-head');
+
+  test('fixtura: 2 linii restranse cu rezumat; tap pe linia 2 o deschide si o inchide pe prima', async ({ page }) => {
+    await openWithFixture(page);
+    const lines = page.locator('#lineItems .line-item');
+    await expect(lines).toHaveCount(2);
+    await expect(heads(page).first()).toContainText('Produs Alfa');
+    await expect(heads(page).first()).toContainText('2');
+    await expect(heads(page).first()).toContainText('100,00');
+    await expect(heads(page).first()).toContainText('TVA 21%');
+    await expect(page.locator('[name="description0"]')).toBeHidden();
+    await expect(lines.first().locator('.line-total-row')).toBeVisible();
+    await heads(page).first().tap();
+    await expect(page.locator('[name="description0"]')).toBeVisible();
+    await heads(page).nth(1).tap();
+    await expect(page.locator('[name="description1"]')).toBeVisible();
+    await expect(page.locator('[name="description0"]')).toBeHidden();
+  });
+
+  test('"Adauga Articol" deschide linia noua', async ({ page }) => {
+    await openWithFixture(page);
+    await page.getByRole('button', { name: 'Adaugă Articol' }).tap();
+    await expect(page.locator('[name="description2"]')).toBeVisible();
+    await expect(heads(page).last()).toContainText('Articol nou');
+  });
+
+  test('rezumatul urmareste editarea denumirii', async ({ page }) => {
+    await openWithFixture(page);
+    await heads(page).first().tap();
+    await page.locator('[name="description0"]').fill('Alt produs');
+    await expect(heads(page).first()).toContainText('Alt produs');
+  });
+
+  test('eroare BR pe cantitate: linia are marcaj, iar tap pe elementul din foaie o deschide', async ({ page }) => {
+    await openWithFixture(page);
+    await heads(page).nth(1).tap();
+    await setField(page, 'quantity1', '0');
+    await heads(page).first().tap(); // deschide linia 1, o inchide pe a 2-a
+    await expect(page.locator('[name="quantity1"]')).toBeHidden();
+    await expect(page.locator('#lineItems .line-item').nth(1)).toHaveClass(/m-err/);
+    await page.locator('.m-bar-err').tap();
+    await page.locator(`.br-panel__item[data-field-ref='[name="quantity1"]']`).first().tap();
+    await expect(page.locator('[name="quantity1"]')).toBeVisible();
+    await expect(page.locator('[name="quantity1"]')).toBeFocused();
+  });
+
+  test('defalcare TVA: restransa cu rezumat; tap pe titlu o extinde', async ({ page }) => {
+    await openWithFixture(page);
+    const h = page.locator('#vatBreakdown > h3');
+    await expect(h).toHaveAttribute('data-m-summary', /21%: 200,00 → 42,00/);
+    await expect(page.locator('#vatBreakdownRows')).toBeHidden();
+    await expect(page.locator('#vat')).toBeVisible();
+    await h.tap();
+    await expect(page.locator('#vatBreakdownRows')).toBeVisible();
+  });
+
+  test('storno: rezumatele arata cantitatea negativa', async ({ page }) => {
+    await openWithFixture(page);
+    await page.getByRole('button', { name: 'Stornează' }).tap();
+    await expect(heads(page).first()).toContainText('-2');
   });
 });

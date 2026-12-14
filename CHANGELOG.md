@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9-beta-28 - 14.12.2026
+
+### Modifications
+- Mobil (≤720px): articolele sunt afișate compact (denumire, cantitate × preț, cota TVA și totalul liniei); atingerea unei linii o deschide pentru editare și o închide pe cea deschisă anterior. „Adaugă Articol” deschide direct linia nouă, iar o eroare din lista de verificări deschide linia cu pricina (liniile cu erori au bară roșie în stânga). Defalcarea TVA este restrânsă, cu un rezumat pe titlu (cotă: bază → TVA); Total TVA rămâne vizibil.
+
+### Bugfixes
+- Fixed: pe mobil, bara de jos dispărea după ce atingeai un buton din formular (se ascunde acum doar cât se scrie într-un câmp).
+
 ## 0.9-beta-27 - 14.12.2026
 
 ### Modifications

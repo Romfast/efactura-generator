@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-27';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-28';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2,
     setRaw, getRaw, markDirty, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-27';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-27';
+} from './numeric.js?v=0.9-beta-28';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-28';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-27';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-27';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-27';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-27';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-27';
-import { mobileRefresh, revealField } from './mobile.js?v=0.9-beta-27';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-28';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-28';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-28';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-28';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-28';
+import { mobileRefresh, revealField, mobileOpenLine } from './mobile.js?v=0.9-beta-28';
 
 // Constants
 const XML_NAMESPACES = {
@@ -903,6 +903,7 @@ function createLineItemHTML(index, description = '', quantity = '1', price = '0'
     
     return `
         <div class="line-item" data-index="${index}">
+            <button type="button" class="m-line-head" aria-expanded="false"></button>
             <div class="grid">
                 <div class="form-group">
                     <label class="form-label">Denumire</label>
@@ -2629,6 +2630,7 @@ function addLineItem() {
     handleLineItemChange(index);
     
     manuallyEditedVatRows.clear();
+    mobileOpenLine(newItem);
     refreshTotals();
 }
 
@@ -5593,7 +5595,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-27';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-28';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();
