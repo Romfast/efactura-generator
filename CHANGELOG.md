@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9-beta-34 - 14.12.2026
+
+### Bugfixes
+- Fixed: la deschiderea paginii, numărul facturii precompletat apărea totuși ca eroare („Factura trebuie să aibă un număr de identificare”). Erorile se calculau înainte de precompletarea numărului.
+- Fixed: numărul facturii gol dădea două mesaje pentru același lucru (BR-01 și BR-RO-003). BR-RO-003 era mereu dublura lui BR-01 și a fost scoasă.
+
+### Tests
+- Nou `br-fresh.spec.ts` (14 teste): după fiecare acțiune care completează câmpuri (deschidere, Factură Nouă, profil, Caută ANAF, XML, Stornează, catalog, articole, județ, tip, livrare, reducere) erorile afișate trebuie să fie egale cu o recalculare; fără mesaje duble pe același câmp; pe mobil fiecare eroare apare în lista secțiunii ei.
+
 ## 0.9-beta-33 - 14.12.2026
 
 ### New Features

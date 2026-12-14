@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-33';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-34';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2,
     setRaw, getRaw, markDirty, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-33';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-33';
+} from './numeric.js?v=0.9-beta-34';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-34';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-33';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-33';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-33';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-33';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-33';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-33';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-34';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-34';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-34';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-34';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-34';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-34';
 
 // Constants
 const XML_NAMESPACES = {
@@ -279,17 +279,19 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     }
 
-    if (!document.querySelector('.line-item')) {
-        addLineItem();
-        document.getElementById('br-panel')?.classList.add('br-panel--hidden'); // panoul apare doar după prima editare
-    }
-
-    // Pre-populare număr factură din secvență dacă câmpul e gol
+    // Pre-populare număr factură din secvență dacă câmpul e gol — înainte de addLineItem(),
+    // care recalculează erorile BR (altfel apare „lipsește numărul” deși e completat)
     const numEl = document.querySelector('[name="invoiceNumber"]');
     if (numEl && !numEl.value) {
         const seq = _seqRead();
         numEl.value = _seqFormat(seq);
     }
+
+    if (!document.querySelector('.line-item')) {
+        addLineItem();
+        document.getElementById('br-panel')?.classList.add('br-panel--hidden'); // panoul apare doar după prima editare
+    }
+
 });
 
 // Initialize event listeners for existing line items
@@ -5602,7 +5604,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-33';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-34';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

@@ -1,0 +1,192 @@
+import { test, expect } from '../helpers/test';
+import { localOnly, openApp, openWithFixture, loadXmlFile, setField, fx } from '../helpers/app';
+import { mockReceiver } from '../helpers/ui';
+
+localOnly(test);
+
+// Erorile BR afișate trebuie să fie mereu cele actuale. Bug-urile din 14.12.2026 aveau aceeași cauză:
+// o acțiune completa câmpuri prin cod (fără evenimente) și lista/numărul de erori rămâneau vechi
+// (număr precompletat raportat lipsă, Furnizor completat din profil / „Caută” ANAF cu „2 erori”).
+// Regula verificată după fiecare acțiune: ce se vede == o recalculare forțată.
+
+const codes = async (page: any) =>
+  (await page.locator('#br-panel-body .br-panel__item').evaluateAll((els: HTMLElement[]) =>
+    els.map(e => `${e.querySelector('.br-panel__item-code')!.textContent} ${e.dataset.fieldRef}`))).sort();
+
+async function expectFresh(page: any, label: string) {
+  const shown = await codes(page);
+  const bar = await page.locator('.m-bar-err').textContent();
+  // scadența declanșa recalcularea și înainte de corectură, deci testul prinde și codul vechi
+  await page.locator('[name="dueDate"]').dispatchEvent('change');
+  expect(await codes(page), `${label}: erori vechi`).toEqual(shown);
+  await expect(page.locator('.m-bar-err'), `${label}: bara`).toHaveText(bar!);
+}
+
+const CIF = {
+  found: true, cui: 1879855, denumire: 'ROMFAST SRL', nrRegCom: 'J13/626/1991', tvaActiv: true,
+  strada: 'Bld. Mamaia 17', adresa: 'BLD. MAMAIA 17, CONSTANTA', oras: 'CONSTANTA', judetCod: 'RO-CT', codPostal: '900000',
+};
+const PROFILE = {
+  supplierName: 'ROMFAST SRL', supplierVAT: 'RO1879855', supplierCompanyId: 'J13/626/1991',
+  supplierAddress: 'Bld. Mamaia 17', supplierCountrySubentity: 'RO-CT', supplierCity: 'Constanța', supplierCountry: 'RO',
+};
+
+test.describe('erorile BR nu raman vechi dupa nicio actiune (desktop)', () => {
+  test('deschiderea paginii (numarul precompletat nu e raportat lipsa)', async ({ page }) => {
+    await openApp(page);
+    await expect(page.locator('[name="invoiceNumber"]')).not.toHaveValue('');
+    expect((await codes(page)).filter(c => c.startsWith('BR-01 '))).toEqual([]);
+    await expectFresh(page, 'start');
+  });
+
+  test('Factura Noua', async ({ page }) => {
+    await openWithFixture(page);
+    await page.getByRole('button', { name: 'Factură Nouă' }).click();
+    await page.locator('#btnGenerateInvoice').click();
+    await expectFresh(page, 'factura noua');
+  });
+
+  test('Factura Noua cu profil salvat (furnizorul vine din profil)', async ({ page }) => {
+    await page.addInitScript((p) => localStorage.setItem('efactura.profil.v1', JSON.stringify(p)), PROFILE);
+    await openApp(page);
+    await page.getByRole('button', { name: 'Factură Nouă' }).click();
+    await page.locator('#btnGenerateInvoice').click();
+    await expect(page.locator('[name="supplierName"]')).toHaveValue('ROMFAST SRL');
+    expect((await codes(page)).filter(c => c.includes('supplier'))).toEqual([]);
+    await expectFresh(page, 'factura noua + profil');
+  });
+
+  test('Foloseste profil', async ({ page }) => {
+    await page.addInitScript((p) => localStorage.setItem('efactura.profil.v1', JSON.stringify(p)), PROFILE);
+    await openApp(page);
+    await page.locator('[name="supplierName"]').fill('');
+    await page.locator('#btnUseProfile').click();
+    await expect(page.locator('[name="supplierName"]')).toHaveValue('ROMFAST SRL');
+    await expectFresh(page, 'foloseste profil');
+  });
+
+  for (const party of ['supplier', 'customer'] as const) {
+    test(`Cauta ANAF pe ${party} (receiver simulat)`, async ({ page }) => {
+      await mockReceiver(page, { cif: CIF });
+      await openApp(page);
+      const btn = page.locator(party === 'supplier' ? '#btnLookupSupplierCif' : '#btnLookupCustomerCif');
+      await expect(btn).toBeVisible({ timeout: 8000 });
+      await page.locator(`[name="${party}VAT"]`).fill('1879855');
+      await btn.click();
+      await expect(page.locator(`[name="${party}Name"]`)).toHaveValue('ROMFAST SRL');
+      expect((await codes(page)).filter(c => c.includes(`${party}Name`) || c.includes(`${party}VAT`))).toEqual([]);
+      await expectFresh(page, `cauta ${party}`);
+    });
+  }
+
+  test('incarcare XML, apoi alt XML peste el', async ({ page }) => {
+    await openWithFixture(page);
+    await expectFresh(page, 'xml 1');
+    await loadXmlFile(page, fx('factura-k-g.xml'));
+    await expectFresh(page, 'xml 2');
+  });
+
+  test('Storneaza', async ({ page }) => {
+    await openWithFixture(page);
+    await page.getByRole('button', { name: 'Stornează' }).click();
+    await expectFresh(page, 'storno');
+  });
+
+  test('articol: adaugare, produs din catalog, stergere', async ({ page }) => {
+    await openWithFixture(page);
+    await page.evaluate(async () => {
+      const m = await import('/js/catalog.js');
+      await m.catalogAdd({ name: 'Servicii consultanta', unit: 'EA', price: '150', vatType: 'S', vatRate: '21' });
+    });
+    await page.getByRole('button', { name: 'Adaugă Articol' }).click();
+    await expectFresh(page, 'articol nou');
+    const desc = page.locator('[name="description2"]');
+    await desc.click();
+    await desc.pressSequentially('Serv');
+    await page.locator('.catalog-dropdown .catalog-dropdown-item').first().dispatchEvent('mousedown');
+    await expect(desc).toHaveValue('Servicii consultanta');
+    await expectFresh(page, 'catalog');
+    page.once('dialog', d => d.accept());
+    await page.locator('.line-item').last().locator('.remove-line-item').click();
+    await expect(page.locator('.line-item')).toHaveCount(2);
+    await expectFresh(page, 'stergere articol');
+  });
+
+  test('judet, tip factura, livrare, reducere', async ({ page }) => {
+    await openWithFixture(page);
+    await page.locator('[name="customerCountrySubentity"]').selectOption('RO-CT');
+    await expectFresh(page, 'judet');
+    await page.locator('[name="invoiceTypeCode"]').selectOption('381');
+    await expectFresh(page, 'tip 381');
+    await page.locator('#btnToggleDelivery').click();
+    await setField(page, 'deliveryDate', '12.03.2026');
+    await expectFresh(page, 'livrare');
+    await page.getByRole('button', { name: 'Adaugă Reducere/Taxă' }).click();
+    await setField(page, 'chargeAmount0', '10');
+    await expectFresh(page, 'reducere');
+  });
+
+  test('formular golit: fiecare camp are cel mult un mesaj (fara dubluri BR-01/BR-RO-003)', async ({ page }) => {
+    await openApp(page);
+    for (const n of ['invoiceNumber', 'documentCurrencyCode', 'supplierName', 'supplierVAT', 'supplierAddress', 'supplierCity',
+      'customerName', 'customerVAT', 'customerAddress', 'customerCity', 'description0'])
+      await page.locator(`[name="${n}"]`).fill('');
+    const refs = (await codes(page)).map(c => c.split(' ').slice(1).join(' '));
+    expect(refs.filter((r, i) => refs.indexOf(r) !== i), 'campuri cu mesaje duble').toEqual([]);
+    expect((await codes(page)).some(c => c.startsWith('BR-RO-003'))).toBe(false);
+  });
+});
+
+test.describe('erorile BR pe mobil: actuale si vizibile in sectiune', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  const startWizard = async (page: any) => {
+    await page.getByRole('button', { name: 'Factură Nouă' }).tap();
+    await page.locator('#btnGenerateInvoice').tap();
+  };
+
+  // fiecare eroare cu câmp dintr-o secțiune apare și în lista secțiunii (deci se vede ce anume e greșit)
+  async function expectListedInSections(page: any) {
+    const refs = await page.locator('#br-panel-body .br-panel__item').evaluateAll((els: HTMLElement[]) =>
+      els.map(e => e.dataset.fieldRef).filter(r => r && document.querySelector(r!)?.closest('[data-m-sec]')));
+    for (const r of refs) await expect(page.locator(`.m-sec-err[data-field-ref='${r}']`), r).toHaveCount(1);
+  }
+
+  test('start, apoi fiecare pas din Factura Noua', async ({ page }) => {
+    await openApp(page);
+    await expectFresh(page, 'start');
+    await expectListedInSections(page);
+    await startWizard(page);
+    for (let step = 1; step <= 5; step++) {
+      await page.locator(`[data-m-goto="${step}"]`).tap();
+      await expectFresh(page, `pas ${step}`);
+    }
+    await expectListedInSections(page);
+  });
+
+  test('pasul Furnizor: profil si Cauta ANAF sterg erorile furnizorului', async ({ page }) => {
+    await page.addInitScript((p) => localStorage.setItem('efactura.profil.v1', JSON.stringify(p)), PROFILE);
+    await mockReceiver(page, { cif: CIF });
+    await openApp(page);
+    await startWizard(page);
+    await page.locator('[data-m-goto="2"]').tap();
+    const supErr = page.locator('[data-m-sec="supplier"] .m-sec-err');
+    await page.locator('[name="supplierName"]').fill('');
+    await expect(supErr.first()).toBeVisible();
+    await page.locator('#btnUseProfile').tap();
+    await expect(supErr).toHaveCount(0);
+    await expectFresh(page, 'profil');
+    await page.locator('[name="supplierName"]').fill('');
+    await expect(supErr.first()).toBeVisible();
+    await page.locator('#btnLookupSupplierCif').tap();
+    await expect(page.locator('[name="supplierName"]')).toHaveValue('ROMFAST SRL');
+    await expect(supErr).toHaveCount(0);
+    await expectFresh(page, 'cauta');
+  });
+
+  test('factura incarcata: erorile din titluri = erorile listate', async ({ page }) => {
+    await openWithFixture(page, 'user-br16-brco15.xml');
+    await expectFresh(page, 'xml');
+    await expectListedInSections(page);
+  });
+});

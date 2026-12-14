@@ -11,8 +11,8 @@
  * Toate funcțiile sunt pure — fără acces DOM, fără efecte secundare.
  */
 
-import { validateCIF } from './cif.js?v=0.9-beta-33';
-import { validateIBAN } from './iban.js?v=0.9-beta-33';
+import { validateCIF } from './cif.js?v=0.9-beta-34';
+import { validateIBAN } from './iban.js?v=0.9-beta-34';
 
 // Coduri TVA valide per CIUS-RO
 const VALID_VAT_TYPES = ['S', 'AE', 'O', 'Z', 'E', 'K', 'G'];
@@ -515,13 +515,7 @@ export const BR_RULES = [
         check: (d) => d.invoiceTypeCode === '' || VALID_INVOICE_TYPES.includes(d.invoiceTypeCode),
     },
 
-    {
-        code: 'BR-RO-003',
-        severity: 'warning',
-        message: 'CIUS-RO: numărul facturii (ID) nu trebuie să fie gol sau să conțină doar spații.',
-        fieldRef: '[name="invoiceNumber"]',
-        check: (d) => d.invoiceNumber.trim() !== '',
-    },
+    // BR-RO-003 (ID gol/doar spații) e acoperită de BR-01: invoiceNumber vine deja trim-uit, dubla mesajul.
 
     {
         code: 'BR-IBAN-01',

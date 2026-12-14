@@ -335,6 +335,24 @@ test.describe('erorile se vad in sectiune si se recalculeaza la scriere', () => 
     await expect(page.locator('[data-m-goto="2"]')).toHaveAttribute('data-m-count', String(before - 1));
   });
 
+  test('la deschiderea paginii erorile nu sunt vechi: numarul precompletat nu apare ca lipsa', async ({ page }) => {
+    await openApp(page);
+    await expect(page.locator('[name="invoiceNumber"]')).not.toHaveValue('');
+    const shown = await page.locator('.m-bar-err').textContent();
+    const docErrs = page.locator('[data-m-sec="doc"] > .m-sec-errs .m-sec-err');
+    await expect(docErrs.filter({ hasText: /număr de identificare|ID\) nu trebuie/ })).toHaveCount(0);
+    // o recalculare fortata nu schimba nimic
+    await page.locator('[name="invoiceNumber"]').dispatchEvent('change');
+    await expect(page.locator('.m-bar-err')).toHaveText(shown!);
+  });
+
+  test('numarul facturii gol: un singur mesaj pentru camp (fara dublura CIUS-RO)', async ({ page }) => {
+    await openApp(page);
+    await openSec(page, 'doc');
+    await page.locator('[name="invoiceNumber"]').fill('');
+    await expect(page.locator('.m-sec-err[data-field-ref=\'[name="invoiceNumber"]\']')).toHaveCount(1);
+  });
+
   test('"Cauta" ANAF pe furnizor recalculeaza erorile (receiver simulat)', async ({ page }) => {
     await page.route(/anaf\.ro\//, r => r.abort());
     await page.route(/receiver\.php\?action=ping/, r => r.fulfill({ json: { pong: true } }));
