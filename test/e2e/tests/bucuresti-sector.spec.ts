@@ -17,3 +17,16 @@ test('XML cu oraș "Bucuresti Sectorul 2" în RO-B: Oraș devine SECTOR2 și se 
   const cities = await xmlTexts(page, out, 'AccountingSupplierParty PostalAddress > CityName');
   expect(cities[0]).toBe('SECTOR2');
 });
+
+// Județ înaintea orașului: întâi alegi județul (București → Oraș devine lista de sectoare).
+test('Județ apare înaintea câmpului Oraș la furnizor, client și livrare', async ({ page }) => {
+  await openApp(page);
+  for (const party of ['supplier', 'customer', 'delivery']) {
+    const countyFirst = await page.evaluate((p) => {
+      const county = document.querySelector(`[name="${p}CountrySubentity"]`)!;
+      const city = document.querySelector(`[name="${p}City"]`)!;
+      return !!(county.compareDocumentPosition(city) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }, party);
+    expect(countyFirst, party).toBe(true);
+  }
+});

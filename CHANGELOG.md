@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-26 - 14.12.2026
+
+### Modifications
+- Furnizor, Client și Livrare: câmpul Județ apare acum înaintea câmpului Oraș, ca să se aleagă întâi județul (de exemplu București, după care Oraș devine lista de sectoare).
+
 ## 0.9-beta-25 - 14.12.2026
 
 ### Bugfixes

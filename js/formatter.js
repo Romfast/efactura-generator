@@ -7,7 +7,7 @@
 // țintă e RO; print PDF / display formular trebuie să fie consistent
 // între browsere și OS-uri.
 
-import { RO_LOCALE, parseStrict, parseStrictOr, format2, format3, format4 } from './numeric.js?v=0.9-beta-25';
+import { RO_LOCALE, parseStrict, parseStrictOr, format2, format3, format4 } from './numeric.js?v=0.9-beta-26';
 
 export class InvoiceFormatter {
     constructor() {
