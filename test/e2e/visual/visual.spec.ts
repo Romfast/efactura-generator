@@ -241,6 +241,13 @@ test.describe('mobil 412x915', () => {
     await shot(page.locator('[data-m-sec="lines"]'), 'mobil412-dupa-cauta-articol');
   });
 
+  test('Livrare deschisa fara tara: fara eticheta Județ singura, Orasul pe tot randul', async ({ page, context }) => {
+    await openStable(page, context);
+    await page.locator('[data-m-sec="delivery"] > .section-title').tap();
+    await expect(page.locator('[name="deliveryCity"]')).toBeVisible();
+    await shot(page.locator('[data-m-sec="delivery"]'), 'mobil412-livrare-fara-tara');
+  });
+
   test('Factura Noua, pasul 5 Verificare cu Furnizor deschis', async ({ page, context }) => {
     await openStable(page, context);
     await page.getByRole('button', { name: 'Factură Nouă' }).tap();
