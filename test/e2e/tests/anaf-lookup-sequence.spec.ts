@@ -135,7 +135,7 @@ test.describe('ANAF lookup — câmpuri noi', () => {
 
         await expect(page.locator('[name="customerVAT"]')).toHaveValue('RO1879855', { timeout: 5000 });
         await expect(page.locator('[name="customerName"]')).toHaveValue('ROMFAST SRL');
-        await expect(page.locator('[name="customerCity"]')).toHaveValue('BUCURESTI SECTORUL 1');
+        await expect(page.locator('[name="customerCity"]')).toHaveValue('SECTOR1');
         await expect(page.locator('[name="customerCountrySubentity"]')).toHaveValue('RO-B');
 
         // Supplier rămâne nemodificat
