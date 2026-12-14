@@ -5,6 +5,10 @@
 ### Bugfixes
 - Fixed: articolul creat cât furnizorul era gol rămânea „Neplătitor TVA” (0%) după ce furnizorul plătitor (RO…) venea din „Folosește profil” sau din „Caută” ANAF. Doar tastarea Codului TVA îl trecea pe cota standard. Acum toate trei căile fac la fel (inclusiv pentru articolul facturii deschise la pornire).
 - Fixed: pe mobil, butonul de ștergere (✕) al articolului acoperea parțial săgeata de restrângere. Săgeata stă acum în marginea din dreapta a cardului, cu ✕ imediat la stânga ei.
+- Fixed: pe mobil, fără profil salvat, butonul „Salvează profil” din titlul colorat al Furnizorului rămânea pe primul rând, cu textul tăiat, peste starea din colț (✓ / N erori). Butoanele titlului stau acum mereu pe rândul al doilea.
+
+### Tests
+- Vizuale noi la 412×915 (lățimea telefonului de test): articole (✕ lângă săgeată), erori listate în Furnizor, titlu fix la derulare, după „Caută” ANAF (furnizor + articol 21%), pasul 5 derulat.
 
 ## 0.9-beta-34 - 14.12.2026
 

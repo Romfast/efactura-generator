@@ -2327,7 +2327,8 @@ body.has-xml-sidebar .container {
         height: 0;
     }
 
-    body.m-acc [data-m-sec].m-open > .section-title button {
+    /* butoanele stau direct în titlu (Adaugă…) sau într-un .card-actions (profil furnizor) */
+    body.m-acc [data-m-sec].m-open > .section-title > :is(button, .card-actions) {
         order: 2;
     }
 

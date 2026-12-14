@@ -301,3 +301,29 @@ test.describe('articol pe mobil: butonul de stergere nu acopera sageata', () => 
     });
   }
 });
+
+// Titlul colorat al secțiunii deschise: butoanele pe rândul doi, întregi, fără să acopere starea din colț.
+test.describe('titlul sectiunii deschise pe mobil: butoane pe randul doi, necrestate', () => {
+  test.use({ hasTouch: true, isMobile: true });
+  for (const width of [390, 412]) for (const profile of [false, true]) {
+    test(`latime ${width}px, ${profile ? 'cu profil (3 butoane)' : 'fara profil (1 buton)'}: Furnizor, Articole, Reduceri`, async ({ page }) => {
+      if (profile) await page.addInitScript((p) => localStorage.setItem('efactura.profil.v1', JSON.stringify(p)), PROFILE);
+      await page.setViewportSize({ width, height: 900 });
+      await openWithFixture(page);
+      for (const sec of ['supplier', 'lines', 'charges']) {
+        await page.locator(`[data-m-sec="${sec}"] > .section-title`).click();
+        await expect(page.locator(`[data-m-sec="${sec}"]`)).toHaveClass(/m-open/);
+        const r = await page.locator(`[data-m-sec="${sec}"] > .section-title`).evaluate((t: HTMLElement) => {
+          const top = t.getBoundingClientRect().top;
+          const btns = [...t.querySelectorAll('button')].filter(b => b.offsetParent);
+          return btns.map(b => ({ text: b.textContent!.trim(), dy: b.getBoundingClientRect().top - top, clipped: b.scrollWidth > b.clientWidth + 1 }));
+        });
+        expect(r.length, sec).toBeGreaterThan(0);
+        for (const b of r) {
+          expect(b.clipped, `${sec}: „${b.text}” are textul taiat`).toBe(false);
+          expect(b.dy, `${sec}: „${b.text}” trebuie pe randul doi`).toBeGreaterThan(30);
+        }
+      }
+    });
+  }
+});
