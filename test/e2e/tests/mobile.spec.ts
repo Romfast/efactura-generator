@@ -151,6 +151,30 @@ test.describe('P2 — linii compacte, Defalcare TVA restransa', () => {
     await expect(page.locator('[name="description0"]')).toBeHidden();
   });
 
+  test('linia pliata se poate sterge direct, fara s-o deschizi', async ({ page }) => {
+    await openWithFixture(page);
+    await openSec(page, 'lines');
+    const first = page.locator('#lineItems .line-item').first();
+    await expect(page.locator('[name="description0"]')).toBeHidden();
+    const del = first.locator('.remove-line-item');
+    await expect(del).toBeVisible();
+    const [h, d] = [await heads(page).first().boundingBox(), await del.boundingBox()];
+    expect(d!.y).toBeGreaterThanOrEqual(h!.y);
+    expect(d!.y + d!.height).toBeLessThanOrEqual(h!.y + h!.height);
+    page.once('dialog', dlg => dlg.accept());
+    await del.tap();
+    await expect(page.locator('#lineItems .line-item')).toHaveCount(1);
+  });
+
+  test('cardurile pliate din grila au aceeasi distanta ca restul', async ({ page }) => {
+    await openWithFixture(page);
+    const gap = async (a: string, b: string) => {
+      const [x, y] = [await page.locator(`[data-m-sec="${a}"]`).boundingBox(), await page.locator(`[data-m-sec="${b}"]`).boundingBox()];
+      return Math.round(y!.y - (x!.y + x!.height));
+    };
+    expect(await gap('doc', 'supplier')).toBe(await gap('note', 'delivery'));
+  });
+
   test('"Adauga Articol" deschide linia noua', async ({ page }) => {
     await openWithFixture(page);
     await openSec(page, 'lines');

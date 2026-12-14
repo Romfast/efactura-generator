@@ -12,7 +12,9 @@
 - [x] P2 (beta-28): linii compacte, Defalcare TVA restrânsă
 - [x] P3 (beta-29): acordeon la corectarea unui XML încărcat
 - [x] P4 (beta-30): pași (wizard) la factură nouă
-- [ ] Teste vizuale mobile noi (`mobil-acordeon`, `mobil-pas-furnizor`) + regenerează pe Windows baseline-urile vizuale mobile: `--project=visual --update-snapshots -g mobil`
+- [x] Teste vizuale mobile noi (`mobil-acordeon`, `mobil-pas-furnizor`), baseline-uri regenerate pe Windows
+- [x] (beta-31) Ștergere pe articolul restrâns; distanță egală între cardurile restrânse
+- [ ] Verificare pe telefon real: bara de jos se ascunde cu tastatura deschisă (iOS/Android)
 
 ## Prioritare
 - [x] Inițializare și editare discount linie factură

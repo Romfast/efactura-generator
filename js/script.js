@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-30';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-31';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2,
     setRaw, getRaw, markDirty, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-30';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-30';
+} from './numeric.js?v=0.9-beta-31';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-31';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-30';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-30';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-30';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-30';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-30';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-30';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-31';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-31';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-31';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-31';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-31';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-31';
 
 // Constants
 const XML_NAMESPACES = {
@@ -5597,7 +5597,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-30';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-31';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

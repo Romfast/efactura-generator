@@ -180,4 +180,20 @@ test.describe('mobil 390x844', () => {
     await expect(page.locator('#actionsMenu')).toBeVisible();
     await shot(page, 'mobil-meniu-actiuni');
   });
+
+  test('acordeon: Furnizor deschis, restul pliate (mobil)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('[data-m-sec="supplier"] > .section-title').tap();
+    await expect(page.locator('[data-m-sec="supplier"]')).toHaveClass(/m-open/);
+    await shot(page, 'mobil-acordeon', { fullPage: true });
+  });
+
+  test('Factura Noua, pasul Furnizor (mobil)', async ({ page, context }) => {
+    await openStable(page, context);
+    await page.getByRole('button', { name: 'Factură Nouă' }).tap();
+    await page.locator('#btnGenerateInvoice').tap();
+    await page.locator('.m-bar-next').tap();
+    await expect(page.locator('body')).toHaveAttribute('data-m-step', '2');
+    await shot(page, 'mobil-pas-furnizor');
+  });
 });

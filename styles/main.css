@@ -2103,9 +2103,17 @@ body.has-xml-sidebar .container {
         display: none;
     }
 
-    /* .remove-line-item are display:flex !important */
-    .line-item:not(.m-line-open) > .remove-line-item {
-        display: none !important;
+    /* ștergerea rămâne la îndemână și pe linia pliată: sus, lângă săgeată */
+    .line-item > .remove-line-item {
+        top: 22px;
+        right: 44px;
+        transform: none;
+        width: 32px !important;
+        height: 32px !important;
+    }
+
+    .m-line-head {
+        padding-right: 84px;
     }
 
     #vatBreakdown > h3 {
@@ -2135,6 +2143,11 @@ body.has-xml-sidebar .container {
     /* rezumatele nowrap nu au voie să lărgească coloana grilei */
     .details-grid {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* în grilă distanța o dă gap-ul; margin-bottom ar dubla-o */
+    .details-grid > [data-m-sec] {
+        margin-bottom: 0;
     }
 
     body.m-acc [data-m-sec]:not(.m-open) > :not(.section-title) {

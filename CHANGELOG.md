@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9-beta-31 - 14.12.2026
+
+### Modifications
+- Mobil (≤720px): butonul de ștergere (×) apare și pe articolul restrâns, în dreapta rezumatului, ca să nu mai trebuiască deschis întâi.
+
+### Bugfixes
+- Fixed: pe mobil, cardurile restrânse Detalii Factură / Furnizor / Client aveau distanță dublă între ele.
+
 ## 0.9-beta-30 - 14.12.2026
 
 ### New Features
