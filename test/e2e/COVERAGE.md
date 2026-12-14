@@ -119,6 +119,7 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 81 | Tiparire Standard/Compact: blocul Livrare (data, destinatar, adresa pe un rand) apare doar cu date de livrare; PDF direct acelasi bloc | pp: blocul Livrare apare/lipseste (x2 sabloane) |
 | 82 | Mobil 390px (mobile.spec.ts, `P1`): bara jos cu total + nr. erori, foaia de erori (deschide din bara, tap pe eroare o inchide si focalizeaza campul), „Mai multe” (Telefon, Persoana contact, Email, Moneda TVA, Discount, referinta factura 381/384/storno), un singur buton Salvează XML vizibil, Judet/Oras pe jumatate de latime, inputmode, campuri 16px | mob: P1 (10 teste) |
 | 83 | Mobil 390px (mobile.spec.ts, `P2`): linii compacte cu rezumat (denumire, cant. × pret, TVA), o singura linie deschisa, Adauga Articol deschide linia noua, rezumat live la editare, eroare BR deschide linia, Defalcare TVA restransa cu rezumat, storno (cantitate negativa in rezumat) | mob: P2 (6 teste) |
+| 84 | Mobil 390px (mobile.spec.ts, `P3`): acordeon: dupa incarcare se deschide prima sectiune cu erori critice (restul arata N erori), rezumate si bife pe titluri, tap deschide/inchide exclusiv, eroare din foaie deschide sectiunea si focalizeaza, rezumat Furnizor urmareste sectorul, Livrare fara buton Afiseaza, bulk reseteaza acordeonul, desktop neschimbat (fara role pe titluri) | mob: P3 (8 teste) |
 
 ## Verificare vizuala (visual/visual.spec.ts)
 

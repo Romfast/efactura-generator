@@ -9,7 +9,13 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true
 
 async function loadXmlText(page: any, xml: string) {
   await page.locator('#fileInput').setInputFiles({ name: 'm.xml', mimeType: 'text/xml', buffer: Buffer.from(xml, 'utf8') });
-  await page.locator('#lineItems .line-item').first().waitFor({ state: 'visible', timeout: 15000 });
+  await page.locator('#lineItems .line-item').first().waitFor({ state: 'attached', timeout: 15000 });
+}
+/** Acordeon: deschide sectiunea (doc|supplier|customer|note|delivery|payment|charges|lines) daca e inchisa. */
+async function openSec(page: any, sec: string) {
+  const s = page.locator(`[data-m-sec="${sec}"]`);
+  if (!(await s.evaluate((e: Element) => e.classList.contains('m-open')))) await s.locator(':scope > .section-title').tap();
+  await expect(s).toHaveClass(/m-open/);
 }
 const groupOf = (page: any, name: string) => page.locator(`[name="${name}"]`).locator('xpath=ancestor::div[contains(@class,"form-group")][1]');
 
@@ -24,6 +30,7 @@ test.describe('P1 — bara de jos, foaia de erori, Mai multe', () => {
 
   test('foaia de erori: deschidere din bara, tap pe element o inchide si focalizeaza campul', async ({ page }) => {
     await openWithFixture(page);
+    await openSec(page, 'customer');
     await setField(page, 'customerName', '');
     await expect(page.locator('.m-bar-err')).toContainText(/eroar|erori/);
     await page.locator('.m-bar-err').tap();
@@ -37,24 +44,29 @@ test.describe('P1 — bara de jos, foaia de erori, Mai multe', () => {
 
   test('Telefon/Persoana contact/Email ascunse in formularul gol; "Mai multe" le arata', async ({ page }) => {
     await openApp(page);
+    await openSec(page, 'supplier');
     await expect(groupOf(page, 'supplierPhone')).toBeHidden();
-    await expect(groupOf(page, 'taxCurrencyCode')).toBeHidden();
     // Nr. inregistrare si Tara raman vizibile
     await expect(groupOf(page, 'supplierCompanyId')).toBeVisible();
     await expect(groupOf(page, 'supplierCountry')).toBeVisible();
+    await openSec(page, 'doc');
+    await expect(groupOf(page, 'taxCurrencyCode')).toBeHidden();
     await page.locator('.invoice-details [data-m-more]').tap();
     await expect(groupOf(page, 'taxCurrencyCode')).toBeVisible();
+    await openSec(page, 'supplier');
     await page.locator('[data-m-sec="supplier"] [data-m-more]').tap();
     await expect(groupOf(page, 'supplierPhone')).toBeVisible();
   });
 
   test('fixtura cu telefon furnizor il arata automat', async ({ page }) => {
     await openWithFixture(page);
+    await openSec(page, 'supplier');
     await expect(groupOf(page, 'supplierPhone')).toBeVisible();
   });
 
   test('referinta factura: ascunsa la 380, vizibila la 381 si dupa storno', async ({ page }) => {
     await openWithFixture(page);
+    await openSec(page, 'doc');
     await expect(groupOf(page, 'billingRefId')).toBeHidden();
     await page.locator('[name="invoiceTypeCode"]').selectOption('381');
     await expect(groupOf(page, 'billingRefId')).toBeVisible();
@@ -67,10 +79,12 @@ test.describe('P1 — bara de jos, foaia de erori, Mai multe', () => {
 
   test('discount linie ascuns la 0, vizibil cand XML-ul are discount', async ({ page }) => {
     await openWithFixture(page);
+    await openSec(page, 'lines');
     await page.locator('#lineItems .line-item > .m-line-head').first().tap();
     await expect(groupOf(page, 'lineDiscount0')).toBeHidden();
     await expect(groupOf(page, 'discountReasonCode0')).toBeHidden();
     await openWithFixture(page, 'user-br16-brco15.xml');
+    await openSec(page, 'lines');
     await page.locator('#lineItems .line-item > .m-line-head').first().tap();
     await expect(groupOf(page, 'lineDiscount0')).toBeVisible();
     await expect(groupOf(page, 'discountReasonCode0')).toBeVisible();
@@ -87,6 +101,7 @@ test.describe('P1 — bara de jos, foaia de erori, Mai multe', () => {
 
   test('Bucuresti: Oras devine lista de sectoare si ramane pe jumatate de latime', async ({ page }) => {
     await openApp(page);
+    await openSec(page, 'supplier');
     await page.locator('[name="supplierCountrySubentity"]').selectOption('RO-B').catch(async () => {
       await setField(page, 'supplierCountrySubentity', 'RO-B');
     });
@@ -120,6 +135,7 @@ test.describe('P2 — linii compacte, Defalcare TVA restransa', () => {
 
   test('fixtura: 2 linii restranse cu rezumat; tap pe linia 2 o deschide si o inchide pe prima', async ({ page }) => {
     await openWithFixture(page);
+    await openSec(page, 'lines');
     const lines = page.locator('#lineItems .line-item');
     await expect(lines).toHaveCount(2);
     await expect(heads(page).first()).toContainText('Produs Alfa');
@@ -137,6 +153,7 @@ test.describe('P2 — linii compacte, Defalcare TVA restransa', () => {
 
   test('"Adauga Articol" deschide linia noua', async ({ page }) => {
     await openWithFixture(page);
+    await openSec(page, 'lines');
     await page.getByRole('button', { name: 'Adaugă Articol' }).tap();
     await expect(page.locator('[name="description2"]')).toBeVisible();
     await expect(heads(page).last()).toContainText('Articol nou');
@@ -144,6 +161,7 @@ test.describe('P2 — linii compacte, Defalcare TVA restransa', () => {
 
   test('rezumatul urmareste editarea denumirii', async ({ page }) => {
     await openWithFixture(page);
+    await openSec(page, 'lines');
     await heads(page).first().tap();
     await page.locator('[name="description0"]').fill('Alt produs');
     await expect(heads(page).first()).toContainText('Alt produs');
@@ -151,6 +169,7 @@ test.describe('P2 — linii compacte, Defalcare TVA restransa', () => {
 
   test('eroare BR pe cantitate: linia are marcaj, iar tap pe elementul din foaie o deschide', async ({ page }) => {
     await openWithFixture(page);
+    await openSec(page, 'lines');
     await heads(page).nth(1).tap();
     await setField(page, 'quantity1', '0');
     await heads(page).first().tap(); // deschide linia 1, o inchide pe a 2-a
@@ -174,7 +193,92 @@ test.describe('P2 — linii compacte, Defalcare TVA restransa', () => {
 
   test('storno: rezumatele arata cantitatea negativa', async ({ page }) => {
     await openWithFixture(page);
+    await openSec(page, 'lines');
     await page.getByRole('button', { name: 'Stornează' }).tap();
     await expect(heads(page).first()).toContainText('-2');
+  });
+});
+
+test.describe('P3 — acordeon la corectarea unui XML incarcat', () => {
+  const base = () => readFileSync(fx('factura-baza.xml'), 'utf8');
+  const open = (page: any) => page.locator('[data-m-sec].m-open');
+  const title = (page: any, sec: string) => page.locator(`[data-m-sec="${sec}"] > .section-title`);
+
+  test('erori critice: o singura sectiune deschisa (prima cu erori), celelalte arata numarul de erori', async ({ page }) => {
+    const xml = base().replace(/(<cbc:Name>|<cbc:RegistrationName>)(FURNIZOR|CLIENT) TEST SRL(<)/g, '$1$3');
+    await openApp(page);
+    await loadXmlText(page, xml);
+    await expect(open(page)).toHaveCount(1);
+    await expect(open(page)).toHaveAttribute('data-m-sec', 'supplier');
+    await expect(title(page, 'customer')).toHaveAttribute('data-m-status', '1');
+    await expect(page.locator('[name="supplierName"]')).toBeVisible();
+    await expect(page.locator('[name="customerName"]')).toBeHidden();
+  });
+
+  test('fara erori: totul inchis, cu rezumate si bife', async ({ page }) => {
+    await openWithFixture(page);
+    await expect(open(page)).toHaveCount(0);
+    await expect(title(page, 'doc')).toHaveAttribute('data-m-summary', 'TST 0001 · 380 · 10.03 → 09.04.2026 · RON');
+    await expect(title(page, 'supplier')).toHaveAttribute('data-m-summary', 'FURNIZOR TEST SRL · RO76543210 · București S1');
+    await expect(title(page, 'customer')).toHaveAttribute('data-m-summary', /CLIENT TEST SRL · RO12345674 · Cluj-Napoca/);
+    await expect(title(page, 'payment')).toHaveAttribute('data-m-summary', /^42 · ••••0001$/);
+    await expect(title(page, 'lines')).toHaveAttribute('data-m-summary', /^2 articole · 250,00$/);
+    await expect(title(page, 'doc')).toHaveAttribute('data-m-status', 'ok');
+    await expect(title(page, 'note')).toHaveAttribute('data-m-status', '');
+    await expect(title(page, 'note')).toHaveAttribute('data-m-summary', '—');
+  });
+
+  test('tap pe o sectiune o deschide si o inchide pe cea anterioara; al doilea tap o inchide', async ({ page }) => {
+    await openWithFixture(page);
+    await title(page, 'supplier').tap();
+    await expect(page.locator('[name="supplierName"]')).toBeVisible();
+    await title(page, 'customer').tap();
+    await expect(page.locator('[name="customerName"]')).toBeVisible();
+    await expect(page.locator('[name="supplierName"]')).toBeHidden();
+    await title(page, 'customer').tap();
+    await expect(open(page)).toHaveCount(0);
+  });
+
+  test('element din foaie pentru customerName deschide sectiunea Client si focalizeaza campul', async ({ page }) => {
+    await openWithFixture(page);
+    await openSec(page, 'customer');
+    await setField(page, 'customerName', '');
+    await title(page, 'customer').tap(); // inchide
+    await expect(page.locator('[name="customerName"]')).toBeHidden();
+    await page.locator('.m-bar-err').tap();
+    await page.locator(`.br-panel__item[data-field-ref='[name="customerName"]']`).first().tap();
+    await expect(open(page)).toHaveAttribute('data-m-sec', 'customer');
+    await expect(page.locator('[name="customerName"]')).toBeFocused();
+  });
+
+  test('schimbarea sectorului actualizeaza rezumatul furnizorului', async ({ page }) => {
+    await openWithFixture(page);
+    await openSec(page, 'supplier');
+    await page.locator('select[name="supplierCity"]').selectOption('SECTOR3');
+    await expect(title(page, 'supplier')).toHaveAttribute('data-m-summary', /București S3/);
+  });
+
+  test('Livrare: sectiunea deschisa arata campurile fara butonul Afiseaza', async ({ page }) => {
+    await openWithFixture(page);
+    await openSec(page, 'delivery');
+    await expect(page.locator('[name="deliveryName"]')).toBeVisible();
+  });
+
+  test('bulk: 2 fisiere, comutarea fisierului reseteaza acordeonul', async ({ page }) => {
+    await openApp(page);
+    await page.locator('#fileInput').setInputFiles([fx('factura-baza.xml'), fx('factura-baza-b.xml')]);
+    await expect(page.locator('#xml-sidebar .xml-sidebar-item')).toHaveCount(2);
+    await openSec(page, 'supplier');
+    await page.locator('#xml-sidebar .xml-sidebar-item').nth(1).tap();
+    await expect(page.locator('#xml-sidebar .xml-sidebar-item').nth(1)).toHaveClass(/is-active/);
+    await expect(open(page)).toHaveCount(0);
+    await expect(title(page, 'doc')).toHaveAttribute('data-m-summary', /TST 0002/);
+  });
+
+  test('desktop neschimbat: toate sectiunile deschise, fara role=button pe titluri', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await openWithFixture(page);
+    await expect(page.locator('[name="customerName"]')).toBeVisible();
+    await expect(page.locator('[data-m-sec] > .section-title[role]')).toHaveCount(0);
   });
 });

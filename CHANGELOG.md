@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9-beta-29 - 14.12.2026
+
+### Modifications
+- Mobil (≤720px): formularul este un acordeon. Fiecare secțiune (Detalii Factură, Furnizor, Client, Text, Livrare, Plată, Reduceri/Taxe, Articole) arată pe titlu un rezumat (număr · tip · date · monedă; nume · CIF · oraș, cu sectoarele ca „București S1”; cod · ultimele 4 cifre IBAN; număr articole · subtotal) și starea: ✓ sau numărul de erori. Atingerea titlului deschide secțiunea și o închide pe cea deschisă. La încărcarea unui XML se deschide prima secțiune cu erori critice (altfel totul rămâne închis); o eroare aleasă din listă deschide secțiunea ei. Secțiunea Livrare nu mai are nevoie de butonul „Afișează”.
+- Teste: încărcarea unui XML nu mai cere ca prima linie să fie vizibilă (pe mobil secțiunea Articole poate fi închisă).
+
 ## 0.9-beta-28 - 14.12.2026
 
 ### Modifications

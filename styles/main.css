@@ -2128,3 +2128,73 @@ body.has-xml-sidebar .container {
         display: none;
     }
 }
+
+/* Mobil P3: acordeon (corectarea unui XML încărcat) — doar cu body.m-acc */
+@media (max-width: 720px) {
+    body.m-acc [data-m-sec]:not(.m-open) > :not(.section-title) {
+        display: none;
+    }
+
+    body.m-acc [data-m-sec] > .section-title {
+        flex-wrap: wrap;
+        min-height: 44px;
+        align-items: center;
+        margin-bottom: 0;
+        cursor: pointer;
+    }
+
+    body.m-acc [data-m-sec].m-open > .section-title {
+        margin-bottom: var(--space-3);
+    }
+
+    body.m-acc [data-m-sec]:not(.m-open) > .section-title button {
+        display: none;
+    }
+
+    body.m-acc [data-m-sec] > .section-title::before {
+        order: 1;
+        margin-left: auto;
+        font-family: 'Geist Mono', monospace;
+        font-size: 12px;
+        font-weight: 500;
+        content: attr(data-m-status) " erori";
+        color: var(--danger);
+    }
+
+    body.m-acc [data-m-sec] > .section-title[data-m-status=""]::before {
+        content: none;
+    }
+
+    body.m-acc [data-m-sec] > .section-title[data-m-status="1"]::before {
+        content: "1 eroare";
+    }
+
+    body.m-acc [data-m-sec] > .section-title[data-m-status="ok"]::before {
+        content: "✓";
+        color: var(--success);
+    }
+
+    body.m-acc [data-m-sec]:not(.m-open) > .section-title::after {
+        content: attr(data-m-summary);
+        order: 2;
+        flex: 0 0 100%;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-family: 'Geist Mono', monospace;
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0;
+        color: var(--text-muted);
+    }
+
+    /* Livrare: conținutul se arată cu secțiunea deschisă (stilul inline din butonul „Afișează” se ignoră) */
+    body.m-acc #btnToggleDelivery {
+        display: none;
+    }
+
+    body.m-acc [data-m-sec].m-open #deliveryFields {
+        display: grid !important;
+    }
+}

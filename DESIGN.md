@@ -239,6 +239,10 @@ Foaia de erori: panoul BR extins devine `bottom: 0; max-height: 70vh; z-index: 9
 
 „Mai multe”: câmpurile rare (`.m-rare`, `.m-ref`) sunt ascunse până la butonul „Mai multe” (chenar punctat, 44px, `--text-muted`) sau până au valoare/eroare (`.m-has`). Grile pe 2 coloane pentru perechi scurte (`.m-half`: Județ/Oraș, Cantitate/UM).
 
+### Cap de acordeon mobil (≤720px, `body.m-acc`)
+
+Titlul secțiunii (`.section-title`, 44px minim) devine controlul de deschidere. Închis: numele secțiunii (Geist 600 14px) + pe dreapta starea (`✓` în `--success`, sau „N erori” în `--danger`, Geist Mono 12px; secțiune opțională goală = fără stare) + dedesubt rezumatul pe o linie (Geist Mono 12px `--text-muted`, ellipsis; „—” dacă e gol); butoanele proprii ale titlului (Salvează profil, Adaugă…) sunt ascunse. Deschis: formularul complet, fără rezumat; o singură secțiune deschisă. La încărcarea unui XML se deschide prima secțiune cu erori critice. Eroarea nu e doar culoare: există numărul în text. Totalurile rămân mereu vizibile.
+
 ### Linie compactă mobilă (≤720px)
 
 Articolul restrâns = capul `.m-line-head` (titlu Geist 600 14px, o linie cu ellipsis; sub el `cantitate UM × preț · TVA` în Geist Mono 12px `--text-muted`; chevron ▼/▲ 11px la dreapta; 44px înălțime) + rândul „Total linie” (rămâne vizibil). Deschisă = formularul complet; o singură linie deschisă. Linie cu erori: `border-left: 3px solid --danger` (nu doar culoare: eroarea e și în bară și în foaie). Defalcarea TVA se restrânge la titlu + rezumat (Geist Mono 12px) + Total TVA.

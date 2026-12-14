@@ -15,7 +15,8 @@ export async function openApp(page: Page) {
 /** Incarca un XML prin input-ul de fisiere si asteapta liniile. */
 export async function loadXmlFile(page: Page, file: string | string[]) {
   await page.locator('#fileInput').setInputFiles(file);
-  await page.locator('#lineItems .line-item').first().waitFor({ state: 'visible', timeout: 15000 });
+  // 'attached': pe mobil sectiunea Articole poate fi restransa (acordeon), deci liniile nu sunt neaparat vizibile
+  await page.locator('#lineItems .line-item').first().waitFor({ state: 'attached', timeout: 15000 });
 }
 
 /** Deschide aplicatia si incarca o fixture din test/e2e/fixtures. */

@@ -1,7 +1,7 @@
 // Ergonomie mobilă (≤720px): bară jos, foaie de erori, „Mai multe”.
 // Modulul doar comută clase/atribute; CSS-ul din main.css le folosește exclusiv sub @media (max-width:720px),
 // deci pe desktop nu are niciun efect vizibil. Nu păstrează referințe la elemente (formularul se reconstruiește).
-import { getRaw, format2 } from './numeric.js?v=0.9-beta-28';
+import { getRaw, format2 } from './numeric.js?v=0.9-beta-29';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -75,10 +75,82 @@ function refreshLines(violations) {
     if (h) {
         h.dataset.mSummary = $$('#vatBreakdownRows .vat-row').map(r =>
             `${getRaw($('.vat-rate', r)).toString()}%: ${format2(getRaw($('.vat-base', r)))} → ${format2(getRaw($('.vat-amount', r)))}`).join(' · ') || '—';
-        h.setAttribute('role', 'button');
-        h.tabIndex = 0;
-        h.setAttribute('aria-expanded', $('#vatBreakdown').classList.contains('m-open'));
+        if (isMobile()) { h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-expanded', $('#vatBreakdown').classList.contains('m-open')); }
+        else { h.removeAttribute('role'); h.removeAttribute('aria-expanded'); h.removeAttribute('tabindex'); }
     }
+}
+
+// --- Acordeon: titlul fiecărei secțiuni arată un rezumat + starea (✓ / N erori) ---
+const val = (n) => $(`[name="${n}"]`)?.value.trim() || '';
+const dot = (a) => a.filter(Boolean).join(' · ');
+const city = (p) => { const m = /^SECTOR(\d)$/i.exec(val(p + 'City')); return m ? `București S${m[1]}` : val(p + 'City'); };
+const party = (p) => () => dot([val(p + 'Name'), val(p + 'VAT'), city(p)]);
+const SUMMARY = {
+    doc: () => {
+        const i = val('issueDate'), d = val('dueDate');
+        const dates = i && d ? `${i.slice(6) === d.slice(6) ? i.slice(0, 5) : i} → ${d}` : i || d;
+        return dot([val('invoiceNumber'), val('invoiceTypeCode'), dates, val('documentCurrencyCode')]);
+    },
+    supplier: party('supplier'),
+    customer: party('customer'),
+    payment: () => {
+        const rows = $$('.payment-means-row');
+        if (!rows.length) return '';
+        const iban = $('[name^="paymentMeansIBAN"]', rows[0])?.value.trim();
+        return dot([$('[name^="paymentMeansCode"]', rows[0])?.value, iban && '••••' + iban.slice(-4), rows.length > 1 && `+${rows.length - 1}`]);
+    },
+    lines: () => {
+        const n = $$('.line-item').length;
+        return n ? `${n} ${n === 1 ? 'articol' : 'articole'} · ${$('#subtotal')?.textContent.trim()}` : '';
+    },
+    charges: () => {
+        const n = $$('.allowance-charge').length;
+        const t = (id) => { const x = $(id)?.textContent.trim() || ''; return /^[-0.,\s]*$/.test(x) ? '' : x; };
+        return n ? dot([n, t('#totalAllowances') && '−' + t('#totalAllowances'), t('#totalCharges') && '+' + t('#totalCharges')]) : '';
+    },
+    note: () => { const t = val('invoiceNote'); return t.length > 40 ? t.slice(0, 40) + '…' : t; },
+    delivery: () => dot([val('deliveryDate'), val('deliveryCity')]),
+};
+
+// erori critice (fatal + error) pe secțiune
+function critBySection(violations) {
+    const m = new Map();
+    violations.forEach(v => {
+        if (v.severity !== 'fatal' && v.severity !== 'error') return;
+        const sec = v.fieldRef && $(v.fieldRef)?.closest('[data-m-sec]');
+        if (sec) m.set(sec, (m.get(sec) || 0) + 1);
+    });
+    return m;
+}
+
+function refreshSections(violations) {
+    const crit = critBySection(violations);
+    $$('[data-m-sec]').forEach(sec => {
+        const t = $(':scope > .section-title', sec);
+        if (!t) return;
+        const sum = SUMMARY[sec.dataset.mSec]?.() || '';
+        const n = crit.get(sec) || 0;
+        t.dataset.mSummary = sum || '—';
+        t.dataset.mStatus = n ? String(n) : sum ? 'ok' : '';
+        // buton accesibil doar pe mobil și doar cât e închisă (deschisă, titlul conține butoane proprii)
+        const btn = isMobile() && !sec.classList.contains('m-open');
+        if (btn) { t.setAttribute('role', 'button'); t.setAttribute('aria-expanded', 'false'); t.tabIndex = 0; }
+        else { t.removeAttribute('role'); t.removeAttribute('aria-expanded'); t.removeAttribute('tabindex'); }
+    });
+}
+
+function openSection(sec) {
+    $$('[data-m-sec].m-open').forEach(s => { if (s !== sec) s.classList.remove('m-open'); });
+    sec?.classList.add('m-open');
+}
+
+// După orice încărcare de XML: acordeon, cu prima secțiune cu erori deschisă (altfel totul închis).
+export function mobileAfterLoad() {
+    document.body.classList.remove('m-wiz');
+    document.body.classList.add('m-acc');
+    const crit = critBySection(lastViolations);
+    openSection($$('[data-m-sec]').find(s => crit.has(s)));
+    mobileRefresh(lastViolations);
 }
 
 // Apelat din _updateBRPanel() la fiecare reîmprospătare.
@@ -86,6 +158,7 @@ export function mobileRefresh(violations) {
     lastViolations = violations || [];
     refreshRare(lastViolations);
     refreshLines(lastViolations);
+    refreshSections(lastViolations);
     refreshBar(lastViolations);
 }
 
@@ -101,6 +174,7 @@ export function revealField(el) {
     if (!el) return;
     if (el.closest('#deliveryFields')) window.toggleDelivery(true);
     if (el.closest('.m-rare, .m-ref')) el.closest('.line-item, [data-m-sec]')?.classList.add('m-more-open');
+    openSection(el.closest('[data-m-sec]'));
     const line = el.closest('.line-item');
     if (line) mobileOpenLine(line);
     if (el.closest('#vatBreakdownRows')) $('#vatBreakdown').classList.add('m-open');
@@ -114,6 +188,13 @@ document.addEventListener('click', (e) => {
     if (more) {
         const open = more.closest('[data-m-sec]').classList.toggle('m-more-open');
         more.textContent = open ? 'Mai puține' : 'Mai multe';
+        return;
+    }
+    const title = e.target.closest('[data-m-sec] > .section-title');
+    if (title && !e.target.closest('button') && document.body.classList.contains('m-acc')) {
+        const sec = title.parentElement;
+        openSection(sec.classList.contains('m-open') ? null : sec);
+        mobileRefresh(lastViolations);
         return;
     }
     const head = e.target.closest('.m-line-head');
@@ -140,5 +221,9 @@ document.addEventListener('input', (e) => {
     raf = requestAnimationFrame(() => { raf = 0; mobileRefresh(lastViolations); });
 });
 document.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#vatBreakdown > h3')) { e.preventDefault(); e.target.click(); }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#vatBreakdown > h3, [data-m-sec] > .section-title')) { e.preventDefault(); e.target.click(); }
 });
+
+// Mod implicit pe mobil: acordeon cu Detalii Factură deschis (pe desktop clasele nu au efect).
+document.body.classList.add('m-acc');
+$('[data-m-sec="doc"]')?.classList.add('m-open');
