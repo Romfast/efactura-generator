@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9-beta-25 - 14.12.2026
+
+### Bugfixes
+- Fixed: la „Caută CIF” (ANAF) pentru o firmă din București, câmpul Oraș primea textul întors de ANAF (ex. „BUCURESTI SECTORUL 1”) în loc de sector. Acum se completează SECTOR1..SECTOR6 (din localitatea/adresa ANAF sau, dacă lipsește, din codul poștal); dacă sectorul nu se poate deduce, apare un mesaj să-l alegeți. Lista de sectoare apare imediat după căutare.
+- Fixed: la încărcarea unui XML cu județul RO-B și orașul scris altfel („Bucuresti Sectorul 2”, „Sector 2”, „Sec. 2”), sectorul se recunoaște și se salvează ca SECTOR2 (înainte câmpul rămânea gol).
+
 ## 0.9-beta-24 - 19.11.2026
 
 ### Bugfixes

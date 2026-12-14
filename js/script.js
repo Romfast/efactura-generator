@@ -1,15 +1,15 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-24';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-25';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2,
     setRaw, getRaw, markDirty, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-24';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-24';
+} from './numeric.js?v=0.9-beta-25';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-25';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-24';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-24';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-24';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-24';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-24';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-25';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-25';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-25';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-25';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-25';
 
 // Constants
 const XML_NAMESPACES = {
@@ -1423,6 +1423,21 @@ function updateCountyVisibility(countrySelect, countySelect) {
     if (other) other.style.display = (countrySelect.value && !showCounty) ? 'block' : 'none';
 }
 
+// București: orașul e întotdeauna SECTOR1..SECTOR6 (CIUS-RO), nu ce dă ANAF/XML-ul
+// ("BUCURESTI SECTORUL 1", "Sector 1 Mun. București", "Sec. 1"...). Fallback: codul
+// poștal bucureștean 0Sxxxx, unde S = sectorul.
+function bucharestSector(...texts) {
+    for (const t of texts) {
+        const m = String(t || '').match(/SEC(?:TOR(?:UL)?)?\.?\s*([1-6])(?!\d)/i);
+        if (m) return `SECTOR${m[1]}`;
+    }
+    for (const t of texts) {
+        const m = String(t || '').trim().match(/^0([1-6])\d{4}$/);
+        if (m) return `SECTOR${m[1]}`;
+    }
+    return '';
+}
+
 function setupPartyLocationHandlers(party) {
     const countrySelect = document.querySelector(`[name="${party}Country"]`);
     const countySelect = document.querySelector(`[name="${party}CountrySubentity"]`);
@@ -1450,10 +1465,8 @@ function setupPartyLocationHandlers(party) {
             `;
 
             // Try to preserve any existing sector value
-            const currentValue = currentElement.value || '';
-            if (currentValue.toUpperCase().includes('SECTOR')) {
-                sectorSelect.value = currentValue.toUpperCase().replace(/\s+/g, '');
-            }
+            const sector = bucharestSector(currentElement.value);
+            if (sector) sectorSelect.value = sector;
 
             cityContainer.replaceChild(sectorSelect, currentElement);
         } else if (!isBucharest && isCurrentlySector) {
@@ -4929,17 +4942,26 @@ window.lookupCif = async function(party) {
 
         // Adresă structurată cu fallback la string brut
         set('Address', result.strada || result.adresa);
-        set('City',    result.oras);
+        // Țara și județul întâi: schimbarea județului comută câmpul Oraș (input <-> select sector)
+        const countryEl = document.querySelector(`[name="${prefix}Country"]`);
+        if (countryEl) countryEl.value = 'RO';
         // CountrySubentity este SELECT cu valori RO-XX
         if (result.judetCod) {
             const countyEl = document.querySelector(`[name="${prefix}CountrySubentity"]`);
             if (countyEl && [...countyEl.options].some(o => o.value === result.judetCod)) {
                 countyEl.value = result.judetCod;
+                countyEl.dispatchEvent(new Event('change'));
             }
         }
-        // Country SELECT
-        const countryEl = document.querySelector(`[name="${prefix}Country"]`);
-        if (countryEl) countryEl.value = 'RO';
+        if (result.judetCod === 'RO-B') {
+            // București: SECTOR1..SECTOR6, nu localitatea întoarsă de ANAF
+            const cityEl = document.querySelector(`[name="${prefix}City"]`);
+            const sector = bucharestSector(result.oras, result.adresa, result.codPostal);
+            if (cityEl) cityEl.value = sector;
+            if (!sector) showToast('Selectați sectorul (București).', 'warning', 'ANAF nu a indicat sectorul în adresă.');
+        } else {
+            set('City', result.oras);
+        }
         set('Phone',   result.telefon);
 
         // Toast cu status TVA + eFactura
@@ -5571,7 +5593,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-24';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-25';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

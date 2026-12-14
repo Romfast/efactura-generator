@@ -71,7 +71,8 @@ test.describe('ANAF lookup — câmpuri noi', () => {
 
         // Adresă structurată
         await expect(page.locator('[name="supplierAddress"]')).toHaveValue('Str. Exemplu 1');
-        await expect(page.locator('[name="supplierCity"]')).toHaveValue('BUCURESTI SECTORUL 1');
+        // București: oraș = SECTOR1..SECTOR6, nu textul ANAF
+        await expect(page.locator('[name="supplierCity"]')).toHaveValue('SECTOR1');
 
         // County SELECT
         await expect(page.locator('[name="supplierCountrySubentity"]')).toHaveValue('RO-B');
@@ -252,4 +253,36 @@ test.describe('Număr factură — auto-fill și format configurabil', () => {
         // Cu defaults: includeAn=true, cifre=4 → "FCT 20250042"
         expect(val).toBe('FCT 20250042');
     });
+
+    test('București: sectorul din codul poștal când ANAF nu îl scrie în localitate', async ({ page }, testInfo) => {
+        if (testInfo.project.name !== 'local') test.skip();
+
+        await mockReceiver(page, { ...MOCK_PLATITOR, oras: 'MUN. BUCURESTI', adresa: 'STR. EXEMPLU NR. 1', codPostal: '030167' });
+        await page.goto('/');
+        await waitForAnafButton(page, 'btnLookupCustomerCif');
+
+        await page.fill('[name="customerVAT"]', '1879855');
+        await page.click('#btnLookupCustomerCif');
+
+        await expect(page.locator('[name="customerCountrySubentity"]')).toHaveValue('RO-B', { timeout: 5000 });
+        await expect(page.locator('select[name="customerCity"]')).toHaveValue('SECTOR3');
+    });
+
+    test('București -> alt județ: Oraș revine la text cu localitatea ANAF', async ({ page }, testInfo) => {
+        if (testInfo.project.name !== 'local') test.skip();
+
+        await mockReceiver(page, MOCK_PLATITOR);
+        await page.goto('/');
+        await waitForAnafButton(page, 'btnLookupSupplierCif');
+        await page.fill('[name="supplierVAT"]', '1879855');
+        await page.click('#btnLookupSupplierCif');
+        await expect(page.locator('select[name="supplierCity"]')).toHaveValue('SECTOR1', { timeout: 5000 });
+
+        await page.unroute(/receiver\.php\?action=cif/);
+        await page.route(/receiver\.php\?action=cif/, route => route.fulfill({ json: MOCK_NEPLATITOR }));
+        await page.fill('[name="supplierVAT"]', '14942091');
+        await page.click('#btnLookupSupplierCif');
+        await expect(page.locator('input[name="supplierCity"]')).toHaveValue('CLUJ-NAPOCA', { timeout: 5000 });
+    });
 });
+
