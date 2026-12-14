@@ -1,6 +1,6 @@
 import { test, expect } from '../helpers/test';
 import { openApp, fx, loadXmlFile, setField } from '../helpers/app';
-import { addLine, fillParty, fillHeader, newInvoiceFilled } from '../helpers/ui';
+import { addLine, fillParty, fillHeader, newInvoiceFilled, mockReceiver } from '../helpers/ui';
 import { openStable, openStableWithFixture, shot, waitFonts } from '../helpers/visual';
 
 // Regresie vizuala. Baseline-uri: test/e2e/visual-baselines/*.png (vezi test/README.md pentru actualizare).
@@ -195,5 +195,59 @@ test.describe('mobil 390x844', () => {
     await page.locator('.m-bar-next').tap();
     await expect(page.locator('body')).toHaveAttribute('data-m-step', '2');
     await shot(page, 'mobil-pas-furnizor');
+  });
+});
+
+// Telefon real (412x915, ca Android-ul folosit la test): stările în care au apărut probleme pe 14.12.2026
+// (✕ peste săgeată, erori nevăzute, TVA rămas Neplătitor după „Caută”, titlu fix la derulare).
+test.describe('mobil 412x915', () => {
+  test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
+  const CIF = { found: true, cui: 1879855, denumire: 'ROMFAST SRL', nrRegCom: 'J13/626/1991', tvaActiv: true,
+    strada: 'Bld. Mamaia 17', adresa: 'BLD. MAMAIA 17, CONSTANTA', oras: 'CONSTANTA', judetCod: 'RO-CT', codPostal: '900000' };
+
+  test('articole: prima linie deschisa, a doua pliata (✕ langa sageata)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('[data-m-sec="lines"] > .section-title').tap();
+    await page.locator('#lineItems .m-line-head').first().tap();
+    await expect(page.locator('[name="description0"]')).toBeVisible();
+    await shot(page.locator('[data-m-sec="lines"]'), 'mobil412-articole');
+  });
+
+  test('erori listate in sectiunea Furnizor (pornire, furnizor gol)', async ({ page, context }) => {
+    await openStable(page, context);
+    await page.locator('[data-m-sec="supplier"] > .section-title').tap();
+    await expect(page.locator('[data-m-sec="supplier"] .m-sec-err').first()).toBeVisible();
+    await shot(page.locator('[data-m-sec="supplier"]'), 'mobil412-erori-furnizor');
+  });
+
+  test('titlul sectiunii deschise ramane sus la derulare', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('[data-m-sec="supplier"] > .section-title').tap();
+    await page.evaluate(() => { const s = document.querySelector('[name="supplierCity"]')!; window.scrollTo(0, s.getBoundingClientRect().top + scrollY - 250); });
+    await shot(page, 'mobil412-titlu-fix');
+  });
+
+  test('pornire + Cauta ANAF pe furnizor: date completate, fara erori, articol cota standard', async ({ page, context }) => {
+    await mockReceiver(page, { cif: CIF });
+    await openStable(page, context);
+    await page.locator('[data-m-sec="supplier"] > .section-title').tap();
+    await page.locator('[name="supplierVAT"]').fill('1879855');
+    await page.locator('#btnLookupSupplierCif').tap();
+    await expect(page.locator('[name="supplierName"]')).toHaveValue('ROMFAST SRL');
+    await page.locator('[name="supplierVAT"]').blur();
+    await shot(page.locator('[data-m-sec="supplier"]'), 'mobil412-dupa-cauta-furnizor');
+    await page.locator('[data-m-sec="lines"] > .section-title').tap();
+    await expect(page.locator('#lineItems .m-line-head').first()).toContainText('TVA 21%');
+    await shot(page.locator('[data-m-sec="lines"]'), 'mobil412-dupa-cauta-articol');
+  });
+
+  test('Factura Noua, pasul 5 Verificare cu Furnizor deschis', async ({ page, context }) => {
+    await openStable(page, context);
+    await page.getByRole('button', { name: 'Factură Nouă' }).tap();
+    await page.locator('#btnGenerateInvoice').tap();
+    await page.locator('[data-m-goto="5"]').tap();
+    await page.locator('[data-m-sec="supplier"] > .section-title').tap();
+    await page.evaluate(() => { const s = document.querySelector('[name="supplierCity"]')!; window.scrollTo(0, s.getBoundingClientRect().top + scrollY - 250); });
+    await shot(page, 'mobil412-verificare-derulat');
   });
 });
