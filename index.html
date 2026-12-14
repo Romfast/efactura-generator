@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=geist:400,500,600,700|geist-mono:400,500,600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pikaday/1.8.0/css/pikaday.min.css">
-    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-29">
+    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-30">
     <link rel="shortcut icon" href="./favicon.ico" type="image/x-icon" />
 </head>
 <body>
@@ -43,6 +43,14 @@
                 </div>
             </div>
         </div>
+
+        <nav class="m-steps" aria-label="Pașii facturii">
+            <button type="button" data-m-goto="1" data-label="Document" aria-label="Pasul 1: Document"></button>
+            <button type="button" data-m-goto="2" data-label="Furnizor" aria-label="Pasul 2: Furnizor"></button>
+            <button type="button" data-m-goto="3" data-label="Client" aria-label="Pasul 3: Client"></button>
+            <button type="button" data-m-goto="4" data-label="Articole" aria-label="Pasul 4: Articole"></button>
+            <button type="button" data-m-goto="5" data-label="Verificare" aria-label="Pasul 5: Verificare"></button>
+        </nav>
 
         <form id="invoiceForm">
             <!-- Details Grid -->
@@ -342,13 +350,15 @@
         </form>
 
         <div class="m-bar">
+            <button type="button" class="button button-secondary m-bar-back" data-label="Înapoi" aria-label="Înapoi"></button>
             <span class="m-bar-total mono"></span>
             <button type="button" class="m-bar-err" aria-controls="br-panel"></button>
             <button type="button" class="button m-bar-save" onclick="saveXML()" aria-label="Salvează XML"></button>
+            <button type="button" class="button m-bar-next"></button>
         </div>
 
         <footer class="app-footer">
-            <span id="app-version">v0.9-beta-29</span>
+            <span id="app-version">v0.9-beta-30</span>
             <div class="footer-brand">
                 <a href="https://romfast.ro" target="_blank" rel="noopener" class="footer-logo-link" title="romfast.ro">
                     <img src="./assets/romfast_logo.png" alt="Romfast" class="footer-logo">
@@ -359,7 +369,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pikaday/1.8.0/pikaday.min.js"></script>
-    <script type="module" src="./js/script.js?v=0.9-beta-29"></script> 
+    <script type="module" src="./js/script.js?v=0.9-beta-30"></script> 
 
 
 </body>

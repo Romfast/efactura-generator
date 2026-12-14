@@ -1,5 +1,5 @@
 import { test, expect } from '../helpers/test';
-import { localOnly, openApp, openWithFixture, saveXml, setField, getField, fx } from '../helpers/app';
+import { localOnly, openApp, openWithFixture, loadXmlFile, saveXml, setField, getField, fx } from '../helpers/app';
 import { readFileSync } from 'fs';
 
 localOnly(test);
@@ -280,5 +280,91 @@ test.describe('P3 — acordeon la corectarea unui XML incarcat', () => {
     await openWithFixture(page);
     await expect(page.locator('[name="customerName"]')).toBeVisible();
     await expect(page.locator('[data-m-sec] > .section-title[role]')).toHaveCount(0);
+  });
+});
+
+test.describe('P4 — pasi pentru factura noua', () => {
+  const startWizard = async (page: any) => {
+    await openApp(page);
+    await page.getByRole('button', { name: 'Factură Nouă' }).tap();
+    await page.locator('#btnGenerateInvoice').tap();
+    await expect(page.locator('#modal-new-invoice')).not.toHaveClass(/is-open/);
+  };
+  const next = (page: any) => page.locator('.m-bar-next');
+
+  test('Factura Noua: m-wiz, pasul 1 arata doar Detalii Factura, bara zice "Continuă: Furnizor"', async ({ page }) => {
+    await startWizard(page);
+    await expect(page.locator('body')).toHaveClass(/m-wiz/);
+    await expect(page.locator('body')).toHaveAttribute('data-m-step', '1');
+    await expect(page.locator('[name="invoiceNumber"]')).toBeVisible();
+    await expect(page.locator('[name="supplierName"]')).toBeHidden();
+    await expect(page.locator('#lineItems')).toBeHidden();
+    await expect(page.locator('.totals')).toBeHidden();
+    await expect(next(page)).toBeVisible();
+    await expect(next(page)).toHaveAttribute('aria-label', 'Continuă: Furnizor');
+    await expect(page.getByRole('button', { name: 'Salvează XML' })).toHaveCount(0);
+  });
+
+  test('parcurgerea pasilor nu dubleaza campurile; "Client" din progres sare la pasul 3; pasul 5 salveaza', async ({ page }) => {
+    await startWizard(page);
+    await next(page).tap();
+    await expect(page.locator('[name="supplierName"]')).toBeVisible();
+    await expect(page.locator('#paymentMeansSection')).toBeVisible();
+    await expect(page.locator('[name="customerName"]')).toBeHidden();
+    await page.locator('[name="supplierName"]').fill('Furnizor Pas SRL');
+    await page.locator('[name="supplierVAT"]').fill('RO12345674');
+    await page.locator('[name="supplierName"]').blur();
+    await page.getByRole('button', { name: 'Pasul 3: Client' }).tap();
+    await expect(page.locator('body')).toHaveAttribute('data-m-step', '3');
+    await expect(page.locator('[name="customerName"]')).toBeVisible();
+    await expect(page.locator('[name="supplierName"]')).toBeHidden();
+    await page.locator('[name="customerName"]').fill('Client Pas SRL');
+    await page.locator('[name="customerName"]').blur();
+    await next(page).tap();
+    await expect(page.locator('#lineItems')).toBeVisible();
+    await expect(page.locator('.totals')).toBeVisible();
+    await page.locator('#lineItems .line-item').first().locator('[name="description0"]').fill('Serviciu pas');
+    await page.locator('[name="description0"]').blur();
+    await next(page).tap();
+    await expect(page.locator('body')).toHaveAttribute('data-m-step', '5');
+    await expect(page.locator('body')).toHaveClass(/m-acc/);
+    await expect(next(page)).toBeHidden();
+    // fara scroll orizontal (rezumatele lungi nu largesc pagina)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    expect(await page.locator('[name="supplierName"]').count()).toBe(1);
+    expect(await page.locator('[name="customerName"]').count()).toBe(1);
+    await expect(page.locator('[data-m-sec="supplier"] > .section-title')).toHaveAttribute('data-m-summary', /Furnizor Pas SRL/);
+    const { xml } = await saveXml(page);
+    expect(xml).toContain('Furnizor Pas SRL');
+    expect(xml).toContain('Client Pas SRL');
+    expect(xml).toContain('Serviciu pas');
+  });
+
+  test('eroare din foaie pe alt pas: mergi la pasul respectiv', async ({ page }) => {
+    await startWizard(page);
+    await page.locator('.m-bar-err').tap();
+    await page.locator(`.br-panel__item[data-field-ref='[name="customerName"]']`).first().tap();
+    await expect(page.locator('body')).toHaveAttribute('data-m-step', '3');
+    await expect(page.locator('[name="customerName"]')).toBeFocused();
+  });
+
+  test('numarul de erori apare pe pasul Client', async ({ page }) => {
+    await startWizard(page);
+    await expect(page.getByRole('button', { name: 'Pasul 3: Client' })).toHaveAttribute('data-m-count', /\d/);
+  });
+
+  test('incarcarea unui XML in timpul pasilor trece in acordeon', async ({ page }) => {
+    await startWizard(page);
+    await loadXmlFile(page, fx('factura-baza.xml'));
+    await expect(page.locator('body')).not.toHaveClass(/m-wiz/);
+    await expect(page.locator('body')).toHaveClass(/m-acc/);
+  });
+
+  test('desktop 1280px: Factura Noua nu activeaza pasii', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await startWizard(page);
+    await expect(page.locator('body')).not.toHaveClass(/m-wiz/);
+    await expect(page.locator('[name="supplierName"]')).toBeVisible();
+    await expect(page.locator('.m-steps')).toBeHidden();
   });
 });

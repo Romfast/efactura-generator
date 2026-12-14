@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-29';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-30';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2,
     setRaw, getRaw, markDirty, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-29';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-29';
+} from './numeric.js?v=0.9-beta-30';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-30';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-29';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-29';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-29';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-29';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-29';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad } from './mobile.js?v=0.9-beta-29';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-30';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-30';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-30';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-30';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-30';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-30';
 
 // Constants
 const XML_NAMESPACES = {
@@ -5322,6 +5322,7 @@ window.generateNewInvoice = function() {
     }
 
     addLineItem();
+    mobileStartWizard();
     window.closeNewInvoiceModal();
     _updateBRPanel();
     showToast(`Factură nouă creată: ${invoiceNumber}`, 'success', 'Contorul a fost incrementat automat.');
@@ -5596,7 +5597,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-29';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-30';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

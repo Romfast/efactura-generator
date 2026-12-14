@@ -1906,7 +1906,8 @@ body.has-xml-sidebar .container {
 
 .m-bar,
 .m-more-btn,
-.m-line-head {
+.m-line-head,
+.m-steps {
     display: none;
 }
 
@@ -2131,6 +2132,11 @@ body.has-xml-sidebar .container {
 
 /* Mobil P3: acordeon (corectarea unui XML încărcat) — doar cu body.m-acc */
 @media (max-width: 720px) {
+    /* rezumatele nowrap nu au voie să lărgească coloana grilei */
+    .details-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
     body.m-acc [data-m-sec]:not(.m-open) > :not(.section-title) {
         display: none;
     }
@@ -2196,5 +2202,95 @@ body.has-xml-sidebar .container {
 
     body.m-acc [data-m-sec].m-open #deliveryFields {
         display: grid !important;
+    }
+}
+
+/* Mobil P4: pași pentru factura nouă (body.m-wiz, body[data-m-step]) */
+@media (max-width: 720px) {
+    .m-bar-back,
+    .m-bar-next {
+        display: none;
+    }
+
+    .m-bar-back::before,
+    .m-bar-next::before,
+    .m-steps button::before {
+        content: attr(data-label);
+    }
+
+    body.m-wiz .m-steps {
+        display: flex;
+        position: sticky;
+        top: 0;
+        z-index: 700;
+        margin: 0 calc(var(--space-3) * -1) var(--space-3);
+        padding: 0 var(--space-1);
+        background: var(--bg);
+        border-bottom: 1px solid var(--border);
+    }
+
+    .m-steps button {
+        flex: 1;
+        min-width: 0;
+        min-height: 44px;
+        padding: 0 2px;
+        background: transparent;
+        border: none;
+        border-bottom: 2px solid transparent;
+        font-family: 'Geist', system-ui, sans-serif;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-muted);
+        cursor: pointer;
+    }
+
+    .m-steps button[aria-current="step"] {
+        color: var(--primary);
+        border-bottom-color: var(--primary);
+    }
+
+    .m-steps button[data-m-count]::after {
+        content: " " attr(data-m-count);
+        font-family: 'Geist Mono', monospace;
+        font-size: 11px;
+        color: var(--danger);
+    }
+
+    body.m-wiz .m-bar-back,
+    body.m-wiz .m-bar-next {
+        display: block;
+        min-height: 44px;
+    }
+
+    body.m-wiz .m-bar-next {
+        flex: 1;
+    }
+
+    body.m-wiz[data-m-step="1"] .m-bar-back,
+    body.m-wiz[data-m-step="5"] .m-bar-next,
+    body.m-wiz:not([data-m-step="5"]) .m-bar-save,
+    body.m-wiz .m-bar-total {
+        display: none;
+    }
+
+    body.m-wiz .m-bar-err {
+        flex: 0 0 auto;
+    }
+
+    body.m-wiz .m-bar-save {
+        margin-left: auto;
+    }
+
+    body[data-m-step="1"] [data-m-sec]:not([data-m-step~="1"]),
+    body[data-m-step="2"] [data-m-sec]:not([data-m-step~="2"]),
+    body[data-m-step="3"] [data-m-sec]:not([data-m-step~="3"]),
+    body[data-m-step="4"] [data-m-sec]:not([data-m-step~="4"]) {
+        display: none;
+    }
+
+    body[data-m-step="1"] .totals,
+    body[data-m-step="2"] .totals,
+    body[data-m-step="3"] .totals {
+        display: none;
     }
 }

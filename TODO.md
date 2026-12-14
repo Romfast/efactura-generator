@@ -11,8 +11,8 @@
 - [x] P1 (beta-27): bară jos, foaie de erori, „Mai multe”, inputuri 16px, inputmode
 - [x] P2 (beta-28): linii compacte, Defalcare TVA restrânsă
 - [x] P3 (beta-29): acordeon la corectarea unui XML încărcat
-- [ ] P4 (beta-30): pași (wizard) la factură nouă
-- [ ] Regenerează pe Windows baseline-urile vizuale mobile: `--project=visual --update-snapshots -g mobil`
+- [x] P4 (beta-30): pași (wizard) la factură nouă
+- [ ] Teste vizuale mobile noi (`mobil-acordeon`, `mobil-pas-furnizor`) + regenerează pe Windows baseline-urile vizuale mobile: `--project=visual --update-snapshots -g mobil`
 
 ## Prioritare
 - [x] Inițializare și editare discount linie factură

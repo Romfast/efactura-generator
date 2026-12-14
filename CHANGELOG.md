@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9-beta-30 - 14.12.2026
+
+### New Features
+- Mobil (≤720px): „Factură Nouă” pornește un flux în 5 pași: Document, Furnizor (cu Plată), Client, Articole (cu Reduceri/Taxe), Verificare. Sus apare progresul (pașii se pot atinge direct; pe fiecare pas apare numărul de erori critice), iar bara de jos are „Înapoi” și „Continuă: <pasul următor>”. Nu se blochează trecerea mai departe. Pasul 5 este acordeonul cu rezumate și butonul „Salvează XML”. O eroare aleasă din listă te duce la pasul ei. Încărcarea unui XML iese din fluxul în pași. Pe desktop nimic nu se schimbă.
+
+### Bugfixes
+- Fixed: pe mobil, rezumatele lungi de pe titlurile secțiunilor puteau lărgi pagina (scroll orizontal).
+
 ## 0.9-beta-29 - 14.12.2026
 
 ### Modifications

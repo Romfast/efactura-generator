@@ -1,7 +1,7 @@
 // Ergonomie mobilă (≤720px): bară jos, foaie de erori, „Mai multe”.
 // Modulul doar comută clase/atribute; CSS-ul din main.css le folosește exclusiv sub @media (max-width:720px),
 // deci pe desktop nu are niciun efect vizibil. Nu păstrează referințe la elemente (formularul se reconstruiește).
-import { getRaw, format2 } from './numeric.js?v=0.9-beta-29';
+import { getRaw, format2 } from './numeric.js?v=0.9-beta-30';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -144,9 +144,45 @@ function openSection(sec) {
     sec?.classList.add('m-open');
 }
 
+// --- Pași (factură nouă pe mobil): 1 Document, 2 Furnizor(+Plată), 3 Client, 4 Articole(+Reduceri), 5 Verificare (acordeon) ---
+const STEPS = ['Document', 'Furnizor', 'Client', 'Articole', 'Verificare'];
+const curStep = () => +document.body.dataset.mStep || 0;
+
+function setStep(n) {
+    const b = document.body;
+    b.classList.add('m-wiz');
+    b.classList.toggle('m-acc', n === 5);
+    b.dataset.mStep = n;
+    if (n === 5) openSection(null);
+    const next = $('.m-bar-next');
+    if (next) {
+        next.dataset.label = n < 5 ? `Continuă: ${STEPS[n]}` : '';
+        next.setAttribute('aria-label', next.dataset.label || 'Continuă');
+    }
+    mobileRefresh(lastViolations);
+    window.scrollTo(0, 0);
+}
+
+// Apelat după crearea unei facturi noi; doar pe mobil.
+export function mobileStartWizard() {
+    if (isMobile()) setStep(1);
+}
+
+function refreshSteps(violations) {
+    if (!document.body.classList.contains('m-wiz')) return;
+    const per = {};
+    critBySection(violations).forEach((n, sec) => { const k = sec.dataset.mStep || 5; per[k] = (per[k] || 0) + n; });
+    $$('[data-m-goto]').forEach(btn => {
+        const k = btn.dataset.mGoto;
+        if (per[k]) btn.dataset.mCount = per[k]; else delete btn.dataset.mCount;
+        if (+k === curStep()) btn.setAttribute('aria-current', 'step'); else btn.removeAttribute('aria-current');
+    });
+}
+
 // După orice încărcare de XML: acordeon, cu prima secțiune cu erori deschisă (altfel totul închis).
 export function mobileAfterLoad() {
     document.body.classList.remove('m-wiz');
+    delete document.body.dataset.mStep;
     document.body.classList.add('m-acc');
     const crit = critBySection(lastViolations);
     openSection($$('[data-m-sec]').find(s => crit.has(s)));
@@ -159,6 +195,7 @@ export function mobileRefresh(violations) {
     refreshRare(lastViolations);
     refreshLines(lastViolations);
     refreshSections(lastViolations);
+    refreshSteps(lastViolations);
     refreshBar(lastViolations);
 }
 
@@ -174,7 +211,13 @@ export function revealField(el) {
     if (!el) return;
     if (el.closest('#deliveryFields')) window.toggleDelivery(true);
     if (el.closest('.m-rare, .m-ref')) el.closest('.line-item, [data-m-sec]')?.classList.add('m-more-open');
-    openSection(el.closest('[data-m-sec]'));
+    const sec = el.closest('[data-m-sec]');
+    // în pași: câmpul poate fi pe alt pas (Livrare și Text adițional sunt doar la Verificare)
+    if (document.body.classList.contains('m-wiz') && isMobile()) {
+        const st = +sec?.dataset.mStep || 5;
+        if (st !== curStep()) setStep(st);
+    }
+    openSection(sec);
     const line = el.closest('.line-item');
     if (line) mobileOpenLine(line);
     if (el.closest('#vatBreakdownRows')) $('#vatBreakdown').classList.add('m-open');
@@ -190,6 +233,10 @@ document.addEventListener('click', (e) => {
         more.textContent = open ? 'Mai puține' : 'Mai multe';
         return;
     }
+    const go = e.target.closest('[data-m-goto]');
+    if (go) { setStep(+go.dataset.mGoto); return; }
+    if (e.target.closest('.m-bar-back')) { setStep(Math.max(1, curStep() - 1)); return; }
+    if (e.target.closest('.m-bar-next')) { setStep(Math.min(5, curStep() + 1)); return; }
     const title = e.target.closest('[data-m-sec] > .section-title');
     if (title && !e.target.closest('button') && document.body.classList.contains('m-acc')) {
         const sec = title.parentElement;
