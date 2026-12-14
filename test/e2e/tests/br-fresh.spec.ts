@@ -190,3 +190,114 @@ test.describe('erorile BR pe mobil: actuale si vizibile in sectiune', () => {
     await expectListedInSections(page);
   });
 });
+
+// Articolul creat cât furnizorul era gol primește „Neplătitor TVA” (O, 0%). Când furnizorul devine
+// plătitor (RO…) prin tastare, profil sau „Caută” ANAF, articolul trebuie să treacă pe cota standard.
+test.describe('TVA-ul articolului urmeaza furnizorul platitor', () => {
+  const expectStandard = async (page: any) => {
+    await expect(page.locator('[name="vatType0"]')).toHaveValue('S');
+    expect(parseFloat(await page.locator('[name="vatRate0"]').inputValue())).toBe(21);
+  };
+  const openBlankLine = async (page: any) => {
+    await openApp(page);
+    await expect(page.locator('[name="vatType0"]')).toHaveValue('O'); // furnizor gol la start
+  };
+
+  test('tastare Cod TVA RO…', async ({ page }) => {
+    await openBlankLine(page);
+    await page.locator('[name="supplierVAT"]').fill('RO1879855');
+    await page.locator('[name="supplierVAT"]').blur();
+    await expectStandard(page);
+  });
+
+  test('Foloseste profil cu furnizor platitor', async ({ page }) => {
+    await page.addInitScript((p) => localStorage.setItem('efactura.profil.v1', JSON.stringify(p)), PROFILE);
+    await openBlankLine(page);
+    await page.locator('#btnUseProfile').click();
+    await expectStandard(page);
+    await expectFresh(page, 'profil + TVA');
+  });
+
+  test('Cauta ANAF pe furnizor platitor: cota standard', async ({ page }) => {
+    await mockReceiver(page, { cif: CIF });
+    await openBlankLine(page);
+    await expect(page.locator('#btnLookupSupplierCif')).toBeVisible({ timeout: 8000 });
+    await page.locator('[name="supplierVAT"]').fill('1879855');
+    await page.locator('#btnLookupSupplierCif').click();
+    await expect(page.locator('[name="supplierVAT"]')).toHaveValue('RO1879855');
+    await expectStandard(page);
+    await expectFresh(page, 'cauta + TVA');
+  });
+
+  test('Cauta ANAF pe furnizor neplatitor: articolul ramane Neplatitor', async ({ page }) => {
+    await mockReceiver(page, { cif: { ...CIF, cui: 14942091, tvaActiv: false } });
+    await openBlankLine(page);
+    await expect(page.locator('#btnLookupSupplierCif')).toBeVisible({ timeout: 8000 });
+    await page.locator('[name="supplierVAT"]').fill('14942091');
+    await page.locator('#btnLookupSupplierCif').click();
+    await expect(page.locator('[name="supplierVAT"]')).toHaveValue('14942091');
+    await expect(page.locator('[name="vatType0"]')).toHaveValue('O');
+  });
+});
+
+test.describe('Factura Noua pe mobil: primul articol urmeaza furnizorul', () => {
+  test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
+  const newInvoice = async (page: any) => {
+    await page.getByRole('button', { name: 'Factură Nouă' }).tap();
+    await page.locator('#btnGenerateInvoice').tap();
+    await page.locator('[data-m-goto="2"]').tap();
+  };
+
+  test('factura deschisa la pornire (Cod TVA gol): articolul initial Neplatitor devine cota standard dupa Cauta ANAF', async ({ page }) => {
+    await mockReceiver(page, { cif: CIF });
+    await openApp(page);
+    await expect(page.locator('[name="vatType0"]')).toHaveValue('O');
+    await page.locator('[data-m-sec="supplier"] > .section-title').tap();
+    await page.locator('[name="supplierVAT"]').fill('1879855');
+    await page.locator('#btnLookupSupplierCif').tap();
+    await expect(page.locator('[name="supplierVAT"]')).toHaveValue('RO1879855');
+    await expect(page.locator('[name="vatType0"]')).toHaveValue('S');
+    expect(parseFloat(await page.locator('[name="vatRate0"]').inputValue())).toBe(21);
+    await page.locator('[data-m-sec="lines"] > .section-title').tap();
+    await expect(page.locator('#lineItems .m-line-head').first()).toContainText('TVA 21%');
+  });
+
+  test('Factura Noua fara profil: Cod TVA vine cu RO, articolul initial e cota standard', async ({ page }) => {
+    await openApp(page);
+    await newInvoice(page);
+    await expect(page.locator('[name="vatType0"]')).toHaveValue('S');
+  });
+
+  test('cu profil platitor: articolul initial e direct cota standard', async ({ page }) => {
+    await page.addInitScript((p) => localStorage.setItem('efactura.profil.v1', JSON.stringify(p)), PROFILE);
+    await openApp(page);
+    await newInvoice(page);
+    await expect(page.locator('[name="vatType0"]')).toHaveValue('S');
+  });
+});
+
+test.describe('articol pe mobil: butonul de stergere nu acopera sageata', () => {
+  test.use({ hasTouch: true, isMobile: true });
+  for (const width of [390, 412]) {
+    test(`latime ${width}px, linie pliata si deschisa`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openWithFixture(page);
+      await page.locator('[data-m-sec="lines"] > .section-title').click();
+      for (const open of [false, true]) {
+        if (open) await page.locator('#lineItems .m-line-head').first().click();
+        const r = await page.locator('#lineItems .line-item').first().evaluate((li: HTMLElement) => {
+          const head = li.querySelector('.m-line-head') as HTMLElement;
+          const a = getComputedStyle(head, '::after');
+          // săgeata (::after, absolută) se raportează la cel mai apropiat strămoș poziționat
+          const cb = getComputedStyle(head).position !== 'static' ? head : li;
+          const border = cb === li ? parseFloat(getComputedStyle(li).borderRightWidth) : 0;
+          const del = (li.querySelector('.remove-line-item') as HTMLElement).getBoundingClientRect();
+          const arrowLeft = cb.getBoundingClientRect().right - border - parseFloat(a.right) - parseFloat(a.width);
+          return { delRight: del.right, arrowLeft, arrowWidth: parseFloat(a.width) };
+        });
+        expect(r.arrowWidth).toBeGreaterThan(0);
+        expect(r.delRight, `deschis=${open}`).toBeLessThanOrEqual(r.arrowLeft - 2);
+      }
+    });
+  }
+});

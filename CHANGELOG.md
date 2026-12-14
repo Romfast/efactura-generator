@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9-beta-35 - 14.12.2026
+
+### Bugfixes
+- Fixed: articolul creat cât furnizorul era gol rămânea „Neplătitor TVA” (0%) după ce furnizorul plătitor (RO…) venea din „Folosește profil” sau din „Caută” ANAF. Doar tastarea Codului TVA îl trecea pe cota standard. Acum toate trei căile fac la fel (inclusiv pentru articolul facturii deschise la pornire).
+- Fixed: pe mobil, butonul de ștergere (✕) al articolului acoperea parțial săgeata de restrângere. Săgeata stă acum în marginea din dreapta a cardului, cu ✕ imediat la stânga ei.
+
 ## 0.9-beta-34 - 14.12.2026
 
 ### Bugfixes

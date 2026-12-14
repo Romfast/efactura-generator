@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-34';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-35';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2,
     setRaw, getRaw, markDirty, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-34';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-34';
+} from './numeric.js?v=0.9-beta-35';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-35';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-34';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-34';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-34';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-34';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-34';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-34';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-35';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-35';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-35';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-35';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-35';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-35';
 
 // Constants
 const XML_NAMESPACES = {
@@ -1736,7 +1736,8 @@ function useSupplierProfile() {
         const el = document.querySelector(`[name="${f}"]`);
         if (el && profile[f] !== undefined) el.value = profile[f];
     });
-    _updateBRPanel();
+    // ca la tastarea Codului TVA: articolele „Neplătitor” devin cota standard dacă furnizorul e RO
+    updateAllVATTypes(); // include recalcularea erorilor BR
     showToast('Profil furnizor aplicat.', 'success');
 }
 
@@ -4972,6 +4973,7 @@ window.lookupCif = async function(party) {
         set('Phone',   result.telefon);
         // câmpurile s-au completat fără evenimente: CIF-ul re-validat, erorile BR recalculate
         document.querySelector(`[name="${prefix}VAT"]`)?.dispatchEvent(new Event('blur'));
+        if (isSupplier) updateAllVATTypes(); // plătitor TVA → articolele trec pe cota standard
         _updateBRPanel();
 
         // Toast cu status TVA + eFactura
@@ -5604,7 +5606,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-34';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-35';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

@@ -2103,17 +2103,24 @@ body.has-xml-sidebar .container {
         display: none;
     }
 
-    /* ștergerea rămâne la îndemână și pe linia pliată: sus, lângă săgeată */
+    /* ștergerea rămâne la îndemână și pe linia pliată. Săgeata și ✕ se poziționează față de
+       același element (.line-item, padding dreapta 32px): săgeata în marginea de 32px, ✕ imediat la stânga */
     .line-item > .remove-line-item {
         top: 22px;
-        right: 44px;
+        right: 36px;
         transform: none;
         width: 32px !important;
         height: 32px !important;
     }
 
     .m-line-head {
-        padding-right: 84px;
+        position: static;
+        padding-right: 44px;
+    }
+
+    .m-line-head::after {
+        right: 12px;
+        top: 38px;
     }
 
     #vatBreakdown > h3 {
