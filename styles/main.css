@@ -2345,6 +2345,18 @@ body.has-xml-sidebar .container {
     body.m-acc [data-m-sec].m-open :is(input, select, textarea) {
         background-color: var(--surface);
     }
+
+    /* Reduceri/taxe deschisă fără rânduri: spune că nu sunt și arată totalurile 0,00 ascunse altfel */
+    body.m-acc #allowanceCharges.m-open:not(:has(.allowance-charge))::after {
+        content: "Nicio reducere sau taxă pe document.";
+        display: block;
+        color: var(--text-muted);
+        font-size: 13px;
+    }
+
+    body.m-acc:has(#allowanceCharges.m-open) .totals .total-row.d-zero {
+        display: flex;
+    }
 }
 
 /* Mobil P4: pași pentru factura nouă (body.m-wiz, body[data-m-step]) */

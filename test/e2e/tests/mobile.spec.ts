@@ -252,6 +252,19 @@ test.describe('P3 — acordeon la corectarea unui XML incarcat', () => {
     await expect(title(page, 'note')).toHaveAttribute('data-m-summary', '—');
   });
 
+  test('Reduceri/Taxe deschisa fara randuri: mesaj + Subtotal/Total Reduceri/Total Taxe vizibile', async ({ page }) => {
+    await openWithFixture(page);
+    const rows = ['#subtotal', '#totalAllowances', '#totalCharges'].map(id => page.locator(id));
+    for (const r of rows) await expect(r).toBeHidden();
+    await title(page, 'charges').tap();
+    const msg = await page.locator('#allowanceCharges').evaluate((e: Element) => getComputedStyle(e, '::after').content);
+    expect(msg).toContain('Nicio reducere sau taxă');
+    for (const r of rows) await expect(r).toBeVisible();
+    await title(page, 'charges').tap({ position: { x: 10, y: 10 } }); // nu pe butonul Adaugă din mijloc
+    await expect(page.locator('.allowance-charge')).toHaveCount(0);
+    for (const r of rows) await expect(r).toBeHidden();
+  });
+
   test('tap pe o sectiune o deschide si o inchide pe cea anterioara; al doilea tap o inchide', async ({ page }) => {
     await openWithFixture(page);
     await title(page, 'supplier').tap();

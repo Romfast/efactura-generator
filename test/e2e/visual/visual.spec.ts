@@ -265,6 +265,13 @@ test.describe('mobil 412x915', () => {
     await shot(page.locator('[data-m-sec="delivery"]'), 'mobil412-livrare-fara-tara');
   });
 
+  test('Reduceri/Taxe deschisa fara randuri: mesaj + totaluri 0,00', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('[data-m-sec="charges"] > .section-title').tap();
+    await page.locator('#allowanceCharges').scrollIntoViewIfNeeded();
+    await shot(page, 'mobil412-reduceri-goale');
+  });
+
   test('Factura Noua, pasul 5 Verificare cu Furnizor deschis', async ({ page, context }) => {
     await openStable(page, context);
     await page.getByRole('button', { name: 'Factură Nouă' }).tap();
