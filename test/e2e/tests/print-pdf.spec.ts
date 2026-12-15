@@ -170,4 +170,27 @@ test.describe('actiunile de sub total: tiparire si PDF', () => {
     expect(text).toContain('TOTAL RON:');
   });
 
+
+  // Bug: „Descarcă PDF” din fereastra Tipareste facea tot o captura de ecran (html2pdf), nu text.
+  for (const label of ['Standard', 'Compact'] as const) {
+    test(`Tipareste ${label} → Descarca PDF: PDF cu text real, ca in editor`, async ({ page, context }) => {
+      test.setTimeout(60000);
+      await openWithFixture(page);
+      await context.addInitScript(() => { window.print = () => {}; });
+      await page.reload();
+      await page.waitForFunction(() => typeof (window as any).saveXML === 'function');
+      await loadXmlFile(page, fx('factura-baza.xml'));
+      await page.locator('#btnPrintMenu').click();
+      const popupPromise = context.waitForEvent('page', { timeout: 15000 });
+      await page.locator(`[data-action="print"][data-template="${label.toLowerCase()}"]`).click();
+      const popup = await popupPromise;
+      await expect(popup.locator('#print-invoice-number')).toHaveText('TST 0001', { timeout: 10000 });
+      const dl = page.waitForEvent('download', { timeout: 45000 });
+      await popup.locator('#btnSavePdf').click();
+      const buf = fs.readFileSync((await (await dl).path())!);
+      expect(pdfHasImage(buf)).toBe(false);
+      const text = pdfText(buf);
+      for (const t of ['FACTURĂ', 'Nr. TST 0001', 'Produs Alfa', '297,50']) expect(text, t).toContain(t);
+    });
+  }
 });

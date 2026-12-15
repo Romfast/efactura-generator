@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-40 - 15.12.2026
+
+### Changes
+- „Descarcă PDF” din fereastra Tipărește (Standard și Compact) face același PDF cu text real ca butonul din editor. Biblioteca html2pdf (captură de ecran, ~900 KB) a fost scoasă din proiect.
+
 ## 0.9-beta-39 - 15.12.2026
 
 ### Changes

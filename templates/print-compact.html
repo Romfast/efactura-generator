@@ -343,28 +343,17 @@
 
         window.addEventListener('load', updateAllowancesChargesVisibility);
 
+        // Descarcă PDF: același PDF cu text real ca butonul „Descarcă PDF” din editor (js/pdf.js),
+        // generat de fereastra editorului care a deschis-o pe aceasta.
         async function savePdf() {
             const btn = document.getElementById('btnSavePdf');
             if (btn) { btn.disabled = true; btn.textContent = 'Generare…'; }
             try {
-                if (!window.html2pdf) {
-                    await new Promise((resolve, reject) => {
-                        const s = document.createElement('script');
-                        s.src = '../js/vendor/html2pdf.bundle.min.js';
-                        s.onload = resolve;
-                        s.onerror = () => reject(new Error('Bundle html2pdf indisponibil'));
-                        document.head.appendChild(s);
-                    });
+                const editor = window.opener;
+                if (!editor || editor.closed || typeof editor.downloadPDF !== 'function') {
+                    throw new Error('Fereastra editorului s-a închis. Folosiți „Descarcă PDF” din editor.');
                 }
-                const element = document.getElementById('invoice-content');
-                const invoiceNumber = document.getElementById('print-invoice-number')?.textContent || 'factura';
-                await window.html2pdf().set({
-                    margin: [8, 8, 8, 8],
-                    filename: 'factura_' + invoiceNumber.replace(/[^a-zA-Z0-9_-]/g, '_') + '.pdf',
-                    image: { type: 'jpeg', quality: 0.95 },
-                    html2canvas: { scale: 2, useCORS: true },
-                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-                }).from(element).save();
+                await editor.downloadPDF();
             } catch (err) {
                 alert('Eroare la generarea PDF: ' + err.message);
             } finally {
