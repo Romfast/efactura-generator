@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9-beta-37 - 15.12.2026
+
+### New Features
+- Desktop compact, în stilul de pe mobil: totalul și acțiunile într-un panou în dreapta (≥1100px), fix la derulare; dungă colorată pe fiecare secțiune.
+- Acțiuni la vedere sub total: Salvează XML, Tipărește ▾ (Standard / Compact), Descarcă PDF; Validare ANAF și PDF ANAF doar când există receiver.php. Antetul păstrează doar Alege fișier / Factură nouă / Stornează (pe telefon pe un rând, „Deschide XML”). „Recalculează Totaluri” stă la Defalcare TVA.
+- TVA pe articol într-o singură listă (tip + cotă): 21%, 11%, cotele din XML-ul încărcat, Cotă 0%, Taxare inversă, Livrare intracomunitară, Export, Neimpozabil / scutit, Neplătitor TVA și „Altă cotă…”.
+- Articolul pe un rând; discountul și motivul sub Preț / TVA.
+- Text adițional, Livrare și Reduceri goale apar ca etichete mici pe un rând; câmpurile rare (telefon, email, monedă TVA, factură referită, discount) stau după „Mai multe” și pe desktop. Niciun câmp nu a fost scos.
+- Fără reduceri/taxe pe document se afișează doar Valoarea netă (și pe mobil).
+
+### Bugfixes
+- Fixed: discountul de pe articol nu apărea în PDF și la tipărire, iar totalul liniei ignora discountul. Acum apare coloana Reducere (doar când există discount) și totalul liniei e net.
+
+### Tests
+- Nou `desktop-compact.spec.ts` (10 teste); testele vizuale devin teste de așezare (suprapuneri, ieșiri din ecran, butoane tăiate, etichete fără câmp), fără capturi de referință: rulează pe orice calculator.
+
 ## 0.9-beta-36 - 14.12.2026
 
 ### Bugfixes

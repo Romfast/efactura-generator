@@ -1,7 +1,7 @@
 // Ergonomie: bară jos, foaie de erori, „Mai multe” (mobil ≤720px), plus comun cu desktopul:
 // lista TVA combinată (tip + cotă) a articolului și secțiunile opționale goale afișate ca cipuri.
 // Modulul doar comută clase/atribute; nu păstrează referințe la elemente (formularul se reconstruiește).
-import { getRaw, setRaw, format2 } from './numeric.js?v=0.9-beta-36';
+import { getRaw, setRaw, format2 } from './numeric.js?v=0.9-beta-37';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
