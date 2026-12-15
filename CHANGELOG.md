@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-39 - 15.12.2026
+
+### Changes
+- „Descarcă PDF” face un PDF cu text real, nu o captură de ecran: textul se poate selecta, căuta și copia, fișierul e mic (~30 KB) și clar la orice zoom. Conține diacriticele (font DejaVu Sans inclus), Defalcarea TVA, IBAN-ul și numerotarea paginilor; facturile lungi trec pe mai multe pagini, cu capul tabelului repetat. Nota de credit (381) are titlul „NOTĂ DE CREDIT”.
+
 ## 0.9-beta-38 - 15.12.2026
 
 ### Bugfixes

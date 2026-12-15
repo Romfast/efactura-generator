@@ -1,21 +1,16 @@
 import { test, expect } from '../helpers/test';
 import * as fs from 'fs';
+import type { Page } from '@playwright/test';
+import { pdfText, pdfHasImage } from '../helpers/pdf';
 import { localOnly, openApp, openWithFixture, loadXmlFile, fx, setNum } from '../helpers/app';
 
 localOnly(test);
 
-/** Proportia de pixeli inchisi din prima imagine JPEG a PDF-ului (html2pdf pune pagina ca JPEG). 0 = pagina alba. */
-async function pdfInk(page, buf: Buffer): Promise<number> {
-  const s = buf.toString('latin1');
-  const b64 = buf.subarray(s.indexOf('\xff\xd8'), s.lastIndexOf('\xff\xd9') + 2).toString('base64');
-  return page.evaluate(async (b64: string) => {
-    const img = new Image(); img.src = 'data:image/jpeg;base64,' + b64; await img.decode();
-    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-    const x = c.getContext('2d')!; x.drawImage(img, 0, 0);
-    const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0;
-    for (let k = 0; k < d.length; k += 4) if (d[k] < 200) n++;
-    return n / (d.length / 4);
-  }, b64);
+/** Descarca PDF-ul (butonul de sub total) si intoarce continutul. */
+async function downloadPdf(page: Page): Promise<Buffer> {
+  const dl = page.waitForEvent('download', { timeout: 45000 });
+  await page.locator('#btnDownloadPDF').click();
+  return fs.readFileSync((await (await dl).path())!);
 }
 
 test.describe('actiunile de sub total: tiparire si PDF', () => {
@@ -100,29 +95,12 @@ test.describe('actiunile de sub total: tiparire si PDF', () => {
     test.setTimeout(60000);
     await openWithFixture(page);
     await setNum(page, 'lineDiscount0', '20');
-    await page.evaluate(() => {
-      new MutationObserver(() => {
-        const c = document.getElementById('pdf-render-container');
-        if (c) (window as any).__pdfHtml = c.innerHTML;
-      }).observe(document.body, { childList: true });
-    });
-    const dl = page.waitForEvent('download', { timeout: 45000 });
-    await page.locator('#btnDownloadPDF').click();
-    await dl;
-    const rows = await page.evaluate(() => {
-      const d = document.createElement('div');
-      d.innerHTML = (window as any).__pdfHtml;
-      return {
-        head: [...d.querySelectorAll('th')].map(t => t.textContent!.trim()),
-        r0: [...d.querySelectorAll('tbody tr')][0].textContent!.replace(/\s+/g, ' '),
-        totals: d.querySelector('.pdf-totals')!.textContent!.replace(/\s+/g, ' '),
-      };
-    });
-    expect(rows.head).toContain('Reducere');
-    expect(rows.r0).toContain('-20,00');
-    expect(rows.r0).toContain('180,00');
-    expect(rows.totals).not.toContain('Reduceri');
-    expect(rows.totals).not.toContain('Taxe');
+    const text = pdfText(await downloadPdf(page));
+    expect(text).toContain('REDUCERE');
+    expect(text).toContain('-20,00');
+    expect(text).toContain('180,00');
+    expect(text).not.toContain('Reduceri:');
+    expect(text).not.toContain('Taxe:');
   });
 
   for (const label of ['Standard', 'Compact'] as const) {
@@ -145,14 +123,51 @@ test.describe('actiunile de sub total: tiparire si PDF', () => {
     });
   }
 
-  test('Descarca PDF cu pagina derulata pana jos: PDF-ul nu e alb', async ({ page }) => {
+  test('Descarca PDF cu pagina derulata pana jos: PDF-ul are continutul facturii', async ({ page }) => {
     test.setTimeout(60000);
     await openWithFixture(page);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
-    const dl = page.waitForEvent('download', { timeout: 45000 });
-    await page.locator('#btnDownloadPDF').click();
-    const buf = fs.readFileSync((await (await dl).path())!);
-    expect(await pdfInk(page, buf)).toBeGreaterThan(0.005);
+    const text = pdfText(await downloadPdf(page));
+    expect(text).toContain('Produs Alfa');
+    expect(text).toContain('297,50');
   });
+
+  // Bug: PDF-ul era o captura de ecran (o imagine JPEG): textul nu se putea selecta, cauta sau copia.
+  test('Descarca PDF: text real (fara imagini), cu diacritice, date, articole, Defalcare TVA si totaluri', async ({ page }) => {
+    test.setTimeout(60000);
+    await openWithFixture(page);
+    const buf = await downloadPdf(page);
+    expect(pdfHasImage(buf)).toBe(false);
+    expect(buf.length).toBeLessThan(200_000);
+    const text = pdfText(buf);
+    for (const t of ['FACTURĂ', 'Nr. TST 0001', 'Scadență: 09.04.2026', 'FURNIZOR TEST SRL', 'CUI: RO76543210', 'CLIENT TEST SRL',
+      'PREȚ UNIT.', 'Produs Alfa', 'Produs Beta', 'DEFALCARE TVA', '42,00', '5,50', 'Valoare netă:', '250,00', '297,50',
+      'IBAN RO08TEST0000000000000001', 'pagina 1/1'])
+      expect(text, t).toContain(t);
+  });
+
+  test('Descarca PDF cu 45 de articole: mai multe pagini, capul tabelului repetat, toate articolele si totalul', async ({ page }) => {
+    test.setTimeout(90000);
+    await openWithFixture(page);
+    await page.evaluate(() => {
+      for (let i = 0; i < 43; i++) (window as any).addLineItem();
+      document.querySelectorAll('.line-item').forEach((el, i) => {
+        const idx = (el as HTMLElement).dataset.index;
+        if (i < 2) return;
+        const d = document.querySelector(`[name="description${idx}"]`) as HTMLInputElement;
+        d.value = `Articol ${i + 1} cu o denumire destul de lunga ca sa treaca pe doua randuri in tabelul din PDF`;
+        const p = document.querySelector(`[name="price${idx}"]`) as HTMLInputElement;
+        p.value = '10'; p.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    });
+    const text = pdfText(await downloadPdf(page));
+    const pages = Number(text.match(/pagina 1\/(\d+)/)?.[1]);
+    expect(pages).toBeGreaterThan(1);
+    expect(text.match(/^DENUMIRE$/gm)?.length).toBe(pages);
+    expect(text).toContain('Articol 45 cu o denumire');
+    expect(text).toContain(`pagina ${pages}/${pages}`);
+    expect(text).toContain('TOTAL RON:');
+  });
+
 });
