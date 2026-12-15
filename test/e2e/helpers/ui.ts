@@ -2,7 +2,7 @@ import { Page, expect } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 import { pathToFileURL } from 'url';
-import { openApp, loadXmlFile, setField, fx, saveXml } from './app';
+import { openApp, loadXmlFile, setField, setLineVat, fx, saveXml } from './app';
 
 export * from './app';
 
@@ -65,11 +65,13 @@ export async function addLine(page: Page, d: LineData = {}): Promise<number> {
 export async function fillLine(page: Page, idx: number, d: LineData) {
   if (d.description !== undefined) await setField(page, `description${idx}`, d.description);
   if (d.unit !== undefined) await page.locator(`[name="unit${idx}"]`).selectOption(d.unit);
-  if (d.vatType !== undefined) await page.locator(`[name="vatType${idx}"]`).selectOption(d.vatType);
+  if (d.vatType !== undefined || d.vatRate !== undefined) {
+    const type = d.vatType ?? await page.locator(`[name="vatType${idx}"]`).inputValue();
+    await setLineVat(page, idx, type, d.vatRate);
+  }
   if (d.quantity !== undefined) await setField(page, `quantity${idx}`, d.quantity);
   if (d.price !== undefined) await setField(page, `price${idx}`, d.price);
   if (d.discount !== undefined) await setField(page, `lineDiscount${idx}`, d.discount);
-  if (d.vatRate !== undefined) await setField(page, `vatRate${idx}`, d.vatRate);
   await page.getByRole('button', { name: 'Recalculează Totaluri' }).click();
 }
 

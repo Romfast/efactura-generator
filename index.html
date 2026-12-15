@@ -24,23 +24,9 @@
             </div>
             <div class="button-group">
                 <input type="file" id="fileInput" class="file-input" accept=".xml,.zip,application/zip,application/x-zip-compressed" multiple>
-                <button onclick="document.getElementById('fileInput').click()" class="button">Alege Fișier XML / ZIP</button>
+                <button onclick="document.getElementById('fileInput').click()" class="button"><span class="d-only">Alege Fișier XML / ZIP</span><span class="m-only">Deschide XML</span></button>
                 <button onclick="window.openNewInvoiceModal()" class="button" title="Factură nouă cu numerotare automată">Factură Nouă</button>
                 <button onclick="handleStorno()" class="button button-danger">Stornează</button>
-                <button onclick="saveXML()" class="button button-secondary">Salvează XML</button>
-                <div class="actions-menu-wrapper">
-                    <button id="btnActionsMenu" type="button" class="button button-secondary" aria-haspopup="menu" aria-expanded="false" aria-controls="actionsMenu">Acțiuni <span class="actions-menu-chevron" aria-hidden="true">▾</span></button>
-                    <div id="actionsMenu" class="actions-menu" role="menu" aria-labelledby="btnActionsMenu" hidden>
-                        <button type="button" role="menuitem" class="actions-menu-item" data-action="print" data-template="standard">Printează — Standard</button>
-                        <button type="button" role="menuitem" class="actions-menu-item" data-action="print" data-template="compact">Printează — Compact</button>
-                        <div class="actions-menu-divider" role="separator"></div>
-                        <button id="btnDownloadPDF" type="button" role="menuitem" class="actions-menu-item" data-action="downloadPdf">Descarcă PDF</button>
-                        <div class="actions-menu-anaf" hidden>
-                            <button id="btnPdfAnaf" type="button" role="menuitem" class="actions-menu-item is-success" data-action="pdfAnaf" title="PDF oficial generat de ANAF din XML (necesită receiver.php)">PDF ANAF</button>
-                            <button id="btnValidateAnaf" type="button" role="menuitem" class="actions-menu-item is-success" data-action="validateAnaf" title="Validare prin API ANAF (necesită receiver.php)">Validare ANAF</button>
-                        </div>
-                    </div>
-                </div>
             </div>
         </div>
 
@@ -222,76 +208,6 @@
                 </div>
             </div>
 
-            <!-- Note field -->
-            <div class="form-section" data-m-sec="note">
-                <h2 class="section-title">Text Adițional</h2>
-                <div class="form-group">
-                    <textarea class="form-input note-input" name="invoiceNote" rows="4" maxlength="900"></textarea>
-                    <div class="note-counter">0/900 caractere</div>
-                </div>
-            </div>            
-            
-            <!-- Delivery (BG-13, opțional) -->
-            <div class="form-section" id="deliverySection" data-m-sec="delivery">
-                <h2 class="section-title">
-                    Livrare (opțional)
-                    <button type="button" class="button button-small" id="btnToggleDelivery" onclick="window.toggleDelivery()">▼ Afișează</button>
-                </h2>
-                <div class="compact-grid" id="deliveryFields" style="display:none">
-                    <div class="form-group">
-                        <label class="form-label">Data livrării</label>
-                        <div class="date-input-container">
-                            <input type="text" class="form-input date-input num" inputmode="numeric" name="deliveryDate" placeholder="dd.mm.yyyy" maxlength="10" pattern="\d{2}.\d{2}.\d{4}">
-                            <button type="button" class="calendar-button" tabindex="-1">📅</button>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Destinatar livrare</label>
-                        <input type="text" class="form-input" name="deliveryName">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Adresă livrare</label>
-                        <input type="text" class="form-input" name="deliveryAddress">
-                    </div>
-                    <div class="form-group m-half">
-                        <label class="form-label">Județ</label>
-                        <input type="text" class="form-input" name="deliveryCountrySubentity">
-                        <input type="text" class="form-input mono" name="deliverySubdivision" placeholder="ex. DE-BE" maxlength="6" style="display:none;text-align:left">
-                    </div>
-                    <div class="form-group m-half">
-                        <label class="form-label">Oraș</label>
-                        <input type="text" class="form-input" name="deliveryCity">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Cod poștal</label>
-                        <input type="text" class="form-input mono" name="deliveryPostalZone" style="text-align:left">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Țară</label>
-                        <input type="text" class="form-input" name="deliveryCountry">
-                    </div>
-                </div>
-            </div>
-
-            <!-- Payment Means (A5) -->
-            <div class="form-section" id="paymentMeansSection" data-m-sec="payment" data-m-step="2">
-                <h2 class="section-title">
-                    Modalități de Plată
-                    <button type="button" class="button button-small" onclick="window.addPaymentMeansRow()">+ Adaugă</button>
-                </h2>
-                <div id="paymentMeansRows"></div>
-            </div>
-
-            <!-- Allowances and Charges -->
-            <div class="allowance-charges" id="allowanceCharges" data-m-sec="charges" data-m-step="4">
-                <h2 class="section-title">
-                    Reduceri și Taxe Suplimentare
-                    <button type="button" class="button button-small" onclick="addAllowanceCharge()">
-                        Adaugă Reducere/Taxă
-                    </button>
-                </h2>
-            </div>
-
             <!-- Line Items -->
             <div class="line-items" id="lineItems" data-m-sec="lines" data-m-step="4">
                 <h2 class="section-title">
@@ -300,6 +216,81 @@
                         Adaugă Articol
                     </button>
                 </h2>
+            </div>
+
+            <!-- Opționale: pe desktop, goale = cipuri pe un rând -->
+            <div class="opt-sections">
+                <!-- Note field -->
+                <div class="form-section" data-m-sec="note">
+                    <h2 class="section-title">Text Adițional
+                        <button type="button" class="button button-small d-add" data-d-open>Completează</button>
+                    </h2>
+                    <div class="form-group">
+                        <textarea class="form-input note-input" name="invoiceNote" rows="4" maxlength="900"></textarea>
+                        <div class="note-counter">0/900 caractere</div>
+                    </div>
+                </div>            
+            
+                <!-- Delivery (BG-13, opțional) -->
+                <div class="form-section" id="deliverySection" data-m-sec="delivery">
+                    <h2 class="section-title">
+                        Livrare (opțional)
+                        <button type="button" class="button button-small" id="btnToggleDelivery" onclick="window.toggleDelivery()">▼ Afișează</button>
+                    </h2>
+                    <div class="compact-grid" id="deliveryFields" style="display:none">
+                        <div class="form-group">
+                            <label class="form-label">Data livrării</label>
+                            <div class="date-input-container">
+                                <input type="text" class="form-input date-input num" inputmode="numeric" name="deliveryDate" placeholder="dd.mm.yyyy" maxlength="10" pattern="\d{2}.\d{2}.\d{4}">
+                                <button type="button" class="calendar-button" tabindex="-1">📅</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Destinatar livrare</label>
+                            <input type="text" class="form-input" name="deliveryName">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Adresă livrare</label>
+                            <input type="text" class="form-input" name="deliveryAddress">
+                        </div>
+                        <div class="form-group m-half">
+                            <label class="form-label">Județ</label>
+                            <input type="text" class="form-input" name="deliveryCountrySubentity">
+                            <input type="text" class="form-input mono" name="deliverySubdivision" placeholder="ex. DE-BE" maxlength="6" style="display:none;text-align:left">
+                        </div>
+                        <div class="form-group m-half">
+                            <label class="form-label">Oraș</label>
+                            <input type="text" class="form-input" name="deliveryCity">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Cod poștal</label>
+                            <input type="text" class="form-input mono" name="deliveryPostalZone" style="text-align:left">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Țară</label>
+                            <input type="text" class="form-input" name="deliveryCountry">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Means (A5) -->
+                <div class="form-section" id="paymentMeansSection" data-m-sec="payment" data-m-step="2">
+                    <h2 class="section-title">
+                        Modalități de Plată
+                        <button type="button" class="button button-small" onclick="window.addPaymentMeansRow()">+ Adaugă</button>
+                    </h2>
+                    <div id="paymentMeansRows"></div>
+                </div>
+
+                <!-- Allowances and Charges -->
+                <div class="allowance-charges" id="allowanceCharges" data-m-sec="charges" data-m-step="4">
+                    <h2 class="section-title">
+                        Reduceri și Taxe Suplimentare
+                        <button type="button" class="button button-small" onclick="addAllowanceCharge()">
+                            Adaugă Reducere/Taxă
+                        </button>
+                    </h2>
+                </div>
             </div>
 
             <!-- Totals Section -->
@@ -325,9 +316,12 @@
                 <div id="vatBreakdown">
                     <h3 class="section-title">Defalcare TVA</h3>
                     <div id="vatBreakdownRows"></div>
-                    <button type="button" class="button button-small" onclick="window.addVATRate()">
-                        Adaugă Cotă TVA
-                    </button>
+                    <div class="vat-tools">
+                        <button type="button" class="button button-small" onclick="window.addVATRate()">
+                            Adaugă Cotă TVA
+                        </button>
+                        <button type="button" class="button button-small button-secondary" onclick="refreshTotals()">Recalculează Totaluri</button>
+                    </div>
                     <div class="vat-total-group">
                         <div class="total-row">
                             <span>Total TVA:</span>
@@ -343,8 +337,22 @@
                         <span id="total-badge" class="badge"></span>
                     </span>
                 </div>
-                <div class="total-row">
-                    <button type="button" class="button" onclick="refreshTotals()">Recalculează Totaluri</button>
+                <div class="doc-actions">
+                    <button type="button" class="button doc-save" onclick="saveXML()">Salvează XML</button>
+                    <div class="doc-actions-row">
+                        <div class="actions-menu-wrapper">
+                            <button id="btnPrintMenu" type="button" class="button button-secondary" aria-haspopup="menu" aria-expanded="false" aria-controls="printMenu">Tipărește <span class="actions-menu-chevron" aria-hidden="true">▾</span></button>
+                            <div id="printMenu" class="actions-menu" role="menu" aria-labelledby="btnPrintMenu" hidden>
+                                <button type="button" role="menuitem" class="actions-menu-item" data-action="print" data-template="standard">Standard</button>
+                                <button type="button" role="menuitem" class="actions-menu-item" data-action="print" data-template="compact">Compact</button>
+                            </div>
+                        </div>
+                        <button id="btnDownloadPDF" type="button" class="button button-secondary" data-action="downloadPdf">Descarcă PDF</button>
+                    </div>
+                    <div class="doc-actions-row actions-menu-anaf" hidden>
+                        <button id="btnValidateAnaf" type="button" class="button button-secondary is-success" data-action="validateAnaf" title="Validare prin API ANAF (necesită receiver.php)">Validare ANAF</button>
+                        <button id="btnPdfAnaf" type="button" class="button button-secondary is-success" data-action="pdfAnaf" title="PDF oficial generat de ANAF din XML (necesită receiver.php)">PDF ANAF</button>
+                    </div>
                 </div>
             </div>
         </form>

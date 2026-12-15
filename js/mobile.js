@@ -1,7 +1,7 @@
-// Ergonomie mobilă (≤720px): bară jos, foaie de erori, „Mai multe”.
-// Modulul doar comută clase/atribute; CSS-ul din main.css le folosește exclusiv sub @media (max-width:720px),
-// deci pe desktop nu are niciun efect vizibil. Nu păstrează referințe la elemente (formularul se reconstruiește).
-import { getRaw, format2 } from './numeric.js?v=0.9-beta-36';
+// Ergonomie: bară jos, foaie de erori, „Mai multe” (mobil ≤720px), plus comun cu desktopul:
+// lista TVA combinată (tip + cotă) a articolului și secțiunile opționale goale afișate ca cipuri.
+// Modulul doar comută clase/atribute; nu păstrează referințe la elemente (formularul se reconstruiește).
+import { getRaw, setRaw, format2 } from './numeric.js?v=0.9-beta-36';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -214,9 +214,87 @@ export function mobileAfterLoad() {
     mobileRefresh(lastViolations);
 }
 
+// --- TVA pe articol: o singură listă (tip + cotă). Sursa rămâne vatType{i} + vatRate{i} (ascunse). ---
+const VAT_SPECIAL = [['Z', 'Cotă 0%'], ['AE', 'Taxare inversă'], ['K', 'Livrare intracomunitară'],
+    ['G', 'Export'], ['E', 'Neimpozabil / scutit'], ['O', 'Neplătitor TVA']];
+const extraRates = new Set(); // cote scrise cu „Altă cotă…” (rămân în listă cât e pagina deschisă)
+const rateKey = (r) => r.toString();
+const comboValue = (type, rate) => type === 'S' ? `S:${rateKey(rate)}` : type;
+
+function syncVatCombos() {
+    const lines = $$('.line-item');
+    const rates = new Map([['21', 21], ['11', 11]]);
+    lines.forEach(l => {
+        if ($('[name^="vatType"]', l)?.value === 'S') { const r = getRaw($('[name^="vatRate"]', l)); rates.set(rateKey(r), r); }
+    });
+    extraRates.forEach(r => rates.set(r, r));
+    const sorted = [...rates.keys()].sort((a, b) => b - a);
+    const opts = [...sorted.map(r => [`S:${r}`, `${r.replace('.', ',')}%`]), ...VAT_SPECIAL, ['custom', 'Altă cotă…']];
+    const sig = opts.map(o => o[0]).join('|');
+    lines.forEach(l => {
+        const sel = $('.vat-combo', l);
+        if (!sel || document.activeElement === sel) return;
+        if (sel.dataset.sig !== sig) {
+            sel.replaceChildren(...opts.map(([v, t]) => new Option(t, v)));
+            sel.dataset.sig = sig;
+        }
+        sel.value = comboValue($('[name^="vatType"]', l).value, getRaw($('[name^="vatRate"]', l)));
+    });
+}
+
+function applyVat(line, type, rate) {
+    const idx = line.dataset.index;
+    $(`[name="vatType${idx}"]`).value = type;
+    window.handleVatTypeChange(idx); // pune 21 pentru S, 0 altfel, și recalculează
+    if (type === 'S' && rate !== undefined && rateKey(rate) !== '21') {
+        setRaw($(`[name="vatRate${idx}"]`), rate, 2);
+        window.updateTotals();
+    }
+    syncVatCombos();
+}
+
+document.addEventListener('change', (e) => {
+    const sel = e.target.closest('.vat-combo');
+    if (sel) {
+        const line = sel.closest('.line-item');
+        const custom = $('.vat-custom', line);
+        if (sel.value === 'custom') { custom.hidden = false; custom.value = ''; custom.focus(); return; }
+        custom.hidden = true;
+        const [type, rate] = sel.value.split(':');
+        applyVat(line, type, rate);
+        return;
+    }
+    const inp = e.target.closest('.vat-custom');
+    if (inp) {
+        const r = Number(inp.value.replace(',', '.').trim());
+        if (!inp.value.trim() || !isFinite(r) || r < 0 || r >= 100) { inp.setCustomValidity('Cotă între 0 și 99'); inp.reportValidity(); return; }
+        inp.setCustomValidity('');
+        inp.hidden = true;
+        extraRates.add(rateKey(r));
+        applyVat(inp.closest('.line-item'), 'S', String(r));
+    }
+});
+
+// --- Desktop: secțiunile opționale goale (Text adițional, Livrare, Plată, Reduceri) stau ca cipuri pe un rând ---
+function refreshOptional() {
+    $$('.opt-sections > [data-m-sec]').forEach(sec => {
+        const k = sec.dataset.mSec;
+        const empty = k === 'note' ? !val('invoiceNote')
+            : k === 'delivery' ? $('#deliveryFields')?.style.display === 'none'
+            : k === 'payment' ? !$('.payment-means-row', sec)
+            : !$('.allowance-charge', sec);
+        const keep = sec.classList.contains('d-open') || sec.contains(document.activeElement);
+        sec.classList.toggle('d-chip', empty && !keep);
+    });
+    const noCharges = !$('.allowance-charge');
+    ['#subtotal', '#totalAllowances', '#totalCharges'].forEach(id => $(id)?.closest('.total-row')?.classList.toggle('d-zero', noCharges));
+}
+
 // Apelat din _updateBRPanel() la fiecare reîmprospătare.
 export function mobileRefresh(violations) {
     lastViolations = violations || [];
+    syncVatCombos();
+    refreshOptional();
     refreshRare(lastViolations);
     refreshLines(lastViolations);
     refreshSections(lastViolations);
@@ -232,8 +310,11 @@ export function mobileOpenLine(line, open = true) {
 }
 
 // Face vizibil un câmp ascuns (Livrare, „Mai multe”, linie) înainte de scroll/focus.
+// Întoarce câmpul care trebuie focalizat (tipul/cota TVA ascunse → lista TVA a liniei).
 export function revealField(el) {
-    if (!el) return;
+    if (!el) return el;
+    if (el.closest('.l-vat-src')) el = $('.vat-combo', el.closest('.line-item')) || el;
+    el.closest('.opt-sections > [data-m-sec]')?.classList.add('d-open');
     if (el.closest('#deliveryFields')) window.toggleDelivery(true);
     if (el.closest('.m-rare, .m-ref')) el.closest('.line-item, [data-m-sec]')?.classList.add('m-more-open');
     const sec = el.closest('[data-m-sec]');
@@ -249,14 +330,17 @@ export function revealField(el) {
     // foaia de erori se închide ca să nu acopere câmpul
     const panel = $('#br-panel');
     if (isMobile() && panel?.classList.contains('is-expanded')) $('#br-panel-header').click();
+    refreshOptional();
+    return el;
 }
 
 document.addEventListener('click', (e) => {
+    setTimeout(refreshOptional); // butoanele din secțiuni (Afișează, + Adaugă) schimbă conținutul
     const err = e.target.closest('.m-sec-err');
     if (err) {
-        const target = $(err.dataset.fieldRef);
-        if (!target) return;
-        revealField(target);
+        const ref = $(err.dataset.fieldRef);
+        if (!ref) return;
+        const target = revealField(ref);
         target.scrollIntoView({ block: 'center' });
         target.classList.remove('br-field-highlight');
         void target.offsetWidth;
@@ -269,6 +353,14 @@ document.addEventListener('click', (e) => {
     if (more) {
         const open = more.closest('[data-m-sec]').classList.toggle('m-more-open');
         more.textContent = open ? 'Mai puține' : 'Mai multe';
+        return;
+    }
+    const add = e.target.closest('[data-d-open]');
+    if (add) {
+        const sec = add.closest('[data-m-sec]');
+        sec.classList.add('d-open');
+        refreshOptional();
+        $('textarea, input', sec)?.focus();
         return;
     }
     const go = e.target.closest('[data-m-goto]');

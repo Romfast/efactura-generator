@@ -1,6 +1,6 @@
 import { test, expect } from '../helpers/test';
 import {
-  localOnly, openApp, openWithFixture, fx, getField, setField, saveXml, savedXml, xmlTexts, xmlQuery, readTotals, recalc,
+  localOnly, openApp, openWithFixture, fx, getField, setField, saveXml, savedXml, xmlTexts, xmlQuery, readTotals, recalc, reveal,
   newInvoiceFilled, addLine, fillHeader, fillParty, loadXmlFile, SUPPLIER_TEST, CUSTOMER_TEST,
 } from '../helpers/ui';
 import * as fs from 'fs';
@@ -153,6 +153,7 @@ test.describe('text aditional (nota) si contor', () => {
   test('tastare: contorul arata N/900; nota ajunge in XML; maxlength 900', async ({ page }) => {
     await newInvoiceFilled(page);
     const note = page.locator('[name="invoiceNote"]');
+    await reveal(note);
     await note.fill('Plata prin OP in 30 de zile.');
     await expect(page.locator('.note-counter')).toHaveText('28/900 caractere');
     expect(await note.getAttribute('maxlength')).toBe('900');
@@ -207,7 +208,7 @@ test.describe('totaluri: editare inline si recalculare', () => {
   test('click pe total il face editabil; Enter iese din editare; valoarea se recalculeaza din linii', async ({ page }) => {
     await openWithFixture(page);
     const before = await readTotals(page);
-    const el = page.locator('#subtotal');
+    const el = page.locator('#netAmount');
     await expect(el).not.toHaveAttribute('contenteditable', 'true');
     await el.click();
     await expect(el).toHaveAttribute('contenteditable', 'true');
@@ -216,11 +217,13 @@ test.describe('totaluri: editare inline si recalculare', () => {
     await page.keyboard.press('Enter');
     await expect(el).toHaveAttribute('contenteditable', 'false');
     await recalc(page);
-    expect((await readTotals(page)).subtotal).toBe(before.subtotal);
+    expect((await readTotals(page)).net).toBe(before.net);
   });
 
   test('toate cele 6 totaluri sunt editabile prin click', async ({ page }) => {
     await openWithFixture(page);
+    // Subtotal / Reduceri / Taxe apar doar cand factura are reduceri sau taxe pe document
+    await page.getByRole('button', { name: 'Adaugă Reducere/Taxă' }).click();
     for (const id of ['subtotal', 'totalAllowances', 'totalCharges', 'netAmount', 'vat', 'total']) {
       const el = page.locator('#' + id);
       await el.click();

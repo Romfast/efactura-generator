@@ -186,7 +186,7 @@ input.date-input {
     display: inline-block;
 }
 
-#btnActionsMenu[aria-expanded="true"] .actions-menu-chevron {
+#btnPrintMenu[aria-expanded="true"] .actions-menu-chevron {
     transform: rotate(180deg);
 }
 
@@ -1978,10 +1978,6 @@ body.has-xml-sidebar .container {
         cursor: pointer;
     }
 
-    .button-group > button[onclick="saveXML()"] {
-        display: none;
-    }
-
     body {
         padding-bottom: var(--m-bar-h);
     }
@@ -2438,5 +2434,425 @@ body.has-xml-sidebar .container {
     body[data-m-step="2"] .totals,
     body[data-m-step="3"] .totals {
         display: none;
+    }
+}
+
+/* ----------------------------------------------------------------------------
+   Desktop compact (≥721px), în stilul de pe mobil: dungă colorată pe secțiuni,
+   câmpuri rare după „Mai multe”, articol pe un rând cu lista TVA combinată,
+   opționale goale ca cipuri, totaluri + acțiuni în panoul din dreapta (≥1100px).
+   ---------------------------------------------------------------------------- */
+
+[data-m-sec="doc"]      { --sc: #2563eb; }
+[data-m-sec="supplier"] { --sc: #16a34a; }
+[data-m-sec="customer"] { --sc: #d97706; }
+[data-m-sec="note"]     { --sc: #64748b; }
+[data-m-sec="delivery"] { --sc: #0d9488; }
+[data-m-sec="payment"]  { --sc: #7c3aed; }
+[data-m-sec="charges"]  { --sc: #e11d48; }
+[data-m-sec="lines"]    { --sc: #4f46e5; }
+
+/* Tipul și cota TVA ale articolului rămân sursa pentru XML, dar se aleg din lista combinată */
+.l-vat-src,
+.d-add {
+    display: none;
+}
+
+.vat-combo-wrap {
+    display: flex;
+    gap: 4px;
+}
+
+.vat-combo-wrap > .vat-combo {
+    flex: 1;
+    min-width: 0;
+}
+
+.vat-combo-wrap > .vat-custom {
+    width: 64px;
+    flex: none;
+}
+
+/* Acțiunile de sub total */
+.doc-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: var(--space-3);
+}
+
+.doc-actions .doc-save {
+    width: 100%;
+    min-height: 42px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.doc-actions-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.doc-actions-row[hidden] {
+    display: none;
+}
+
+.doc-actions-row .button,
+.doc-actions-row .actions-menu-wrapper,
+.doc-actions-row .actions-menu-wrapper > .button {
+    width: 100%;
+}
+
+.doc-actions .button.is-success {
+    color: var(--success);
+}
+
+.doc-actions .actions-menu-wrapper {
+    position: relative;
+}
+
+.doc-actions .actions-menu {
+    left: 0;
+    right: auto;
+    top: calc(100% + 4px);
+}
+
+.vat-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.m-only {
+    display: none;
+}
+
+/* Fără reduceri/taxe pe document, Subtotal = Valoare netă: rămâne doar Valoarea netă */
+.totals .total-row.d-zero {
+    display: none;
+}
+
+.totals .total-row {
+    padding: 5px 0;
+}
+
+@media (max-width: 720px) {
+    /* pe mobil Salvează XML e în bara de jos */
+    .doc-actions .doc-save {
+        display: none;
+    }
+
+    .d-only {
+        display: none;
+    }
+
+    .m-only {
+        display: inline;
+    }
+
+    /* antet: cele trei butoane pe un rând */
+    .header .button-group {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .header .button-group .button {
+        min-height: 38px;
+        padding: 6px 4px;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    .totals {
+        padding: var(--space-3) var(--space-4);
+    }
+
+    .total-row-final {
+        margin-top: var(--space-2);
+        padding-top: var(--space-2);
+    }
+}
+
+@media (min-width: 721px) {
+    .header {
+        padding: 10px var(--space-5);
+        margin-bottom: var(--space-3);
+    }
+
+    .brand-logo {
+        width: 66px;
+        height: 40px;
+    }
+
+    .header h1 {
+        font-size: 19px;
+    }
+
+    .header .button-group .button {
+        padding: 6px 12px;
+        font-size: 13px;
+    }
+
+    [data-m-sec] {
+        border-left: 3px solid var(--sc);
+    }
+
+    .form-section,
+    .allowance-charges,
+    .line-items,
+    .totals {
+        padding: 14px var(--space-4);
+        margin-bottom: var(--space-3);
+    }
+
+    .details-grid {
+        gap: var(--space-3);
+        margin-bottom: var(--space-3);
+    }
+
+    .details-grid > .form-section {
+        margin-bottom: 0;
+    }
+
+    /* Câmpuri rare (telefon, contact, email, monedă TVA, discount): după „Mai multe”, ca pe mobil */
+    .m-rare:not(.m-has),
+    .m-ref:not(.m-has) {
+        display: none;
+    }
+
+    .m-more-open .m-rare:not(.m-has),
+    .m-more-open .m-ref:not(.m-has) {
+        display: block;
+    }
+
+    .m-more-btn {
+        display: inline-block;
+        align-self: end;
+        justify-self: start;
+        padding: 8px 0;
+        background: none;
+        border: 0;
+        color: var(--primary);
+        font-family: 'Geist', system-ui, sans-serif;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+    }
+
+    .m-more-btn:hover {
+        text-decoration: underline;
+    }
+
+    /* Articol: câmpurile pe un rând, discountul sub Preț / motivul sub TVA, totalul pe rândul doi */
+    .line-item {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        column-gap: var(--space-3);
+        padding: var(--space-2) 40px var(--space-2) var(--space-3);
+    }
+
+    .line-item > .grid {
+        grid-column: 1 / -1;
+    }
+
+    .line-item .grid {
+        grid-template-columns: minmax(0, 1fr) 90px 140px 110px 170px;
+        gap: var(--space-2);
+    }
+
+    .line-item .grid > .l-disc {
+        grid-row: 2;
+        grid-column: 4;
+    }
+
+    .line-item .grid > .l-reason {
+        grid-row: 2;
+        grid-column: 5;
+    }
+
+    .line-item > .optional-details-toggle {
+        grid-column: 1;
+        grid-row: 2;
+        margin-top: 6px;
+    }
+
+    .line-item > .optional-details-toggle .button {
+        padding: 3px 10px;
+        font-size: 12px;
+    }
+
+    .line-item > .line-total-row {
+        grid-column: 2;
+        grid-row: 2;
+        margin-top: 6px;
+        padding-top: 0;
+        border-top: 0;
+    }
+
+    .line-item > .optional-details {
+        grid-column: 1 / -1;
+    }
+
+    /* Opționale: goale = cip pe un rând; cu date sau deschise = secțiune întreagă */
+    .opt-sections {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2);
+        margin-bottom: var(--space-3);
+    }
+
+    .opt-sections > * {
+        flex: 1 1 100%;
+        margin-bottom: 0;
+    }
+
+    .opt-sections > .d-chip {
+        flex: 0 0 auto;
+        padding: 5px 6px 5px 12px;
+        border-style: dashed;
+        border-left-style: solid;
+    }
+
+    .opt-sections > .d-chip > :not(.section-title) {
+        display: none !important;
+    }
+
+    .opt-sections > .d-chip > .section-title {
+        margin: 0;
+        font-size: 13px;
+        gap: var(--space-3);
+    }
+
+    .opt-sections > .d-chip .d-add {
+        display: inline-flex;
+    }
+
+    #vatBreakdown {
+        margin-top: var(--space-2);
+        padding-top: var(--space-2);
+    }
+
+    .vat-row .total-row {
+        padding: 6px 30px 6px 6px;
+    }
+
+    /* rând TVA: tipul pe toată lățimea, sub el Cotă / Bază / TVA */
+    .vat-inputs {
+        display: grid;
+        grid-template-columns: minmax(0, .7fr) minmax(0, 1.2fr) minmax(0, 1fr);
+        gap: 2px 4px;
+        padding-right: 0;
+    }
+
+    .vat-inputs > label:first-child {
+        display: none;
+    }
+
+    .vat-inputs > select {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        margin-right: 52px;
+    }
+
+    .vat-inputs > label {
+        grid-row: 2;
+        min-width: 0;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
+    .vat-inputs > input {
+        grid-row: 3;
+    }
+
+    .vat-inputs > input,
+    .vat-inputs > select {
+        min-width: 0;
+        width: auto;
+        padding: 4px 6px;
+        font-size: 13px;
+    }
+
+    .vat-inputs > .badge {
+        position: absolute;
+        top: 11px;
+        right: 34px;
+    }
+
+    .vat-row .delete-identification {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+    }
+
+    .party-details .compact-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-2) var(--space-3);
+    }
+
+    .party-details .form-group:has([name$="Name"], [name$="Address"]) {
+        grid-column: 1 / -1;
+    }
+
+    .opt-sections > .d-chip {
+        order: -1;
+    }
+
+    .vat-exemption {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .vat-exemption .form-group {
+        min-width: 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 2px;
+    }
+
+    .vat-exemption label {
+        min-width: 0;
+        font-size: 11px;
+    }
+
+    .vat-total-group {
+        margin-top: var(--space-2);
+        padding-top: 0;
+        border-top: 0;
+    }
+
+    .total-row-final > span:last-child {
+        font-size: 22px;
+    }
+}
+
+/* Panoul din dreapta: totaluri și acțiuni lângă formular, fixe la derulare */
+@media (min-width: 1100px) {
+    .container {
+        max-width: 1360px;
+    }
+
+    #invoiceForm {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 340px;
+        column-gap: var(--space-4);
+        align-items: start;
+    }
+
+    #invoiceForm > * {
+        grid-column: 1;
+        min-width: 0;
+    }
+
+    #invoiceForm > .totals {
+        grid-column: 2;
+        grid-row: 1 / span 4;
+        position: sticky;
+        top: var(--space-3);
+        margin-bottom: 0;
     }
 }

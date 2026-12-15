@@ -1,4 +1,4 @@
-import { Page, expect } from '@playwright/test';
+import { Page, Locator, expect } from '@playwright/test';
 import * as path from 'path';
 import * as fs from 'fs';
 
@@ -86,9 +86,42 @@ export async function readTotals(page: Page): Promise<Totals> {
 /** Seteaza valoarea unui camp (name=) si declanseaza input+change+blur. */
 export async function setField(page: Page, name: string, value: string) {
   const loc = page.locator(`[name="${name}"]`);
+  await reveal(loc);
   await loc.fill(value);
   await loc.dispatchEvent('change');
   await loc.blur();
+}
+
+/**
+ * Face vizibil un camp pliat, cum ar face utilizatorul: „Detalii Suplimentare” pe articol,
+ * „Mai multe” in sectiune, „Completeaza” / „Afiseaza” la sectiunile optionale (cipuri).
+ */
+export async function reveal(loc: Locator) {
+  if (await loc.isVisible()) return;
+  const line = loc.locator('xpath=ancestor::div[contains(concat(" ", @class, " "), " line-item ")][1]');
+  if (await line.count()) {
+    await line.getByRole('button', { name: /Detalii Suplimentare/ }).click();
+    return;
+  }
+  const sec = loc.locator('xpath=ancestor::*[@data-m-sec][1]');
+  for (const btn of [sec.locator('[data-m-more]'), sec.locator('[data-d-open]'), sec.getByRole('button', { name: /Afișează/ })]) {
+    if ((await btn.count()) && (await btn.first().isVisible())) {
+      await btn.first().click();
+      if (await loc.isVisible()) return;
+    }
+  }
+}
+
+/** TVA pe articol din lista combinata (tip + cota): S cu cota data, sau Z/AE/K/G/E/O. Cota noua → „Alta cota…”. */
+export async function setLineVat(page: Page, idx: number, type: string, rate?: string) {
+  const combo = page.locator(`[data-vat-combo="${idx}"]`);
+  if (type !== 'S') return combo.selectOption(type);
+  const v = `S:${Number(String(rate ?? '21').replace(',', '.'))}`;
+  if (await combo.locator(`option[value="${v}"]`).count()) return combo.selectOption(v);
+  await combo.selectOption('custom');
+  const custom = page.locator(`[data-vat-custom="${idx}"]`);
+  await custom.fill(String(rate));
+  await custom.dispatchEvent('change');
 }
 
 export const getField = (page: Page, name: string) => page.locator(`[name="${name}"]`).inputValue();

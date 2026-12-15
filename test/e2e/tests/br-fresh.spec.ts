@@ -18,6 +18,9 @@ async function expectFresh(page: any, label: string) {
   const bar = await page.locator('.m-bar-err').textContent();
   // scadența declanșa recalcularea și înainte de corectură, deci testul prinde și codul vechi
   await page.locator('[name="dueDate"]').dispatchEvent('change');
+  // change pe scadenta deschide calendarul (Pikaday); il inchidem ca un utilizator, cu o atingere in afara lui,
+  // altfel poate acoperi bara de pasi la urmatoarea atingere
+  if (await page.locator('.pika-single:not(.is-hidden)').count()) await page.evaluate(() => document.body.click());
   expect(await codes(page), `${label}: erori vechi`).toEqual(shown);
   await expect(page.locator('.m-bar-err'), `${label}: bara`).toHaveText(bar!);
 }

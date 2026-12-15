@@ -3,7 +3,7 @@ import type { APIRequestContext, Page } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 import {
-  localOnly, openApp, openWithFixture, loadXmlFile, saveXml, setField, recalc, DOCS_DIR,
+  localOnly, openApp, openWithFixture, loadXmlFile, saveXml, setField, setLineVat, recalc, DOCS_DIR,
   newInvoiceFilled, addLine,
 } from '../helpers/ui';
 
@@ -75,7 +75,7 @@ async function saveClean(page: Page): Promise<string> {
 
 async function setAllLines(page: Page, vatType: string) {
   const n = await page.locator('#lineItems .line-item').count();
-  for (let i = 0; i < n; i++) await page.locator(`[name="vatType${i}"]`).selectOption(vatType);
+  for (let i = 0; i < n; i++) await setLineVat(page, i, vatType);
   await recalc(page);
 }
 
@@ -136,8 +136,7 @@ test.describe('validare XML la ANAF real (FACT1)', () => {
     const n = await page.locator('#lineItems .line-item').count();
     for (let i = 0; i < n; i++) {
       if ((await page.locator(`[name="vatType${i}"]`).inputValue()) === 'K') {
-        await page.locator(`[name="vatType${i}"]`).selectOption('S');
-        await setField(page, `vatRate${i}`, '21');
+        await setLineVat(page, i, 'S', '21');
       }
     }
     await recalc(page);
@@ -162,7 +161,7 @@ test.describe('validare XML la ANAF real (FACT1)', () => {
 
   test('reducere + taxa la nivel de document si discount pe linie', async ({ page, request }) => {
     await openWithFixture(page, 'factura-baza.xml');
-    await page.fill('[name="lineDiscount0"]', '20');
+    await setField(page, 'lineDiscount0', '20');
     await page.getByRole('button', { name: 'Adaugă Reducere/Taxă' }).click();
     await page.selectOption('[name="chargeType0"]', 'false');
     await setField(page, 'chargeAmount0', '25');

@@ -82,11 +82,19 @@ test.describe('modale, meniuri, panouri', () => {
     await shot(page, 'modal-factura-noua');
   });
 
-  test('meniul Actiuni deschis', async ({ page, context }) => {
+  test('meniul Tipareste deschis (sub total)', async ({ page, context }) => {
     await openStableWithFixture(page, context);
-    await page.locator('#btnActionsMenu').click();
-    await expect(page.locator('#actionsMenu')).toBeVisible();
-    await shot(page, 'meniu-actiuni');
+    await page.locator('#btnPrintMenu').click();
+    await expect(page.locator('#printMenu')).toBeVisible();
+    await shot(page, 'meniu-tipareste');
+  });
+
+  test('articol extins cu discount (randul 2: discount sub Pret, motiv sub TVA)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.getByRole('button', { name: /Detalii Suplimentare/ }).first().click();
+    await page.locator('[name="lineDiscount0"]').fill('20');
+    await page.locator('h1').click();
+    await shot(page.locator('.line-items'), 'articol-extins-discount');
   });
 
   test('banner an nou (secventa din anul trecut)', async ({ page, context }) => {
@@ -135,7 +143,6 @@ test.describe('previzualizare tiparire', () => {
   for (const [label, name] of [['standard', 'print-standard'], ['compact', 'print-compact']] as const) {
     test(`print ${label}`, async ({ page, context }) => {
       await openStableWithFixture(page, context);
-      await page.locator('#btnActionsMenu').click();
       const popupP = context.waitForEvent('page');
       await page.locator(`[data-action="print"][data-template="${label}"]`).click();
       const popup = await popupP;
@@ -149,7 +156,6 @@ test.describe('previzualizare tiparire', () => {
   for (const label of ['standard', 'compact']) {
     test(`print ${label} cu livrare`, async ({ page, context }) => {
       await openStableWithFixture(page, context, 'factura-k-livrare.xml');
-      await page.locator('#btnActionsMenu').click();
       const popupP = context.waitForEvent('page');
       await page.locator(`[data-action="print"][data-template="${label}"]`).click();
       const popup = await popupP;
@@ -174,11 +180,12 @@ test.describe('mobil 390x844', () => {
     await shot(page, 'mobil-factura-incarcata', { fullPage: true });
   });
 
-  test('meniul Actiuni (mobil)', async ({ page, context }) => {
+  test('totaluri + meniul Tipareste (mobil)', async ({ page, context }) => {
     await openStableWithFixture(page, context);
-    await page.locator('#btnActionsMenu').click();
-    await expect(page.locator('#actionsMenu')).toBeVisible();
-    await shot(page, 'mobil-meniu-actiuni');
+    await page.locator('#btnPrintMenu').scrollIntoViewIfNeeded();
+    await page.locator('#btnPrintMenu').click();
+    await expect(page.locator('#printMenu')).toBeVisible();
+    await shot(page, 'mobil-totaluri-tipareste');
   });
 
   test('acordeon: Furnizor deschis, restul pliate (mobil)', async ({ page, context }) => {
@@ -204,6 +211,13 @@ test.describe('mobil 412x915', () => {
   test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
   const CIF = { found: true, cui: 1879855, denumire: 'ROMFAST SRL', nrRegCom: 'J13/626/1991', tvaActiv: true,
     strada: 'Bld. Mamaia 17', adresa: 'BLD. MAMAIA 17, CONSTANTA', oras: 'CONSTANTA', judetCod: 'RO-CT', codPostal: '900000' };
+
+  test('antet pe un rand si totaluri compacte', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await shot(page.locator('.header'), 'mobil412-antet');
+    await page.locator('.totals').scrollIntoViewIfNeeded();
+    await shot(page.locator('.totals'), 'mobil412-totaluri');
+  });
 
   test('articole: prima linie deschisa, a doua pliata (✕ langa sageata)', async ({ page, context }) => {
     await openStableWithFixture(page, context);

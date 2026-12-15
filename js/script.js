@@ -931,18 +931,26 @@ function createLineItemHTML(index, description = '', quantity = '1', price = '0'
                     <input type="number" step="0.01" inputmode="decimal" class="form-input num" name="price${index}"
                         value="${price}" onchange="updateTotals()">
                 </div>
-                <div class="form-group m-rare">
+                <div class="form-group m-rare l-disc">
                     <label class="form-label">Discount</label>
                     <input type="number" step="0.01" inputmode="decimal" class="form-input num" name="lineDiscount${index}"
                         value="${lineDiscount}" onchange="updateTotals()">
                 </div>
-                <div class="form-group m-rare">
+                <div class="form-group m-rare l-reason">
                     <label class="form-label">Cod Motiv Reducere</label>
                     <select class="form-input" name="discountReasonCode${index}" ${lineDiscount == 0 ? 'disabled' : ''}>
                         ${createLineDiscountReasonOptions(discountReasonCode)}
                     </select>
                 </div>
-                <div class="form-group">
+                <div class="form-group l-vat">
+                    <label class="form-label" for="vatCombo${index}">TVA</label>
+                    <div class="vat-combo-wrap">
+                        <select class="form-input vat-combo" id="vatCombo${index}" data-vat-combo="${index}"></select>
+                        <input type="text" inputmode="decimal" class="form-input num vat-custom" data-vat-custom="${index}"
+                               placeholder="%" aria-label="Altă cotă TVA (%)" hidden>
+                    </div>
+                </div>
+                <div class="form-group l-vat-src">
                     <label class="form-label">Tip TVA</label>
                     <select class="form-input" name="vatType${index}" onchange="handleVatTypeChange(${index})">
                         ${Object.entries(VAT_TYPES).map(([key, value]) => 
@@ -950,7 +958,7 @@ function createLineItemHTML(index, description = '', quantity = '1', price = '0'
                         ).join('')}
                     </select>
                 </div>
-                <div class="form-group">
+                <div class="form-group l-vat-src">
                     <label class="form-label">Cotă TVA (%)</label>
                     <input type="number" step="1" inputmode="decimal" class="form-input num" name="vatRate${index}"
                         value="${vatRate}" onchange="updateTotals()">
@@ -1028,19 +1036,19 @@ function addVATBreakdownRow(rate, baseAmount, vatAmount, vatType = 'S', existing
         <div class="vat-row" id="${rowId}">
             <div class="total-row">
                 <div class="vat-inputs">
-                    <label>Tip:</label>
+                    <label>Tip</label>
                     <select class="form-input vat-type" onchange="window.updateVATRow('${rowId}', 'manual')">
                         ${Object.entries(VAT_TYPES).map(([key, value]) =>
                             `<option value="${key}" ${key === vatType ? 'selected' : ''}>${value}</option>`
                         ).join('')}
                     </select>
-                    <label>Cotă:</label>
+                    <label>Cotă %</label>
                     <input type="text" inputmode="decimal" class="form-input vat-rate num" value="${rate}"
-                           onchange="window.updateVATRow('${rowId}', 'manual')">%
-                    <label>Bază Impozabilă:</label>
+                           onchange="window.updateVATRow('${rowId}', 'manual')">
+                    <label>Bază</label>
                     <input type="text" class="form-input vat-base num" value="${baseAmount}"
                            onchange="window.updateVATRow('${rowId}', 'manual')">
-                    <label>Valoare TVA:</label>
+                    <label>TVA</label>
                     <input type="text" class="form-input vat-amount num" value="${vatAmount}"
                            onchange="window.updateVATRowFromAmount('${rowId}')">
                     <span class="badge vat-amount-badge"></span>
@@ -1249,8 +1257,7 @@ function validateForm(silent = false) {
 
     if (!isValid && !silent) {
         if (firstInvalidField) {
-            revealField(firstInvalidField);
-            firstInvalidField.focus();
+            revealField(firstInvalidField).focus();
         }
         alert('Vă rugăm să completați toate câmpurile obligatorii');
     }
@@ -4736,9 +4743,9 @@ function _updateBRPanel() {
         const handler = () => {
             const ref = item.dataset.fieldRef;
             if (!ref) return;
-            const target = document.querySelector(ref);
-            if (!target) return;
-            revealField(target);
+            const found = document.querySelector(ref);
+            if (!found) return;
+            const target = revealField(found);
             target.scrollIntoView({ behavior: 'smooth', block: 'center' });
             target.classList.remove('br-field-highlight');
             void target.offsetWidth; // reflow to restart animation
@@ -5627,49 +5634,41 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 /**
- * Cablează meniul "Acțiuni ▾" din header: toggle, click-outside, Esc, item handlers.
- * Înlocuiește vechea injecție DOM pentru print controls — toate output-urile
- * (Printează Standard/Compact, Descarcă PDF, PDF ANAF, Validare ANAF) sunt în meniu.
+ * Acțiunile de sub total: Salvează XML (onclick), meniul „Tipărește ▾” (Standard/Compact),
+ * Descarcă PDF și, cu receiver.php, Validare ANAF / PDF ANAF. Toate au data-action.
  */
 function setupActionsMenu() {
-    const trigger = document.getElementById('btnActionsMenu');
-    const menu = document.getElementById('actionsMenu');
-    if (!trigger || !menu) return;
+    const trigger = document.getElementById('btnPrintMenu');
+    const menu = document.getElementById('printMenu');
+    const box = document.querySelector('.doc-actions');
+    if (!trigger || !menu || !box) return;
 
-    const open = () => {
-        menu.hidden = false;
-        trigger.setAttribute('aria-expanded', 'true');
+    const setOpen = (open) => {
+        menu.hidden = !open;
+        trigger.setAttribute('aria-expanded', String(open));
     };
-    const close = () => {
-        menu.hidden = true;
-        trigger.setAttribute('aria-expanded', 'false');
-    };
-    const toggle = () => (menu.hidden ? open() : close());
 
     trigger.addEventListener('click', (e) => {
         e.stopPropagation();
-        toggle();
+        setOpen(menu.hidden);
     });
 
     document.addEventListener('click', (e) => {
-        if (!menu.hidden && !menu.contains(e.target) && e.target !== trigger) close();
+        if (!menu.hidden && !menu.contains(e.target) && e.target !== trigger) setOpen(false);
     });
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !menu.hidden) {
-            close();
+            setOpen(false);
             trigger.focus();
         }
     });
 
-    // Item dispatch — fiecare buton are data-action (+ data-template pentru print).
-    menu.addEventListener('click', (e) => {
+    box.addEventListener('click', (e) => {
         const item = e.target.closest('[data-action]');
         if (!item) return;
-        const action = item.dataset.action;
-        close();
-
-        switch (action) {
+        setOpen(false);
+        switch (item.dataset.action) {
             case 'print':
                 printHandler.setTemplate(item.dataset.template || 'standard');
                 printHandler.print();

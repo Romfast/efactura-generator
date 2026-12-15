@@ -4,17 +4,17 @@ import { localOnly, openApp, openWithFixture, loadXmlFile, fx, setNum } from '..
 
 localOnly(test);
 
-test.describe('meniul Actiuni, tiparire si PDF', () => {
-  test('meniul Actiuni se deschide/inchide (click, click in afara, Escape)', async ({ page }) => {
+test.describe('actiunile de sub total: tiparire si PDF', () => {
+  test('meniul Tipareste se deschide/inchide (click, click in afara, Escape)', async ({ page }) => {
     await openApp(page);
-    const menu = page.locator('#actionsMenu');
+    const menu = page.locator('#printMenu');
     await expect(menu).toBeHidden();
-    await page.locator('#btnActionsMenu').click();
+    await page.locator('#btnPrintMenu').click();
     await expect(menu).toBeVisible();
-    await expect(page.locator('#btnActionsMenu')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#btnPrintMenu')).toHaveAttribute('aria-expanded', 'true');
     await page.locator('h1').click();
     await expect(menu).toBeHidden();
-    await page.locator('#btnActionsMenu').click();
+    await page.locator('#btnPrintMenu').click();
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
   });
@@ -22,7 +22,6 @@ test.describe('meniul Actiuni, tiparire si PDF', () => {
   test('Descarca PDF: fisier .pdf valid cu numarul facturii in nume', async ({ page }) => {
     test.setTimeout(60000);
     await openWithFixture(page);
-    await page.locator('#btnActionsMenu').click();
     const dl = page.waitForEvent('download', { timeout: 45000 });
     await page.locator('#btnDownloadPDF').click();
     const download = await dl;
@@ -41,7 +40,7 @@ test.describe('meniul Actiuni, tiparire si PDF', () => {
       await page.reload();
       await page.waitForFunction(() => typeof (window as any).saveXML === 'function');
       await loadXmlFile(page, fx('factura-baza.xml'));
-      await page.locator('#btnActionsMenu').click();
+      await page.locator('#btnPrintMenu').click();
       const popupPromise = context.waitForEvent('page', { timeout: 15000 });
       await page.locator(`[data-action="print"][data-template="${label.toLowerCase()}"]`).click();
       const popup = await popupPromise;
@@ -63,7 +62,7 @@ test.describe('meniul Actiuni, tiparire si PDF', () => {
         await page.reload();
         await page.waitForFunction(() => typeof (window as any).saveXML === 'function');
         await loadXmlFile(page, fx(withDelivery ? 'factura-k-livrare.xml' : 'factura-baza.xml'));
-        await page.locator('#btnActionsMenu').click();
+        await page.locator('#btnPrintMenu').click();
         const popupPromise = context.waitForEvent('page', { timeout: 15000 });
         await page.locator(`[data-action="print"][data-template="${label.toLowerCase()}"]`).click();
         const popup = await popupPromise;
@@ -93,7 +92,6 @@ test.describe('meniul Actiuni, tiparire si PDF', () => {
         if (c) (window as any).__pdfHtml = c.innerHTML;
       }).observe(document.body, { childList: true });
     });
-    await page.locator('#btnActionsMenu').click();
     const dl = page.waitForEvent('download', { timeout: 45000 });
     await page.locator('#btnDownloadPDF').click();
     await dl;
@@ -121,7 +119,7 @@ test.describe('meniul Actiuni, tiparire si PDF', () => {
       await page.waitForFunction(() => typeof (window as any).saveXML === 'function');
       await loadXmlFile(page, fx('factura-baza.xml'));
       await setNum(page, 'lineDiscount0', '20');
-      await page.locator('#btnActionsMenu').click();
+      await page.locator('#btnPrintMenu').click();
       const popupPromise = context.waitForEvent('page', { timeout: 15000 });
       await page.locator(`[data-action="print"][data-template="${label.toLowerCase()}"]`).click();
       const popup = await popupPromise;

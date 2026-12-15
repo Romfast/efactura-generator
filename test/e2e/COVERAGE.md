@@ -4,7 +4,7 @@ Fiecare rand e acoperit de un test care foloseste elementul si verifica rezultat
 XML salvat, descarcare). Abrevieri de fisiere (in `test/e2e/tests/`): **hdr** = ui-buttons-header, **frm** = ui-buttons-form,
 **li** = line-items, **vat** = vat-breakdown, **ac** = allowances-charges, **pay** = payment-iban-cif,
 **ni** = new-invoice, **als** = anaf-lookup-sequence, **am** = anaf-mocked, **pp** = print-pdf, **bulk** = bulk-mode,
-**cat** = catalog, **sp** = supplier-profile, **cn** = credit-note, **cnx** = credit-note-xml, **empty** = empty-line, **cur** = currency, **br** = br-validation-user-case, **del** = delivery, **anaf-real** = anaf-validare-reala.
+**cat** = catalog, **sp** = supplier-profile, **cn** = credit-note, **cnx** = credit-note-xml, **empty** = empty-line, **cur** = currency, **br** = br-validation-user-case, **del** = delivery, **anaf-real** = anaf-validare-reala, **dc** = desktop-compact.
 Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 
 ## Antet si butoane globale (index.html)
@@ -18,14 +18,14 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 5 | Buton "Factura Noua" | hdr: buton "Factura Noua"; ni: modalul se deschide |
 | 6 | Buton "Stornează" | hdr: buton "Stornează" pe factura completata; cn: stornare...; storno: storno flips quantities |
 | 7 | Buton "Salveaza XML" | hdr: buton "Salveaza XML"...; li: Salveaza XML scrie valoarea editata; li: fara nicio linie |
-| 8 | Buton "Actiuni" (deschidere/inchidere: click, in afara, Escape) | pp: meniul Actiuni se deschide/inchide |
-| 9 | Actiuni > Printeaza Standard / Compact | pp: Printeaza Standard / Compact |
-| 10 | Actiuni > Descarca PDF | pp: Descarca PDF |
+| 8 | Buton "Tipărește ▾" sub total (deschidere/inchidere: click, in afara, Escape) | pp: meniul Tipareste se deschide/inchide |
+| 9 | Tipărește > Standard / Compact | pp: Printeaza Standard / Compact |
+| 10 | Descarca PDF (sub total) | pp: Descarca PDF |
 | 11 | Actiuni > PDF ANAF / Validare ANAF (vizibile doar cu receiver) | am: fara receiver ascunse; Validare ANAF (succes, erori, HTTP 500); PDF ANAF (pdf, respins) |
 | 12 | Ctrl+S | hdr: Ctrl+S; li: scurtaturi Ctrl+N / Ctrl+S |
 | 13 | Ctrl+O | hdr: Ctrl+O deschide selectorul |
 | 14 | Ctrl+N | li: scurtaturi: Ctrl+N adauga linie |
-| 15 | Escape (meniu Actiuni, modal, dropdown catalog) | pp: meniul Actiuni...; ni: Anulare si Escape; cat: Escape inchide dropdown |
+| 15 | Escape (meniu Tipărește, modal, dropdown catalog) | pp: meniul Actiuni...; ni: Anulare si Escape; cat: Escape inchide dropdown |
 
 ## Detalii factura
 
@@ -118,6 +118,7 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 80 | Nota 381 cu scadenta si fara modalitate de plata: avertisment BR-CN-DUE in panou (apare/dispare cu plata sau cu alt tip), toast la salvare, fara PaymentDueDate in XML | cnx: scadenta fara modalitate de plata |
 | 81 | Tiparire Standard/Compact: blocul Livrare (data, destinatar, adresa pe un rand) apare doar cu date de livrare; PDF direct acelasi bloc | pp: blocul Livrare apare/lipseste (x2 sabloane) |
 | 95 | Discountul de pe articol apare in Descarca PDF si in Tiparire Standard/Compact: coloana Reducere (doar cand exista discount), Total linie = cant x pret - discount; PDF fara randuri Reduceri/Taxe cand sunt 0. Pica pe beta-36 | pp: 3 teste |
+| 96 | Desktop compact (desktop-compact.spec.ts): Salveaza XML / Tipareste / Descarca PDF sub total in panoul din dreapta, antet doar fisier/noua/storno, Recalculeaza la defalcarea TVA; TVA pe articol intr-o lista (21%, 11%, cotele din XML, Z/AE/K/G/E/O, „Alta cota…” → S cu cota noua in XML); Text aditional/Livrare/Reduceri goale = cipuri („Completeaza”); campuri rare goale pliate dupa „Mai multe”; fara reduceri/taxe pe document doar Valoarea neta; telefon 412: antetul pe un rand. Pica pe beta-36 | dc: 10 teste |
 | 82 | Mobil 390px (mobile.spec.ts, `P1`): bara jos cu total + nr. erori, foaia de erori (deschide din bara, tap pe eroare o inchide si focalizeaza campul), „Mai multe” (Telefon, Persoana contact, Email, Moneda TVA, Discount, referinta factura 381/384/storno), un singur buton Salvează XML vizibil, Judet/Oras pe jumatate de latime, inputmode, campuri 16px | mob: P1 (10 teste) |
 | 83 | Mobil 390px (mobile.spec.ts, `P2`): linii compacte cu rezumat (denumire, cant. × pret, TVA), o singura linie deschisa, Adauga Articol deschide linia noua, rezumat live la editare, eroare BR deschide linia, Defalcare TVA restransa cu rezumat, storno (cantitate negativa in rezumat) | mob: P2 (6 teste) |
 | 86 | Mobil 390px: articolul restrans se sterge direct (× vizibil in antet); distanta egala intre cardurile restranse din grila si celelalte; vizual: acordeon cu Furnizor deschis, pasul Furnizor din Factura Noua | mob: 2 teste; vizual: mobil-acordeon, mobil-pas-furnizor |

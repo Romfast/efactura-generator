@@ -1,5 +1,6 @@
 import { test, expect } from '../helpers/test';
 import * as path from 'path';
+import { reveal } from '../helpers/app';
 
 const DOCS_DIR = path.resolve(__dirname, '../../../docs');
 const FIXTURES = [
@@ -27,12 +28,14 @@ for (const fx of FIXTURES) {
     const issueDate = await page.locator('[name="issueDate"]').inputValue();
     const billingRefDate = page.locator('[name="billingRefDate"]');
     if (!await billingRefDate.inputValue()) {
+      await reveal(billingRefDate);
       await billingRefDate.fill(issueDate);
+      await page.locator('h1').click(); // inchide calendarul, care acopera panoul cu totalul
     }
 
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      page.getByText('Salvează XML', { exact: false }).click(),
+      page.getByRole('button', { name: 'Salvează XML' }).click(),
     ]);
     const savedPath = await download.path();
     expect(savedPath).toBeTruthy();

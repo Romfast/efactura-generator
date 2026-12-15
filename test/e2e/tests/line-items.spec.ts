@@ -69,7 +69,7 @@ test.describe('linii de factura', () => {
   test('discount pe linie: cod motiv activat, net redus, AllowanceCharge pe linie in XML', async ({ page }) => {
     await openWithFixture(page);
     await expect(page.locator('[name="discountReasonCode0"]')).toBeDisabled();
-    await page.fill('[name="lineDiscount0"]', '20');
+    await setField(page, 'lineDiscount0', '20');
     await expect(page.locator('[name="discountReasonCode0"]')).toBeEnabled();
     const reason = await page.locator('[name="discountReasonCode0"]').inputValue();
     expect(reason).not.toBe('');

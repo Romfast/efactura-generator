@@ -20,7 +20,6 @@ async function setup(page: Page) {
   const external = await guardNoRealAnaf(page);
   await mockPing(page);
   await openWithFixture(page);
-  await page.locator('#btnActionsMenu').click();
   await expect(page.locator('#btnValidateAnaf')).toBeVisible({ timeout: 8000 });
   return external;
 }
@@ -32,7 +31,6 @@ test.describe('validare / PDF ANAF (receiver simulat)', () => {
     await guardNoRealAnaf(page);
     await page.route(/receiver\.php\?action=ping/, route => route.fulfill({ status: 404, body: 'nu exista' }));
     await openWithFixture(page);
-    await page.locator('#btnActionsMenu').click();
     await expect(page.locator('#btnValidateAnaf')).toBeHidden();
     await expect(page.locator('#btnPdfAnaf')).toBeHidden();
   });
@@ -71,7 +69,6 @@ test.describe('validare / PDF ANAF (receiver simulat)', () => {
     await page.route(/receiver\.php\?action=validate/, route => route.fulfill({ status: 500, body: 'config lipsa' }));
     await page.locator('#btnValidateAnaf').click();
     await expect(page.locator('.toast-error')).toContainText('Eroare validare ANAF');
-    await page.locator('#btnActionsMenu').click();
     await expect(page.locator('#btnValidateAnaf')).toBeEnabled();
     await expect(page.locator('#btnValidateAnaf')).toHaveText('Validare ANAF');
   });

@@ -1,5 +1,5 @@
 import { test, expect } from '../helpers/test';
-import { localOnly, openWithFixture, saveXml, xmlTexts, readTotals, recalc } from '../helpers/app';
+import { localOnly, openWithFixture, saveXml, xmlTexts, readTotals, recalc, setLineVat } from '../helpers/app';
 
 localOnly(test);
 
@@ -59,7 +59,7 @@ test.describe('defalcare TVA: incarcare si categorii', () => {
 test.describe('defalcare TVA: coduri de scutire (rand obtinut dintr-o linie)', () => {
   test('linie E: cod gol; alegerea codului pune motivul (updateExemptionReason)', async ({ page }) => {
     await openWithFixture(page);
-    await page.selectOption('[name="vatType1"]', 'E');
+    await setLineVat(page, 1, 'E');
     const row = await rowOfType(page, 'E');
     await expect(row.locator('.vat-exemption')).not.toHaveClass(/hidden/);
     await expect(row.locator('.vat-exemption-code')).toHaveValue('');
@@ -73,8 +73,8 @@ test.describe('defalcare TVA: coduri de scutire (rand obtinut dintr-o linie)', (
 
   test('linie AE: cod VATEX-EU-AE; linie Z: fara zona de scutire', async ({ page }) => {
     await openWithFixture(page);
-    await page.selectOption('[name="vatType0"]', 'AE');
-    await page.selectOption('[name="vatType1"]', 'Z');
+    await setLineVat(page, 0, 'AE');
+    await setLineVat(page, 1, 'Z');
     const ae = await rowOfType(page, 'AE');
     await expect(ae.locator('.vat-exemption')).not.toHaveClass(/hidden/);
     await expect(ae.locator('.vat-exemption-code')).toHaveValue('VATEX-EU-AE');
@@ -84,7 +84,7 @@ test.describe('defalcare TVA: coduri de scutire (rand obtinut dintr-o linie)', (
 
   test('linie O: cod VATEX-EU-O', async ({ page }) => {
     await openWithFixture(page);
-    await page.selectOption('[name="vatType1"]', 'O');
+    await setLineVat(page, 1, 'O');
     const o = await rowOfType(page, 'O');
     await expect(o.locator('.vat-exemption')).not.toHaveClass(/hidden/);
     await expect(o.locator('.vat-exemption-code')).toHaveValue('VATEX-EU-O');
@@ -116,7 +116,7 @@ test.describe('defalcare TVA: coduri de scutire (rand obtinut dintr-o linie)', (
 
   test('cod ales pe randul E ajunge in XML (cod + motiv)', async ({ page }) => {
     await openWithFixture(page);
-    await page.selectOption('[name="vatType1"]', 'E');
+    await setLineVat(page, 1, 'E');
     const row = await rowOfType(page, 'E');
     await row.locator('.vat-exemption-code').selectOption('VATEX-EU-D');
     const { xml, alerts } = await saveXml(page);
@@ -163,7 +163,7 @@ test.describe('defalcare TVA: editare si efect pe totaluri', () => {
 
   test('linie trecuta pe Z: TVA scade, defalcarea are rand Z si XML-ul il pastreaza', async ({ page }) => {
     await openWithFixture(page);
-    await page.selectOption('[name="vatType1"]', 'Z');
+    await setLineVat(page, 1, 'Z');
     await expect(page.locator('[name="vatRate1"]')).toBeDisabled();
     await expect(page.locator('[name="vatRate1"]')).toHaveValue('0.00');
     const t = await readTotals(page);
@@ -176,7 +176,7 @@ test.describe('defalcare TVA: editare si efect pe totaluri', () => {
 
   test('linie trecuta pe AE: cota 0, TVA 0 pe acea baza', async ({ page }) => {
     await openWithFixture(page);
-    await page.selectOption('[name="vatType0"]', 'AE');
+    await setLineVat(page, 0, 'AE');
     const t = await readTotals(page);
     // ramane doar linia 2 (50 x 11%) = 5.50
     expect(t.vat).toBeCloseTo(5.5, 2);
@@ -187,10 +187,7 @@ test.describe('defalcare TVA: editare si efect pe totaluri', () => {
 
   test('doua linii pe aceeasi cota se aduna intr-un singur rand de defalcare', async ({ page }) => {
     await openWithFixture(page);
-    await page.selectOption('[name="vatType1"]', 'S');
-    await page.fill('[name="vatRate1"]', '21');
-    await page.locator('[name="vatRate1"]').dispatchEvent('change');
-    await page.locator('[name="vatRate1"]').blur();
+    await setLineVat(page, 1, 'S', '21');
     await recalc(page);
     await expect(page.locator('.vat-row')).toHaveCount(1);
     const t = await readTotals(page);
