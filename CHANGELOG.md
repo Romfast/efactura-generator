@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-41 - 15.12.2026
+
+### Changes
+- Pe telefon, secțiunea „Reduceri și Taxe Suplimentare” deschisă fără rânduri nu mai e goală: scrie „Nicio reducere sau taxă pe document.”, iar la totaluri apar Subtotal, Total Reduceri și Total Taxe (0,00) cât timp secțiunea e deschisă.
+
 ## 0.9-beta-40 - 15.12.2026
 
 ### Changes
