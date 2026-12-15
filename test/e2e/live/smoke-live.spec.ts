@@ -62,7 +62,6 @@ test.describe('smoke live (read-only)', () => {
 
   test('receiver.php lipsa pe hosting static: butoanele ANAF raman ascunse sau functioneaza (nu apar erori)', async ({ page }) => {
     await openApp(page);
-    await page.locator('#btnActionsMenu').click();
     await expect(page.locator('#btnDownloadPDF')).toBeVisible();
   });
 });
