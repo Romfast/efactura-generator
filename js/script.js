@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-37';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-38';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2,
-    setRaw, getRaw, markDirty, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-37';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-37';
+    setRaw, getRaw, markDirty, DP_QTY, DP_PRICE, DP_RATE, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
+} from './numeric.js?v=0.9-beta-38';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-38';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-37';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-37';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-37';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-37';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-37';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-37';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-38';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-38';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-38';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-38';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-38';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-38';
 
 // Constants
 const XML_NAMESPACES = {
@@ -849,12 +849,12 @@ function createAllowanceChargeHTML(index, charge) {
                 </div>
                 <div class="form-group">
                     <label class="form-label">Valoare</label>
-                    <input type="number" step="0.01" class="form-input num" name="chargeAmount${index}"
+                    <input type="text" inputmode="decimal" class="form-input num" name="chargeAmount${index}"
                            value="${charge.amount}" onchange="updateTotals()">
                 </div>
-                <div class="form-group">
-                    <label class="form-label">Bază de calcul</label>
-                    <input type="number" step="0.01" inputmode="decimal" class="form-input num" name="chargeBaseAmount${index}"
+                <div class="form-group m-rare">
+                    <label class="form-label" title="Opțional: suma la care se aplică procentul reducerii/taxei. Nu schimbă totalul; în XML se scriu baza și procentul.">Bază (pentru %)</label>
+                    <input type="text" inputmode="decimal" class="form-input num" name="chargeBaseAmount${index}"
                            value="${charge.baseAmount}" onchange="updateTotals()">
                 </div>
                 <div class="form-group">
@@ -867,9 +867,10 @@ function createAllowanceChargeHTML(index, charge) {
                 </div>
                 <div class="form-group">
                     <label class="form-label">Cotă TVA (%)</label>
-                    <input type="number" step="0.1" inputmode="decimal" class="form-input num" name="chargeVatRate${index}"
+                    <input type="text" inputmode="decimal" class="form-input num" name="chargeVatRate${index}"
                            value="${charge.vatRate}" ${charge.vatTypeId !== 'S' ? 'disabled' : ''}>
                 </div>
+                <button type="button" class="m-more-btn" data-m-more>Mai multe</button>
             </div>
             <button type="button" class="button button-small button-danger remove-line-item" onclick="removeAllowanceCharge(${index})">
                 ✕
@@ -917,7 +918,7 @@ function createLineItemHTML(index, description = '', quantity = '1', price = '0'
                 </div>
                 <div class="form-group m-half">
                     <label class="form-label">Cantitate</label>
-                    <input type="number" step="0.001" class="form-input num" name="quantity${index}"
+                    <input type="text" class="form-input num" name="quantity${index}"
                         value="${quantity}" onchange="updateTotals()">
                 </div>
                 <div class="form-group m-half">
@@ -928,12 +929,12 @@ function createLineItemHTML(index, description = '', quantity = '1', price = '0'
                 </div>
                 <div class="form-group">
                     <label class="form-label">Preț</label>
-                    <input type="number" step="0.01" inputmode="decimal" class="form-input num" name="price${index}"
+                    <input type="text" inputmode="decimal" class="form-input num" name="price${index}"
                         value="${price}" onchange="updateTotals()">
                 </div>
                 <div class="form-group m-rare l-disc">
                     <label class="form-label">Discount</label>
-                    <input type="number" step="0.01" inputmode="decimal" class="form-input num" name="lineDiscount${index}"
+                    <input type="text" inputmode="decimal" class="form-input num" name="lineDiscount${index}"
                         value="${lineDiscount}" onchange="updateTotals()">
                 </div>
                 <div class="form-group m-rare l-reason">
@@ -1079,13 +1080,13 @@ function addVATBreakdownRow(rate, baseAmount, vatAmount, vatType = 'S', existing
     const baseEl = document.querySelector(`#${rowId} .vat-base`);
     const amountEl = document.querySelector(`#${rowId} .vat-amount`);
     [
-        { el: rateEl, val: rate, decimals: 2 },
+        { el: rateEl, val: rate, decimals: DP_RATE },
         { el: baseEl, val: baseAmount, decimals: 2 },
         { el: amountEl, val: vatAmount, decimals: 2 }
     ].forEach(f => {
         if (!f.el) return;
         const big = parseStrict(f.val);
-        if (big !== null) f.el.dataset.raw = big.toFixed(f.decimals);
+        if (big !== null) setRaw(f.el, big, f.decimals);
         wireDatasetRaw(f.el, f.decimals);
     });
 
@@ -1212,8 +1213,8 @@ function validateForm(silent = false) {
     }
 
     lineItems.forEach((item, index) => {
-        const quantity = parseFloat(document.querySelector(`[name="quantity${index}"]`).value);
-        const price = parseFloat(document.querySelector(`[name="price${index}"]`).value);
+        const quantity = parseStrict(document.querySelector(`[name="quantity${index}"]`).value) ?? NaN;
+        const price = parseStrict(document.querySelector(`[name="price${index}"]`).value) ?? NaN;
         const description = document.querySelector(`[name="description${index}"]`).value;
 
         if (!description.trim()) {
@@ -1917,8 +1918,7 @@ function restoreOriginalTotals() {
     document.getElementById('netAmount').textContent = formatter.formatCurrency(originalTotals.netAmount);
     document.getElementById('vat').textContent = formatter.formatCurrency(originalTotals.totalVat);
     
-    // Bypass formatting for total
-    document.getElementById('total').textContent = originalTotals.total;
+    document.getElementById('total').textContent = formatter.formatCurrency(originalTotals.total);
 
     const container = document.getElementById('vatBreakdownRows');
     if (container) {
@@ -2421,21 +2421,17 @@ function populateLineItems(xmlDoc) {
 // insertAdjacentHTML, când DOM-ul există.
 function seedNumericRawForLineItem(index, raw) {
     const fields = [
-        { name: 'quantity', decimals: 3, value: raw.quantity },
-        { name: 'price', decimals: 4, value: raw.price },
+        { name: 'quantity', decimals: DP_QTY, value: raw.quantity },
+        { name: 'price', decimals: DP_PRICE, value: raw.price },
         { name: 'lineDiscount', decimals: 2, value: raw.lineDiscount },
-        { name: 'vatRate', decimals: 2, value: raw.vatRate },
+        { name: 'vatRate', decimals: DP_RATE, value: raw.vatRate },
     ];
     fields.forEach(f => {
         const input = document.querySelector(`[name="${f.name}${index}"]`);
         if (!input) return;
         const big = parseStrict(f.value);
-        if (big !== null) {
-            // Stocăm raw canonical decimal-dot. NU schimbăm input.value
-            // (lăsăm display ca în markup-ul existent — type=number e
-            //  display-locale-agnostic în input field și are nevoie de '.').
-            input.dataset.raw = big.toFixed(f.decimals);
-        }
+        // raw canonic (punct) + afișaj ro-RO (1.234,56)
+        if (big !== null) setRaw(input, big, f.decimals);
         wireDatasetRaw(input, f.decimals);
     });
 }
@@ -2445,15 +2441,13 @@ function seedNumericRawForCharge(index, raw) {
     const fields = [
         { name: 'chargeAmount', decimals: 2, value: raw.amount },
         { name: 'chargeBaseAmount', decimals: 2, value: raw.baseAmount },
-        { name: 'chargeVatRate', decimals: 2, value: raw.vatRate },
+        { name: 'chargeVatRate', decimals: DP_RATE, value: raw.vatRate },
     ];
     fields.forEach(f => {
         const input = document.querySelector(`[name="${f.name}${index}"]`);
         if (!input) return;
         const big = parseStrict(f.value);
-        if (big !== null) {
-            input.dataset.raw = big.toFixed(f.decimals);
-        }
+        if (big !== null) setRaw(input, big, f.decimals);
         wireDatasetRaw(input, f.decimals);
     });
 }
@@ -2697,7 +2691,7 @@ function handleLineItemChange(index) {
     
     // Handler pentru schimbarea discount-ului
     discountInput?.addEventListener('input', function() {
-        const discountValue = parseFloat(this.value) || 0;
+        const discountValue = Number(parseStrictOr(this.value, '0').toString());
         if (reasonCodeSelect) {
             reasonCodeSelect.disabled = discountValue == 0;  // activat pentru orice valoare nenulă
             // Dacă discount != 0 și nu e selectat niciun cod, selectăm codul implicit
@@ -2730,8 +2724,8 @@ function moveNegativePriceToQuantity(index) {
     // la 'change' dataset.raw nu e încă actualizat (se face la blur), deci citim value
     const price = parseStrict(priceInput.value) ?? getRaw(priceInput);
     if (price.gte(0)) return false;
-    setRaw(priceInput, price.abs(), 4);
-    setRaw(quantityInput, (parseStrict(quantityInput.value) ?? getRaw(quantityInput)).times(-1), 3);
+    setRaw(priceInput, price.abs(), DP_PRICE);
+    setRaw(quantityInput, (parseStrict(quantityInput.value) ?? getRaw(quantityInput)).times(-1), DP_QTY);
     return true;
 }
 
@@ -2758,7 +2752,7 @@ function handleStorno() {
     document.querySelectorAll('.line-item').forEach((item, index) => {
         const quantityInput = document.querySelector(`[name="quantity${index}"]`);
         if (!quantityInput) return;
-        setRaw(quantityInput, getRaw(quantityInput).times(-1), 3);
+        setRaw(quantityInput, getRaw(quantityInput).times(-1), DP_QTY);
         markDirty(quantityInput);
     });
 
@@ -3153,8 +3147,7 @@ window.updateVATRow = function(rowId, source) {
             calculatedAmountBig = new Big('0');
         }
         const calculatedAmount = Number(calculatedAmountBig.toFixed(2));
-        amountInput.value = formatter.formatCurrency(calculatedAmount);
-        amountInput.dataset.raw = calculatedAmountBig.toFixed(2);
+        setRaw(amountInput, calculatedAmountBig, 2);
 
         updateTotalVAT();
         refreshTotals();
@@ -3173,8 +3166,7 @@ window.updateVATRowFromAmount = function(rowId) {
     if (amountInput) {
         // PR-E E1+E4: parse strict, sync dataset.raw, format display.
         const valueBig = parseStrictOr(amountInput.value, '0');
-        amountInput.value = formatter.formatCurrency(Number(valueBig.toString()));
-        amountInput.dataset.raw = valueBig.toFixed(2);
+        setRaw(amountInput, valueBig, 2);
     }
 
     let totalVatBig = new Big('0');
@@ -3212,11 +3204,11 @@ function updateTotalVAT() {
     const totalVatBig = Array.from(document.querySelectorAll('.vat-amount'))
         .reduce((sum, input) => sum.plus(getRaw(input)), new Big('0'));
 
-    document.getElementById('vat').textContent = totalVatBig.toFixed(2);
+    document.getElementById('vat').textContent = format2(totalVatBig);
 
     const netAmountBig = parseStrictOr(document.getElementById('netAmount').textContent, '0');
     const total = netAmountBig.plus(totalVatBig);
-    document.getElementById('total').textContent = total.toFixed(2);
+    document.getElementById('total').textContent = format2(total);
 }
 
 function updateVATBreakdown() {
@@ -3651,8 +3643,8 @@ function getAllowanceCharges() {
             isCharge: document.querySelector(`[name="chargeType${index}"]`).value === 'true',
             reasonCode: document.querySelector(`[name="chargeReasonCode${index}"]`).value,
             reason: document.querySelector(`[name="chargeReason${index}"]`).value,
-            amount: parseFloat(document.querySelector(`[name="chargeAmount${index}"]`).value) || 0,
-            vatRate: parseFloat(document.querySelector(`[name="chargeVatRate${index}"]`).value) || 0,
+            amount: Number(getRaw(document.querySelector(`[name="chargeAmount${index}"]`)).toString()),
+            vatRate: Number(getRaw(document.querySelector(`[name="chargeVatRate${index}"]`)).toString()),
             vatTypeId: document.querySelector(`[name="chargeVatType${index}"]`).value || 'S'
         });
     });
@@ -3671,12 +3663,12 @@ function updateAllowanceCharges(xmlDoc) {
         const allowanceElement = createXMLElement(xmlDoc, XML_NAMESPACES.cac, "cac:AllowanceCharge");
         
         const isCharge = document.querySelector(`[name="chargeType${index}"]`).value === 'true';
-        const amount = parseFloat(document.querySelector(`[name="chargeAmount${index}"]`).value) || 0;
-        const baseAmount = parseFloat(document.querySelector(`[name="chargeBaseAmount${index}"]`).value) || 0;
+        const amount = Number(getRaw(document.querySelector(`[name="chargeAmount${index}"]`)).toString());
+        const baseAmount = Number(getRaw(document.querySelector(`[name="chargeBaseAmount${index}"]`)).toString());
         const reasonCode = document.querySelector(`[name="chargeReasonCode${index}"]`).value;
         const reason = document.querySelector(`[name="chargeReason${index}"]`).value;
         const vatTypeId = document.querySelector(`[name="chargeVatType${index}"]`).value;
-        const vatRate = parseFloat(document.querySelector(`[name="chargeVatRate${index}"]`).value) || 0;
+        const vatRate = Number(getRaw(document.querySelector(`[name="chargeVatRate${index}"]`)).toString());
 
         allowanceElement.appendChild(createXMLElement(xmlDoc, XML_NAMESPACES.cbc, "cbc:ChargeIndicator", 
             isCharge.toString()));
@@ -3739,15 +3731,16 @@ function updateLineItems(xmlDoc) {
         const invoiceLine = createXMLElement(xmlDoc, XML_NAMESPACES.cac, "cac:InvoiceLine");
         
         // Obține valorile liniei
-        const quantity = document.querySelector(`[name="quantity${index}"]`)?.value || '0';
+        // XML: canonic cu punct, cantitate cu 3 zecimale (ca înainte), cota cu 2
+        const quantity = formatRaw(getRaw(document.querySelector(`[name="quantity${index}"]`)), 3);
         const unitCode = document.querySelector(`[name="unit${index}"]`)?.value || 'EA';
-        const price = document.querySelector(`[name="price${index}"]`)?.value || '0';
+        const price = formatRaw(getRaw(document.querySelector(`[name="price${index}"]`)), DP_PRICE);
         const description = document.querySelector(`[name="description${index}"]`)?.value || '';
         const itemDescription = document.querySelector(`[name="itemDescription${index}"]`)?.value || '';
         const vatType = document.querySelector(`[name="vatType${index}"]`)?.value || 'S';
         const vatRate = vatType === 'AE' ? '0.00' : 
-            (document.querySelector(`[name="vatRate${index}"]`)?.value || '0');
-        const lineDiscount = parseFloat(document.querySelector(`[name="lineDiscount${index}"]`)?.value) || 0;
+            formatRaw(getRaw(document.querySelector(`[name="vatRate${index}"]`)), 2);
+        const lineDiscount = Number(getRaw(document.querySelector(`[name="lineDiscount${index}"]`)).toString());
         
         // Calculează valorile liniei
         const baseLineAmount = quantity * price;
@@ -3855,10 +3848,10 @@ function updateTaxTotals(xmlDoc) {
     vatRows.forEach(row => {
         const taxSubtotal = createXMLElement(xmlDoc, XML_NAMESPACES.cac, "cac:TaxSubtotal");
         
-        const baseAmount = formatter.parseCurrency(row.querySelector('.vat-base').value) || 0;
-        const vatAmount = formatter.parseCurrency(row.querySelector('.vat-amount').value) || 0;
+        const baseAmount = Number(getRaw(row.querySelector('.vat-base')).toString());
+        const vatAmount = Number(getRaw(row.querySelector('.vat-amount')).toString());
         const vatType = row.querySelector('.vat-type').value;
-        const vatRate = parseFloat(row.querySelector('.vat-rate').value) || 0;
+        const vatRate = Number(getRaw(row.querySelector('.vat-rate')).toString());
 
         taxSubtotal.appendChild(createXMLElement(xmlDoc, XML_NAMESPACES.cbc, "cbc:TaxableAmount", 
             baseAmount.toFixed(2), { currencyID }));
@@ -4580,7 +4573,7 @@ function collectInvoiceDataForBR() {
             unitPrice: pEl ? (pEl.dataset.raw || pEl.value) : '',
             discount: dEl ? (dEl.dataset.raw || dEl.value || '0') : '0',
             vatType: (document.querySelector(`[name="vatType${idx}"]`)?.value || ''),
-            vatRate: (document.querySelector(`[name="vatRate${idx}"]`)?.value || '0'),
+            vatRate: getRaw(document.querySelector(`[name="vatRate${idx}"]`)).toString(),
             lineTotal: tEl ? tEl.textContent.replace(/[^\d,.-]/g, '') : '0',
         };
     });
@@ -5498,15 +5491,14 @@ function _applyCatalogItem(item, lineIndex) {
 
     const priceEl = document.querySelector(`[name="price${lineIndex}"]`);
     if (priceEl && item.price) {
-        priceEl.value = item.price;
-        if (priceEl.dataset) priceEl.dataset.raw = item.price;
+        setRaw(priceEl, item.price, DP_PRICE);
     }
 
     const vatTypeEl = document.querySelector(`[name="vatType${lineIndex}"]`);
     if (vatTypeEl && item.vatType) vatTypeEl.value = item.vatType;
 
     const vatRateEl = document.querySelector(`[name="vatRate${lineIndex}"]`);
-    if (vatRateEl && item.vatRate !== undefined) vatRateEl.value = item.vatRate;
+    if (vatRateEl && item.vatRate !== undefined) setRaw(vatRateEl, item.vatRate, DP_RATE);
 
     if (item.description) {
         const descEl = document.querySelector(`[name="itemDescription${lineIndex}"]`);
@@ -5584,7 +5576,7 @@ window.saveLineToLocalCatalog = async function(lineIndex) {
         unit:        unitEl?.value         || 'EA',
         price:       priceEl?.dataset?.raw || priceEl?.value || '0',
         vatType:     vatTypeEl?.value      || 'S',
-        vatRate:     vatRateEl?.value      || '21',
+        vatRate:     vatRateEl ? getRaw(vatRateEl).toString() : '21',
         description: descEl?.value        || '',
     };
 
@@ -5624,7 +5616,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-37';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-38';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

@@ -10,7 +10,7 @@ test.describe('linii de factura', () => {
     await openWithFixture(page);
     await page.getByRole('button', { name: 'Adaugă Articol' }).click();
     await expect(page.locator('.line-item')).toHaveCount(3);
-    expect(await page.locator('[name="quantity2"]').inputValue()).toMatch(/^1(\.0+)?$/);
+    expect(await page.locator('[name="quantity2"]').inputValue()).toBe('1,00');
     expect(await page.locator('[name="vatType2"]').inputValue()).toBe('S');
     expect(await page.locator('[name="vatRate2"]').inputValue()).toMatch(/^21/);
     expect(await page.locator('[name="unit2"]').inputValue()).toBe('EA');

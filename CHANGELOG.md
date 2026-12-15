@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9-beta-38 - 15.12.2026
+
+### Bugfixes
+- Fixed: „Descarcă PDF” dădea un PDF alb când pagina era derulată în jos (de exemplu după ce adăugai discounturi sau reduceri).
+- Fixed: sumele din câmpuri erau în formate diferite (100.00000, 4950, 1039.5). Acum preț, cantitate, discount, reduceri/taxe și Defalcare TVA se afișează ca totalurile (1.234,56), se pot tasta cu virgulă sau punct, iar XML-ul primește aceleași valori ca înainte (cu punct). Defalcarea TVA apare formatată și la tipărire.
+
+### Changes
+- Reduceri și taxe: „Bază de calcul” devine „Bază (pentru %)”, cu explicație la trecerea mouse-ului, și stă după „Mai multe” (apare singură dacă are valoare). E opțională și nu schimbă totalul.
+
 ## 0.9-beta-37 - 15.12.2026
 
 ### New Features

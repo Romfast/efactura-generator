@@ -18,7 +18,7 @@ test.describe('catalog local de produse (IndexedDB)', () => {
     const items = await catalogList(page);
     expect(items).toHaveLength(1);
     expect(items[0]).toMatchObject({
-      name: 'Produs Alfa', unit: 'H87', price: '100.0000', vatType: 'S', description: 'Descriere catalog alfa',
+      name: 'Produs Alfa', unit: 'H87', price: '100.00', vatType: 'S', description: 'Descriere catalog alfa',
     });
     expect(parseFloat(items[0].vatRate)).toBe(21);
   });

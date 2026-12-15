@@ -133,10 +133,30 @@ export function parseStrictOr(value, fallback = '0') {
     return new Big(fallback);
 }
 
-/** Format Big → string display ro-RO cu N zecimale fixe. */
+// Zecimale pentru câmpuri: număr fix sau [minim, maxim]. Cu minim ≥ 2 afișajul are mereu virgulă,
+// deci „1.000,00” nu poate fi recitit greșit ca 1 (punctul singur = zecimală la parseStrict).
+export const DP_QTY = [2, 3];
+export const DP_PRICE = [2, 6];
+export const DP_RATE = [0, 2];   // cote TVA (< 1000, fără separator de mii)
+const _span = (d) => Array.isArray(d) ? d : [d, d];
+const _fmtCache = {};
+function _fmtFor(min, max) {
+    const k = min + ':' + max;
+    return _fmtCache[k] || (_fmtCache[k] = new Intl.NumberFormat(RO_LOCALE, { minimumFractionDigits: min, maximumFractionDigits: max, useGrouping: true }));
+}
+/** Big rotunjit la maxim, cu cel puțin minim zecimale (canonic, cu punct). */
+function _canon(big, decimals) {
+    const [min, max] = _span(decimals);
+    const r = big.round(max, 1);
+    const own = Math.max(0, r.c.length - r.e - 1);
+    return r.toFixed(Math.min(max, Math.max(min, own)));
+}
+
+/** Format Big → string display ro-RO cu N zecimale fixe (sau [min, max]). */
 function _format(value, decimals) {
     const big = (value instanceof Big) ? value : parseStrictOr(value);
-    const fmt = _displayFmt[decimals] || _displayFmt[2];
+    if (Array.isArray(decimals)) return _fmtFor(decimals[0], decimals[1]).format(Number(_canon(big, decimals)));
+    const fmt = _displayFmt[decimals] || _fmtFor(decimals, decimals);
     // Big.toFixed(decimals) → canonical decimal-dot. Convert la Number
     // doar pentru Intl format (number passes through cu precizie suficientă
     // pentru valori fiscale practice).
@@ -146,6 +166,8 @@ function _format(value, decimals) {
 export function format2(value) { return _format(value, 2); }
 export function format3(value) { return _format(value, 3); }
 export function format4(value) { return _format(value, 4); }
+/** Display ro-RO cu zecimale fixe sau [min, max] (ex. DP_PRICE). */
+export function formatDp(value, decimals) { return _format(value, decimals); }
 
 /**
  * Format pentru ieșirea XML: canonical decimal-dot, fix N zecimale,
@@ -157,7 +179,7 @@ export function format4(value) { return _format(value, 4); }
  */
 export function formatRaw(value, decimals = 2) {
     const big = (value instanceof Big) ? value : parseStrictOr(value);
-    return big.toFixed(decimals);
+    return _canon(big, decimals);
 }
 
 /**
@@ -173,9 +195,9 @@ export function formatRaw(value, decimals = 2) {
  */
 export function setRaw(input, value, decimals = 2) {
     const big = (value instanceof Big) ? value : parseStrictOr(value);
-    input.dataset.raw = big.toFixed(decimals);
+    input.dataset.raw = _canon(big, decimals);
     // type="number" acceptă doar punct decimal; type="text" primește display ro-RO
-    input.value = (input.type === 'number') ? big.toFixed(decimals) : _format(big, decimals);
+    input.value = (input.type === 'number') ? input.dataset.raw : _format(big, decimals);
 }
 
 /**

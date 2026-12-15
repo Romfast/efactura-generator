@@ -61,7 +61,7 @@ test.describe('TVA pe articol: lista combinata', () => {
     await openWithFixture(page);
     await setLineVat(page, 1, 'S', '5');
     await expect(page.locator('[data-vat-combo="1"]')).toHaveValue('S:5');
-    expect(await page.locator('[name="vatRate1"]').inputValue()).toBe('5.00');
+    expect(await page.locator('[name="vatRate1"]').inputValue()).toBe('5');
     expect(await opts(page, 0)).toContain('S:5');
     const { xml } = await saveXml(page);
     expect(await xmlTexts(page, xml, 'InvoiceLine > Item > ClassifiedTaxCategory > Percent')).toEqual(['21.00', '5.00']);

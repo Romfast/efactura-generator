@@ -79,14 +79,14 @@ const fixtureXml = await (await fetch(FIXTURE)).text();
     await loadFile('factura.zip', blob, 'application/zip');
     test('ZIP: se incarca factura, nu semnatura (2 linii)', () =>
         assertEqual(doc.querySelectorAll('.line-item').length, 2));
-    test('ZIP: totalul este 209405.71', () => assertEqual(totalText(), '209405.71'));
+    test('ZIP: totalul este 209405.71', () => assertEqual(totalText(), '209.405,71'));
 }
 
 // 2. XML simplu + round-trip
 await loadFile('factura.xml', fixtureXml, 'application/xml');
 test('XML: 2 linii, total 209405.71', () => {
     assertEqual(doc.querySelectorAll('.line-item').length, 2);
-    assertEqual(totalText(), '209405.71');
+    assertEqual(totalText(), '209.405,71');
 });
 test('Data emiterii nu e inversata la incarcare (05.11.2026)', () =>
     assertEqual(q('[name="issueDate"]').value, '05.11.2026'));

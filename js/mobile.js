@@ -1,7 +1,7 @@
 // Ergonomie: bară jos, foaie de erori, „Mai multe” (mobil ≤720px), plus comun cu desktopul:
 // lista TVA combinată (tip + cotă) a articolului și secțiunile opționale goale afișate ca cipuri.
 // Modulul doar comută clase/atribute; nu păstrează referințe la elemente (formularul se reconstruiește).
-import { getRaw, setRaw, format2 } from './numeric.js?v=0.9-beta-37';
+import { getRaw, setRaw, format2, formatDp, DP_RATE } from './numeric.js?v=0.9-beta-38';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -14,7 +14,7 @@ function groupHasValue(group) {
     const el = $('input[name], select[name], textarea[name]', group);
     if (!el) return false;
     const name = el.name;
-    if (name.startsWith('lineDiscount')) return !getRaw(el).eq(0);
+    if (name.startsWith('lineDiscount') || name.startsWith('chargeBaseAmount')) return !getRaw(el).eq(0);
     if (name.startsWith('discountReasonCode')) {
         const d = group.closest('.line-item')?.querySelector('[name^="lineDiscount"]');
         return !!d && !getRaw(d).eq(0);
@@ -66,7 +66,7 @@ function refreshLines(violations) {
         const vt = f('vatType')?.value;
         const vat = vt && vt !== 'S' ? `TVA ${vt}` : `TVA ${getRaw(f('vatRate')).toString()}%`;
         head.firstElementChild.textContent = f('description')?.value.trim() || 'Articol nou';
-        head.lastElementChild.textContent = `${getRaw(f('quantity')).toString()} ${um} × ${format2(getRaw(f('price')))} · ${vat}`;
+        head.lastElementChild.textContent = `${formatDp(getRaw(f('quantity')), [0, 3])} ${um} × ${format2(getRaw(f('price')))} · ${vat}`;
         head.setAttribute('aria-expanded', line.classList.contains('m-line-open'));
         line.classList.toggle('m-err', bad.has(line));
     });
@@ -247,7 +247,7 @@ function applyVat(line, type, rate) {
     $(`[name="vatType${idx}"]`).value = type;
     window.handleVatTypeChange(idx); // pune 21 pentru S, 0 altfel, și recalculează
     if (type === 'S' && rate !== undefined && rateKey(rate) !== '21') {
-        setRaw($(`[name="vatRate${idx}"]`), rate, 2);
+        setRaw($(`[name="vatRate${idx}"]`), rate, DP_RATE);
         window.updateTotals();
     }
     syncVatCombos();
@@ -351,8 +351,9 @@ document.addEventListener('click', (e) => {
     }
     const more = e.target.closest('[data-m-more]');
     if (more) {
-        const open = more.closest('[data-m-sec]').classList.toggle('m-more-open');
-        more.textContent = open ? 'Mai puține' : 'Mai multe';
+        const sec = more.closest('[data-m-sec]');
+        const open = sec.classList.toggle('m-more-open');
+        $$('[data-m-more]', sec).forEach(b => { if (b.closest('[data-m-sec]') === sec) b.textContent = open ? 'Mai puține' : 'Mai multe'; });
         return;
     }
     const add = e.target.closest('[data-d-open]');
