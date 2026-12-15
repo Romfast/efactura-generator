@@ -215,6 +215,18 @@ test.describe('P2 — linii compacte, Defalcare TVA restransa', () => {
     await expect(page.locator('#vatBreakdownRows')).toBeVisible();
   });
 
+  test('TVA editat de mana in defalcare: bara de jos si rezumatul urmeaza totalul', async ({ page }) => {
+    await openWithFixture(page);
+    await page.locator('#vatBreakdown > h3').tap();
+    const amt = page.locator('#vatBreakdownRows .vat-row').first().locator('.vat-amount');
+    await amt.fill('42,02');
+    await amt.blur();
+    await expect(page.locator('#vat')).toHaveText('47,52');
+    await expect(page.locator('#total')).toHaveText('297,52');
+    await expect(page.locator('.m-bar-total')).toContainText('297,52');
+    await expect(page.locator('#vatBreakdown > h3')).toHaveAttribute('data-m-summary', /21%: 200,00 → 42,02/);
+  });
+
   test('storno: rezumatele arata cantitatea negativa', async ({ page }) => {
     await openWithFixture(page);
     await openSec(page, 'lines');

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-42 - 16.12.2026
+
+### Bugfixes
+- Fixed: după modificarea manuală a TVA-ului în Defalcare TVA, totalul din bara de jos (mobil), rezumatul Defalcării și verificarea erorilor rămâneau la valorile vechi.
+
 ## 0.9-beta-41 - 15.12.2026
 
 ### Changes

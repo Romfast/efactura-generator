@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-41';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-42';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2, formatDp,
     setRaw, getRaw, markDirty, DP_QTY, DP_PRICE, DP_RATE, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-41';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-41';
+} from './numeric.js?v=0.9-beta-42';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-42';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-41';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-41';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-41';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-41';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-41';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-41';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-42';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-42';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-42';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-42';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-42';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-42';
 
 // Constants
 const XML_NAMESPACES = {
@@ -3169,18 +3169,7 @@ window.updateVATRowFromAmount = function(rowId) {
         setRaw(amountInput, valueBig, 2);
     }
 
-    let totalVatBig = new Big('0');
-    document.querySelectorAll('.vat-row').forEach(vatRow => {
-        totalVatBig = totalVatBig.plus(getRaw(vatRow.querySelector('.vat-amount')));
-    });
-
-    // Update just total VAT and final total
-    const netAmountBig = parseStrictOr(document.getElementById('netAmount').textContent, '0');
-    document.getElementById('vat').textContent = formatter.formatCurrency(Number(totalVatBig.toFixed(2)));
-    document.getElementById('total').textContent = formatter.formatCurrency(Number(netAmountBig.plus(totalVatBig).toFixed(2)));
-
-    // PR-A11: refresh badge-uri math validation după edit manual de vat-amount.
-    if (typeof validateMath === 'function') validateMath();
+    updateTotalVAT();
 };
 
 window.removeVATRow = function(rowId) {
@@ -3209,6 +3198,10 @@ function updateTotalVAT() {
     const netAmountBig = parseStrictOr(document.getElementById('netAmount').textContent, '0');
     const total = netAmountBig.plus(totalVatBig);
     document.getElementById('total').textContent = format2(total);
+
+    // TVA editat de mână schimbă totalul: badge-uri, erori BR, bara de jos și rezumatul de pe mobil
+    validateMath();
+    _updateBRPanel();
 }
 
 function updateVATBreakdown() {
@@ -5010,7 +5003,7 @@ window.lookupCif = async function(party) {
 // ============================================================================
 // Descarcă PDF: PDF cu text real (jsPDF + font DejaVu cu diacritice), vezi js/pdf.js.
 // ============================================================================
-import { buildInvoicePdf } from './pdf.js?v=0.9-beta-41';
+import { buildInvoicePdf } from './pdf.js?v=0.9-beta-42';
 
 window.downloadPDF = async function() {
     if (!currentInvoice) {
@@ -5525,7 +5518,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-41';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-42';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();
