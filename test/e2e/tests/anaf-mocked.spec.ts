@@ -40,7 +40,7 @@ test.describe('validare / PDF ANAF (receiver simulat)', () => {
     let body = '';
     await page.route(/receiver\.php\?action=validate/, async route => {
       body = route.request().postData() || '';
-      await route.fulfill({ json: { Messages: [] } });
+      await route.fulfill({ json: { stare: 'ok', trace_id: 't' } });
     });
     await page.locator('#btnValidateAnaf').click();
     await expect(page.locator('.toast-success')).toContainText('Factură validă ANAF');
@@ -52,7 +52,7 @@ test.describe('validare / PDF ANAF (receiver simulat)', () => {
   test('Validare ANAF: erori si avertismente -> toast de eroare cu numarul lor', async ({ page }) => {
     await setup(page);
     await page.route(/receiver\.php\?action=validate/, route => route.fulfill({
-      json: { Messages: [
+      json: { stare: 'nok', Messages: [
         { message: 'BR-CO-15 total gresit', severity: 'ERROR' },
         { message: 'Atentie minora', severity: 'WARNING' },
       ] },
@@ -62,6 +62,25 @@ test.describe('validare / PDF ANAF (receiver simulat)', () => {
     await expect(t).toContainText('1 erori');
     await expect(t).toContainText('1 avertismente');
     await expect(t).toContainText('BR-CO-15 total gresit');
+  });
+
+  test('Validare ANAF: raspuns fara "stare" (ex. Unauthorized) nu e "Factura valida"', async ({ page }) => {
+    await setup(page);
+    await page.route(/receiver\.php\?action=validate/, route => route.fulfill({ json: { message: 'Unauthorized', status: '401' } }));
+    await page.locator('#btnValidateAnaf').click();
+    await expect(page.locator('.toast-error')).toContainText('Eroare validare ANAF');
+    await expect(page.locator('.toast-error')).toContainText('Unauthorized');
+    await expect(page.locator('.toast-success')).toHaveCount(0);
+  });
+
+  test('Validare ANAF: stare nok cu mesaj fara severitate (raspunsul real ANAF) -> eroare', async ({ page }) => {
+    await setup(page);
+    await page.route(/receiver\.php\?action=validate/, route => route.fulfill({
+      json: { stare: 'nok', Messages: [{ message: "Fisierul transmis nu este valid. The content of element 'Invoice' is not complete." }] },
+    }));
+    await page.locator('#btnValidateAnaf').click();
+    await expect(page.locator('.toast-error')).toContainText('1 erori');
+    await expect(page.locator('.toast-success')).toHaveCount(0);
   });
 
   test('Validare ANAF: HTTP 500 de la receiver -> toast de eroare, butonul revine', async ({ page }) => {

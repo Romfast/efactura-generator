@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-43 - 16.12.2026
+
+### Bugfixes
+- Fixed: „Validare ANAF” spunea „Factură validă” pentru orice factură. Fără `anaf_token` în config, receiver.php trimitea la api.anaf.ro, care răspundea „Unauthorized”, iar aplicația lua răspunsul drept validare reușită. Acum validarea fără token merge pe ruta publică ANAF (ca „PDF ANAF”), iar „validă” apare doar când ANAF răspunde `stare: ok`; orice alt răspuns apare ca eroare.
+
 ## 0.9-beta-42 - 16.12.2026
 
 ### Bugfixes

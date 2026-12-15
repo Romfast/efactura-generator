@@ -55,13 +55,17 @@ export async function anafValidate(xmlContent) {
         throw new Error(msg);
     }
     const data = await res.json();
+    // ANAF răspunde mereu cu "stare": ok / nok. Altceva (ex. {"message":"Unauthorized"}) nu e o validare.
+    if (data.stare !== 'ok' && data.stare !== 'nok') {
+        throw new Error('răspuns ANAF neașteptat — ' + (data.message || data.error || JSON.stringify(data)).slice(0, 200));
+    }
     // Normalizare răspuns ANAF: { Messages: [{message, severity, xpathLocation}] }
     const messages = (data.Messages || data.messages || []).map(m => ({
         message: m.message || m.Message || String(m),
         severity: (m.severity || m.Severity || 'ERROR').toUpperCase(),
         xpathLocation: m.xpathLocation || m.XpathLocation || ''
     }));
-    const valid = messages.filter(m => m.severity === 'ERROR' || m.severity === 'FATAL').length === 0;
+    const valid = data.stare === 'ok';
     return { valid, messages };
 }
 

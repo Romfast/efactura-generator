@@ -167,7 +167,9 @@ function handleAnafValidate() {
         $headers[] = "Authorization: Bearer $token";
     }
 
-    $result = curlPost('https://api.anaf.ro/prod/FCTEL/rest/validare/' . anafStandard($xmlContent), $xmlContent, $headers);
+    // fără token, api.anaf.ro răspunde Unauthorized: folosește ruta publică (ca la PDF)
+    $host = $token ? 'https://api.anaf.ro' : 'https://webservicesp.anaf.ro';
+    $result = curlPost($host . '/prod/FCTEL/rest/validare/' . anafStandard($xmlContent), $xmlContent, $headers);
 
     header('Content-Type: application/json');
     if ($result['error']) {

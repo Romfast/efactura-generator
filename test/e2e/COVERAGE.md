@@ -21,7 +21,7 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 8 | Buton "Tipărește ▾" sub total (deschidere/inchidere: click, in afara, Escape) | pp: meniul Tipareste se deschide/inchide |
 | 9 | Tipărește > Standard / Compact | pp: Printeaza Standard / Compact |
 | 10 | Descarca PDF (sub total) | pp: Descarca PDF |
-| 11 | Actiuni > PDF ANAF / Validare ANAF (vizibile doar cu receiver) | am: fara receiver ascunse; Validare ANAF (succes, erori, HTTP 500); PDF ANAF (pdf, respins) |
+| 11 | Actiuni > PDF ANAF / Validare ANAF (vizibile doar cu receiver) | am: fara receiver ascunse; Validare ANAF (succes = stare ok, erori, stare nok fara severitate, raspuns fara stare ex. Unauthorized = eroare, HTTP 500); PDF ANAF (pdf, respins) |
 | 12 | Ctrl+S | hdr: Ctrl+S; li: scurtaturi Ctrl+N / Ctrl+S |
 | 13 | Ctrl+O | hdr: Ctrl+O deschide selectorul |
 | 14 | Ctrl+N | li: scurtaturi: Ctrl+N adauga linie |
