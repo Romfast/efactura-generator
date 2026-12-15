@@ -17,22 +17,12 @@ const VISUAL_VIEWPORT = { width: 1280, height: 900 };
 
 export default defineConfig({
   testDir: './tests',
-  // baseline-urile vizuale: test/e2e/visual-baselines/<nume>.png (fara sufix de proiect/OS, citibil)
-  snapshotPathTemplate: '{snapshotDir}/../visual-baselines/{arg}{ext}',
   workers: process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : 4,
   retries: 0,
   reporter: [
     ['list'],
     ['html', { open: 'never', outputFolder: 'playwright-report' }],
   ],
-  expect: {
-    toHaveScreenshot: {
-      animations: 'disabled',
-      caret: 'hide',
-      scale: 'css',
-      maxDiffPixelRatio: 0.002,
-    },
-  },
   use: {
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
@@ -40,7 +30,7 @@ export default defineConfig({
   projects: [
     // functional + pagini de browser (test/*.html prin browser-pages.spec.ts)
     { name: 'local', use: { baseURL: LOCAL_URL } },
-    // regresie vizuala: viewport/locale/fus orar fixe
+    // asezare in pagina (fara capturi de referinta, ruleaza pe orice SO): viewport/locale/fus orar fixe
     {
       name: 'visual',
       testDir: './visual',

@@ -133,11 +133,18 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 84 | Mobil 390px (mobile.spec.ts, `P3`): acordeon: dupa incarcare se deschide prima sectiune cu erori critice (restul arata N erori), rezumate si bife pe titluri, tap deschide/inchide exclusiv, eroare din foaie deschide sectiunea si focalizeaza, rezumat Furnizor urmareste sectorul, Livrare fara buton Afiseaza, bulk reseteaza acordeonul, desktop neschimbat (fara role pe titluri) | mob: P3 (8 teste) |
 | 85 | Mobil 390px (mobile.spec.ts, `P4`): Factura Noua porneste pasii (doar pasul 1 vizibil, bara „Continuă: Furnizor”), parcurgere fara campuri duplicate, salt direct pe pas, numar erori pe pas, eroare din foaie duce la pasul ei, fara scroll orizontal, pasul 5 acordeon + salvare XML cu datele introduse, incarcarea unui XML iese din pasi, desktop 1280px fara pasi | mob: P4 (6 teste) |
 
-## Verificare vizuala (visual/visual.spec.ts)
+## Verificare de asezare (visual/visual.spec.ts)
 
-formular gol; factura incarcata; factura noua completata; calendar; detalii+identificari; reduceri/taxe; eroare IBAN;
-defalcare cu scutiri; defalcare K/G; sectiune livrare completata; modal Factura Noua; meniul Actiuni; banner an nou; toast; panou BR extins;
-sidebar multi-fisier; print standard; print compact; print standard si compact cu livrare; mobil 390x844 (formular gol, factura incarcata, meniu Actiuni).
+Fara capturi de referinta (ruleaza pe orice calculator). In fiecare stare, `shot()` verifica: fara derulare orizontala;
+butoane/campuri/stari in ecran si netaiate de parinte; fara suprapuneri (inclusiv iconitele CSS ▼, ✓, „N erori”, cu 3px spatiu);
+text netaiat in butoane; fiecare eticheta are campul ei vizibil. Captura se salveaza in `visual-shots/` doar pentru privit.
+Dovedit pe bug-urile vechi: ✕ lipit de sageata (cf01479), „Salvează profil” peste starea din colt (c5f0883), eticheta Județ fara camp (740ef66).
+
+Stari: formular gol; factura incarcata; factura noua completata; calendar; detalii+identificari; reduceri/taxe; eroare IBAN;
+defalcare cu scutiri; defalcare K/G; sectiune livrare completata; modal Factura Noua; meniul Tipareste; articol extins cu discount;
+banner an nou; toast; panou BR extins; sidebar multi-fisier; print standard/compact (si cu livrare);
+mobil 390x844 (formular gol, factura incarcata, totaluri + Tipareste, acordeon, pasul Furnizor);
+mobil 412x915 (antet + totaluri, articole, erori Furnizor, titlu fix, dupa Cauta ANAF, Livrare fara tara, pasul 5 derulat).
 
 ## Neacoperit
 

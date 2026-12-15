@@ -19,8 +19,8 @@ Porturi (libere, configurabile): `E2E_PORT` (implicit 3917, node), `E2E_PHP_PORT
 Nu folosi 3000/8000 (ocupate pe unele masini). Necesita internet la prima rulare (fonturi Geist, Pikaday);
 dupa aceea resursele CDN se tin in `test/e2e/.cdn-cache/` (ignorat de git).
 
-Rapoarte: `cd test/e2e && npx playwright show-report` (HTML cu capturi si diferente vizuale, in `playwright-report/`).
-Revizuire baseline-uri: `test/e2e/visual-baselines.html` (generat, ignorat de git; `npm run sheet`).
+Rapoarte: `cd test/e2e && npx playwright show-report` (HTML cu capturile testelor picate, in `playwright-report/`).
+Capturile de privit: `test/e2e/visual-shots.html` (generat dupa fiecare rulare, ignorat de git; `npm run sheet`).
 
 ## Smoke dupa deploy (doar citire)
 
@@ -55,15 +55,22 @@ Helperi utili: `fillHeader`, `fillParty`, `addLine`/`fillLine`, `mockReceiver` (
 ANAF se simuleaza cu `page.route`; apeluri reale doar cu `RUN_ANAF_LIVE=1`. Bug cunoscut = `test.fail(true, 'BUG: ...')`;
 cand il repari, scoate `test.fail`. Dupa teste noi actualizeaza `test/e2e/COVERAGE.md`.
 
-## Teste vizuale
+## Teste de asezare (fost „vizuale”)
 
-`test/e2e/visual/visual.spec.ts`; ceas inghetat (15.03.2026), viewport 1280x900 (mobil 390x844), fonturi asteptate,
-versiunea si toast-urile ascunse prin `visual/stable.css`. Baseline-uri comise in `test/e2e/visual-baselines/<nume>.png`
-(generate pe Windows/Chromium; alt SO poate da diferente de randare).
+`test/e2e/visual/visual.spec.ts` (proiectul `visual`); ceas inghetat (15.03.2026), viewport 1280x900 (mobil 390x844 si
+412x915). **Nu exista capturi de referinta**: testele nu compara pixeli, deci ruleaza la fel pe Windows, Linux sau
+orice alt calculator. In fiecare stare `shot()` (din `helpers/visual.ts`) verifica asezarea:
 
-Actualizare baseline-uri: `cd test/e2e && npm run test:visual:update` (sau `--update-snapshots -g "<nume test>"`).
-Legitim doar cand schimbarea de aspect e intentionata (UI/CSS modificat deliberat): deschide
-`visual-baselines.html` si verifica imaginile inainte de commit. Niciodata ca sa "treaca" o diferenta neexplicata.
+- pagina nu derulează pe orizontala;
+- butoanele, campurile, listele si starile (`.badge`) vizibile incap in ecran si nu sunt taiate de un parinte cu overflow ascuns;
+- nu se suprapun doua elemente din acelasi strat; iconitele desenate din CSS (▼ pe articol, ✓ / „N erori” in titlu) trebuie sa
+  pastreze 3px fata de butoane; popup-urile, barele fixe si titlurile lipite sus sunt straturi separate;
+- textul unui buton nu e taiat;
+- fiecare eticheta vizibila dintr-un `.form-group` are langa ea campul (sau valoarea) vizibil.
+
+Mesajul de eroare spune exact ce element se suprapune / iese din ecran. Captura starii se salveaza in
+`test/e2e/visual-shots/<nume>.png` (ignorat de git) si `visual-shots.html` le arata pe toate: se privesc la orice
+schimbare de interfata, dar nu sunt test. Stare noua de verificat = `await shot(page sau locator, '<nume>')`.
 
 ## Validare XML la ANAF real
 

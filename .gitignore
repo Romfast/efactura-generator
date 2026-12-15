@@ -85,4 +85,6 @@ test/e2e/playwright-report/
 test/e2e/playwright-report/
 test/e2e/.cdn-cache/
 test/e2e/visual-baselines.html
+test/e2e/visual-shots/
+test/e2e/visual-shots.html
 *.stackdump

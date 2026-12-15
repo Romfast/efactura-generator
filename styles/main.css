@@ -2658,6 +2658,12 @@ body.has-xml-sidebar .container {
         grid-column: 1 / -1;
     }
 
+    /* ✕ pe randul articolului (langa TVA), nu la mijlocul cardului cand detaliile sunt deschise */
+    .line-item > .remove-line-item {
+        top: 36px;
+        transform: none;
+    }
+
     .line-item .grid {
         grid-template-columns: minmax(0, 1fr) 90px 140px 110px 170px;
         gap: var(--space-2);

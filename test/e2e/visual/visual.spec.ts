@@ -3,8 +3,9 @@ import { openApp, fx, loadXmlFile, setField } from '../helpers/app';
 import { addLine, fillParty, fillHeader, newInvoiceFilled, mockReceiver } from '../helpers/ui';
 import { openStable, openStableWithFixture, shot, waitFonts } from '../helpers/visual';
 
-// Regresie vizuala. Baseline-uri: test/e2e/visual-baselines/*.png (vezi test/README.md pentru actualizare).
-// Ceas inghetat (15.03.2026), viewport 1280x900, fonturi asteptate, versiunea/toast-urile ascunse (visual/stable.css).
+// Asezare in pagina, fara capturi de referinta: fiecare shot() verifica suprapuneri, iesiri din ecran,
+// butoane taiate si etichete fara camp (helpers/visual.ts) si salveaza captura in visual-shots/ pentru privit.
+// Ruleaza la fel pe orice calculator (Windows/Linux). Ceas inghetat (15.03.2026), viewport 1280x900.
 
 test.describe('formular', () => {
   test('formular gol', async ({ page, context }) => {
@@ -112,7 +113,7 @@ test.describe('modale, meniuri, panouri', () => {
     const toast = page.locator('.toast').first();
     await page.addStyleTag({ content: '.toast-container{visibility:visible !important}' });
     await expect(toast).toBeVisible();
-    await expect(toast).toHaveScreenshot('toast-succes.png', { animations: 'disabled' });
+    await shot(toast, 'toast-succes');
   });
 
   test('panou de validare BR extins (factura cu erori)', async ({ page, context }) => {
@@ -143,6 +144,7 @@ test.describe('previzualizare tiparire', () => {
   for (const [label, name] of [['standard', 'print-standard'], ['compact', 'print-compact']] as const) {
     test(`print ${label}`, async ({ page, context }) => {
       await openStableWithFixture(page, context);
+      await page.locator('#btnPrintMenu').click();
       const popupP = context.waitForEvent('page');
       await page.locator(`[data-action="print"][data-template="${label}"]`).click();
       const popup = await popupP;
@@ -156,6 +158,7 @@ test.describe('previzualizare tiparire', () => {
   for (const label of ['standard', 'compact']) {
     test(`print ${label} cu livrare`, async ({ page, context }) => {
       await openStableWithFixture(page, context, 'factura-k-livrare.xml');
+      await page.locator('#btnPrintMenu').click();
       const popupP = context.waitForEvent('page');
       await page.locator(`[data-action="print"][data-template="${label}"]`).click();
       const popup = await popupP;

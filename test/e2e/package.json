@@ -8,7 +8,6 @@
     "test:all": "playwright test --project=local --project=visual",
     "test:functional": "playwright test --project=local",
     "test:visual": "playwright test --project=visual",
-    "test:visual:update": "playwright test --project=visual --update-snapshots",
     "smoke:live": "playwright test --project=smoke-live",
     "sheet": "node scripts/contact-sheet.mjs",
     "posttest": "node scripts/contact-sheet.mjs",

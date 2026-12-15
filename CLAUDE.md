@@ -131,7 +131,7 @@ When invoked non-interactively (`claude -p` / `claudep.sh`), put new scratch fil
 bash test/run.sh            # sau: powershell -File test/run.ps1 ; instaleaza singur la prima rulare
 ```
 
-- Ruleaza tot: paginile `test/*.html`, testele functionale si cele vizuale (screenshot fata de `test/e2e/visual-baselines/`). Ghid: `test/README.md`, acoperire: `test/e2e/COVERAGE.md`.
+- Ruleaza tot: paginile `test/*.html`, testele functionale si cele de asezare (`visual/`: suprapuneri, iesiri din ecran, butoane taiate, etichete fara camp; fara capturi de referinta, ruleaza pe orice calculator; capturile de privit in `test/e2e/visual-shots.html`). Ghid: `test/README.md`, acoperire: `test/e2e/COVERAGE.md`.
 - Dupa deploy: `cd test/e2e && LIVE_URL=https://romfast.ro/efactura-generator/ npm run smoke:live` (doar citire).
 - Nu porni doua rulari in paralel (folderul `test-results/` e comun).
 
