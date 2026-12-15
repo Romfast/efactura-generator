@@ -4,6 +4,20 @@ import { localOnly, openApp, openWithFixture, loadXmlFile, fx, setNum } from '..
 
 localOnly(test);
 
+/** Proportia de pixeli inchisi din prima imagine JPEG a PDF-ului (html2pdf pune pagina ca JPEG). 0 = pagina alba. */
+async function pdfInk(page, buf: Buffer): Promise<number> {
+  const s = buf.toString('latin1');
+  const b64 = buf.subarray(s.indexOf('\xff\xd8'), s.lastIndexOf('\xff\xd9') + 2).toString('base64');
+  return page.evaluate(async (b64: string) => {
+    const img = new Image(); img.src = 'data:image/jpeg;base64,' + b64; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d')!; x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0;
+    for (let k = 0; k < d.length; k += 4) if (d[k] < 200) n++;
+    return n / (d.length / 4);
+  }, b64);
+}
+
 test.describe('actiunile de sub total: tiparire si PDF', () => {
   test('meniul Tipareste se deschide/inchide (click, click in afara, Escape)', async ({ page }) => {
     await openApp(page);
@@ -130,4 +144,15 @@ test.describe('actiunile de sub total: tiparire si PDF', () => {
       await expect(popup.locator('#print-items tr').nth(1)).toContainText('50,00');
     });
   }
+
+  test('Descarca PDF cu pagina derulata pana jos: PDF-ul nu e alb', async ({ page }) => {
+    test.setTimeout(60000);
+    await openWithFixture(page);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+    const dl = page.waitForEvent('download', { timeout: 45000 });
+    await page.locator('#btnDownloadPDF').click();
+    const buf = fs.readFileSync((await (await dl).path())!);
+    expect(await pdfInk(page, buf)).toBeGreaterThan(0.005);
+  });
 });
