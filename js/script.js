@@ -5033,6 +5033,8 @@ window.downloadPDF = async function() {
         // Pasul 2: colectează datele facturii
         const invoiceData = withoutEmptyLines(() => printHandler.collectInvoiceData());
         const invoiceNumber = invoiceData.invoiceNumber || 'factura';
+        const hasDiscount = invoiceData.items.some(it => it.discount);
+        const nonZero = (v) => v && printHandler.formatter.parseCurrency(v) !== 0;
 
         // Pasul 3: randează HTML-ul facturii într-un container detașat (off-screen)
         const container = document.createElement('div');
@@ -5091,7 +5093,7 @@ window.downloadPDF = async function() {
             <tr>
                 <th>#</th><th>Descriere</th><th>UM</th>
                 <th class="num">Cant.</th><th class="num">Preț unit.</th>
-                <th class="num">TVA%</th><th class="num">Total net</th>
+                ${hasDiscount ? '<th class="num">Reducere</th>' : ''}<th class="num">TVA%</th><th class="num">Total net</th>
             </tr>
         </thead>
         <tbody>
@@ -5101,6 +5103,7 @@ window.downloadPDF = async function() {
                 <td>${_escapeHtml(it.unit)}</td>
                 <td class="num">${_escapeHtml(it.quantity)}</td>
                 <td class="num">${_escapeHtml(it.price)}</td>
+                ${hasDiscount ? `<td class="num">${it.discount ? '-' + _escapeHtml(it.discount) : ''}</td>` : ''}
                 <td class="num">${_escapeHtml(String(it.vatRate))}%</td>
                 <td class="num">${_escapeHtml(it.totalAmount)}</td>
             </tr>`).join('')}
@@ -5111,8 +5114,8 @@ window.downloadPDF = async function() {
     <div style="display:flex;justify-content:flex-end;">
         <div class="pdf-totals">
             <div class="pdf-total-row"><span>Subtotal:</span><span>${_escapeHtml(invoiceData.totals.subtotal)}</span></div>
-            ${invoiceData.totals.allowances ? `<div class="pdf-total-row"><span>Reduceri:</span><span>-${_escapeHtml(invoiceData.totals.allowances)}</span></div>` : ''}
-            ${invoiceData.totals.charges ? `<div class="pdf-total-row"><span>Taxe:</span><span>${_escapeHtml(invoiceData.totals.charges)}</span></div>` : ''}
+            ${nonZero(invoiceData.totals.allowances) ? `<div class="pdf-total-row"><span>Reduceri:</span><span>-${_escapeHtml(invoiceData.totals.allowances)}</span></div>` : ''}
+            ${nonZero(invoiceData.totals.charges) ? `<div class="pdf-total-row"><span>Taxe:</span><span>${_escapeHtml(invoiceData.totals.charges)}</span></div>` : ''}
             <div class="pdf-total-row"><span>TVA total:</span><span>${_escapeHtml(invoiceData.totals.vat)}</span></div>
             <div class="pdf-total-row pdf-total-final"><span>TOTAL:</span><span>${_escapeHtml(invoiceData.totals.total)}</span></div>
         </div>

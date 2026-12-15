@@ -1,6 +1,6 @@
 import { test, expect } from '../helpers/test';
 import * as fs from 'fs';
-import { localOnly, openApp, openWithFixture, loadXmlFile, fx } from '../helpers/app';
+import { localOnly, openApp, openWithFixture, loadXmlFile, fx, setNum } from '../helpers/app';
 
 localOnly(test);
 
@@ -81,5 +81,55 @@ test.describe('meniul Actiuni, tiparire si PDF', () => {
         }
       });
     }
+  }
+  // Bug: discountul de pe linie nu aparea in PDF/print, iar „Total net” era cant x pret.
+  test('Descarca PDF: discountul pe linie apare (coloana Reducere, total linie net), fara Reduceri/Taxe 0', async ({ page }) => {
+    test.setTimeout(60000);
+    await openWithFixture(page);
+    await setNum(page, 'lineDiscount0', '20');
+    await page.evaluate(() => {
+      new MutationObserver(() => {
+        const c = document.getElementById('pdf-render-container');
+        if (c) (window as any).__pdfHtml = c.innerHTML;
+      }).observe(document.body, { childList: true });
+    });
+    await page.locator('#btnActionsMenu').click();
+    const dl = page.waitForEvent('download', { timeout: 45000 });
+    await page.locator('#btnDownloadPDF').click();
+    await dl;
+    const rows = await page.evaluate(() => {
+      const d = document.createElement('div');
+      d.innerHTML = (window as any).__pdfHtml;
+      return {
+        head: [...d.querySelectorAll('th')].map(t => t.textContent!.trim()),
+        r0: [...d.querySelectorAll('tbody tr')][0].textContent!.replace(/\s+/g, ' '),
+        totals: d.querySelector('.pdf-totals')!.textContent!.replace(/\s+/g, ' '),
+      };
+    });
+    expect(rows.head).toContain('Reducere');
+    expect(rows.r0).toContain('-20,00');
+    expect(rows.r0).toContain('180,00');
+    expect(rows.totals).not.toContain('Reduceri');
+    expect(rows.totals).not.toContain('Taxe');
+  });
+
+  for (const label of ['Standard', 'Compact'] as const) {
+    test(`Printeaza ${label}: discountul pe linie apare si totalul liniei e net`, async ({ page, context }) => {
+      await openWithFixture(page);
+      await context.addInitScript(() => { window.print = () => {}; });
+      await page.reload();
+      await page.waitForFunction(() => typeof (window as any).saveXML === 'function');
+      await loadXmlFile(page, fx('factura-baza.xml'));
+      await setNum(page, 'lineDiscount0', '20');
+      await page.locator('#btnActionsMenu').click();
+      const popupPromise = context.waitForEvent('page', { timeout: 15000 });
+      await page.locator(`[data-action="print"][data-template="${label.toLowerCase()}"]`).click();
+      const popup = await popupPromise;
+      await expect(popup.locator('#print-items tr').first()).toContainText('Produs Alfa', { timeout: 10000 });
+      await expect(popup.locator('.items-table thead')).toContainText('Reducere');
+      await expect(popup.locator('#print-items tr').first()).toContainText('-20,00');
+      await expect(popup.locator('#print-items tr').first()).toContainText('180,00');
+      await expect(popup.locator('#print-items tr').nth(1)).toContainText('50,00');
+    });
   }
 });

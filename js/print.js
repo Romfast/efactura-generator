@@ -63,10 +63,10 @@ export class InvoicePrintHandler {
                 unit: item.querySelector('[name^="unit"]').value,
                 price: this.formatter.formatCurrency(item.querySelector('[name^="price"]').value),
                 vatRate: this.formatter.formatCurrency(item.querySelector('[name^="vatRate"]').value),
-                totalAmount: this.formatter.formatCurrency(
-                    this.formatter.parseQuantity(item.querySelector('[name^="quantity"]').value) * 
-                    this.formatter.parseCurrency(item.querySelector('[name^="price"]').value)
-                )
+                // Reducerea de pe linie; '' cand lipseste, ca sa ascundem coloana
+                discount: (v => this.formatter.parseCurrency(v) ? this.formatter.formatCurrency(v) : '')(item.querySelector('[name^="lineDiscount"]')?.value || '0'),
+                // Totalul liniei asa cum il afiseaza formularul (cant x pret - reducere)
+                totalAmount: item.querySelector('.line-total-value').textContent
             })),
 
             // Note
@@ -226,6 +226,9 @@ export class InvoicePrintHandler {
         }
 
         // Line items - use formatted values from data
+        const hasDiscount = data.items.some(i => i.discount);
+        if (hasDiscount) doc.querySelector('.items-table thead th:nth-child(5)')
+            .insertAdjacentHTML('afterend', '<th>Reducere</th>');
         doc.getElementById('print-items').innerHTML = data.items.map(item => `
             <tr>
                 <td>${item.number}</td>
@@ -233,6 +236,7 @@ export class InvoicePrintHandler {
                 <td>${item.unit}</td>
                 <td class="number-cell">${item.quantity}</td>
                 <td class="number-cell">${item.price}</td>
+                ${hasDiscount ? `<td class="number-cell">${item.discount ? '-' + item.discount : ''}</td>` : ''}
                 <td class="number-cell">${item.vatRate}%</td>
                 <td class="number-cell">${item.totalAmount}</td>
             </tr>
