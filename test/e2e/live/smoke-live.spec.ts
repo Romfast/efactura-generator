@@ -28,9 +28,12 @@ test.describe('smoke live (read-only)', () => {
     page.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource|third-party/i.test(m.text())) errors.push(m.text()); });
     await openApp(page);
     await expect(page.locator('#app-version')).toHaveText('v' + EXPECTED_VERSION);
-    for (const name of ['Alege Fișier XML / ZIP', 'Factură Nouă', 'Stornează', 'Salvează XML', 'Recalculează Totaluri']) {
+    for (const name of ['Alege Fișier XML / ZIP', 'Factură Nouă', 'Stornează', 'Salvează XML']) {
       await expect(page.getByRole('button', { name })).toBeVisible();
     }
+    // Defalcarea TVA e restransa: Recalculeaza apare dupa clic pe titlu
+    await page.locator('#vatBreakdown > h3').click();
+    await expect(page.getByRole('button', { name: 'Recalculează Totaluri' })).toBeVisible();
     expect(errors, errors.join('; ')).toHaveLength(0);
   });
 
