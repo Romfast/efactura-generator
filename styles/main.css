@@ -1413,6 +1413,18 @@ div.card-actions {
     margin-top: 2px;
 }
 
+.toast-action {
+    background: none;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    cursor: pointer;
+    padding: 4px 10px;
+    font: inherit;
+    font-weight: 600;
+    color: var(--primary, #2563eb);
+    white-space: nowrap;
+}
+
 .toast-dismiss {
     background: none;
     border: none;

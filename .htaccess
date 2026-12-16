@@ -12,3 +12,11 @@
 <FilesMatch "^(config\.json|test-config\.php)$">
     Require all denied
 </FilesMatch>
+
+# index.html se reverifica la fiecare deschidere: dupa deploy utilizatorii primesc versiunea noua.
+# JS/CSS au ?v=<versiune> in URL, deci pot ramane in cache.
+<IfModule mod_headers.c>
+    <FilesMatch "\.html$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>

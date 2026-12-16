@@ -114,6 +114,22 @@ test.describe('modale, meniuri, panouri', () => {
     await shot(page.locator('#year-rollover-banner'), 'banner-an-nou');
   });
 
+  test('modal Factura Noua cu „Pastreaza clientul si articolele” (factura deschisa)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.getByRole('button', { name: 'Factură Nouă' }).click();
+    await page.locator('#seq-keep').check();
+    await waitFonts(page);
+    await shot(page.locator('#modal-new-invoice .modal-box'), 'modal-factura-noua-pastreaza');
+  });
+
+  test('toast „Articol sters” cu Anuleaza', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('.line-item').first().locator('.remove-line-item').click();
+    const toast = page.locator('.toast', { hasText: 'Articol șters' });
+    await expect(toast).toBeVisible();
+    await shot(toast, 'toast-articol-sters');
+  });
+
   test('toast de succes', async ({ page, context }) => {
     await openStable(page, context);
     await page.evaluate(() => (window as any).showToast('Profil furnizor salvat', 'success', 'Se refoloseste la factura noua.'));
@@ -180,6 +196,14 @@ test.describe('previzualizare tiparire', () => {
 test.describe('mobil 390x844', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
+  test('articol sters: toast cu Anuleaza (mobil 390)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('[data-m-sec="lines"] > .section-title').tap();
+    await page.locator('.line-item').nth(1).locator('.remove-line-item').tap();
+    await expect(page.locator('.toast', { hasText: 'Articol șters' })).toBeVisible();
+    await shot(page, 'mobil-articol-sters');
+  });
+
   test('formular gol (mobil)', async ({ page, context }) => {
     await openStable(page, context);
     await shot(page, 'mobil-formular-gol', { fullPage: true });
@@ -221,6 +245,22 @@ test.describe('mobil 412x915', () => {
   test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
   const CIF = { found: true, cui: 1879855, denumire: 'ROMFAST SRL', nrRegCom: 'J13/626/1991', tvaActiv: true,
     strada: 'Bld. Mamaia 17', adresa: 'BLD. MAMAIA 17, CONSTANTA', oras: 'CONSTANTA', judetCod: 'RO-CT', codPostal: '900000' };
+
+  test('Factura Noua cu „Pastreaza clientul si articolele” (mobil 412)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.getByRole('button', { name: 'Factură Nouă' }).tap();
+    await page.locator('#seq-keep').check();
+    await waitFonts(page);
+    await shot(page, 'mobil412-factura-noua-pastreaza');
+  });
+
+  test('articol sters: toast cu Anuleaza deasupra barei de jos (mobil 412)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('[data-m-sec="lines"] > .section-title').tap();
+    await page.locator('.line-item').nth(1).locator('.remove-line-item').tap();
+    await expect(page.locator('.toast', { hasText: 'Articol șters' })).toBeVisible();
+    await shot(page, 'mobil412-articol-sters');
+  });
 
   test('antet pe un rand si totaluri compacte', async ({ page, context }) => {
     await openStableWithFixture(page, context);

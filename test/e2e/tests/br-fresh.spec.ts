@@ -49,6 +49,14 @@ test.describe('erorile BR nu raman vechi dupa nicio actiune (desktop)', () => {
     await expectFresh(page, 'factura noua');
   });
 
+  test('Factura Noua cu „Pastreaza clientul si articolele”', async ({ page }) => {
+    await openWithFixture(page);
+    await page.getByRole('button', { name: 'Factură Nouă' }).click();
+    await page.locator('#seq-keep').check();
+    await page.locator('#btnGenerateInvoice').click();
+    await expectFresh(page, 'factura noua + pastreaza');
+  });
+
   test('Factura Noua cu profil salvat (furnizorul vine din profil)', async ({ page }) => {
     await page.addInitScript((p) => localStorage.setItem('efactura.profil.v1', JSON.stringify(p)), PROFILE);
     await openApp(page);

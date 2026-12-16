@@ -5,11 +5,11 @@ Istoricul a ce s-a făcut e în `CHANGELOG.md`; aici stă doar ce urmează.
 
 ## Acum — v0.9-beta-49 (cerute 16.12.2026)
 
-- [ ] **Numerotare fără găuri:** contorul seriei crește la „Salvează XML”, nu la „Generează Factură” (azi un număr generat și abandonat rămâne gaură în serie).
-- [ ] **Avertisment la ieșire** (`beforeunload`) când factura are modificări nesalvate; ciornă automată în browser, restaurată la redeschidere.
-- [ ] **Factură nouă din factura deschisă:** bifă „Păstrează clientul și articolele” în fereastra Factură Nouă (facturi lunare recurente).
-- [ ] **Anulare la ștergerea unui articol:** toast „Articol șters · Anulează” câteva secunde.
-- [ ] **Cache `index.html`** pe romfast.ro: `Cache-Control: no-cache` pentru `.html` în `.htaccess` (utilizatorii văd versiunea veche după deploy).
+- [x] **Numerotare fără găuri:** contorul seriei crește la „Salvează XML”, nu la „Generează Factură” (azi un număr generat și abandonat rămâne gaură în serie).
+- [x] **Avertisment la ieșire** (`beforeunload`) când factura are modificări nesalvate. Ciorna automată trece în E1 (memorie).
+- [x] **Factură nouă din factura deschisă:** bifă „Păstrează clientul și articolele” în fereastra Factură Nouă (facturi lunare recurente).
+- [x] **Anulare la ștergerea unui articol:** toast „Articol șters · Anulează” câteva secunde.
+- [x] **Cache `index.html`** pe romfast.ro: `Cache-Control: no-cache` pentru `.html` în `.htaccess` (utilizatorii văd versiunea veche după deploy).
 
 ## Următoarele
 
@@ -31,7 +31,7 @@ Istoricul a ce s-a făcut e în `CHANGELOG.md`; aici stă doar ce urmează.
 - **Lansare:** în aceeași pagină, cu o bifă „Funcții noi (beta)” ↔ „Versiunea stabilă”; editorul de azi rămâne mereu funcțional. Fiecare etapă iese ca versiune beta pe romfast.ro.
 
 ### Etape
-- [ ] **E1 Memorie + backup:** bifa „Funcții noi”; la „Salvează XML” factura intră în memorie; Salvează backup (.zip) / Restaurează; amintire backup.
+- [ ] **E1 Memorie + backup:** bifa „Funcții noi”; ciornă automată restaurată la redeschidere; la „Salvează XML” factura intră în memorie; Salvează backup (.zip) / Restaurează; amintire backup.
 - [ ] **E2 Listă facturi:** căutare, filtru perioadă/client/stare, redeschidere, duplicare, storno din listă.
 - [ ] **E3 Adresar clienți + produse:** reținute automat la emitere, completare la tastare; istoric prețuri produse.
 - [ ] **E4 Stare factură + încasări:** ciornă → emisă → trimisă ANAF (bifă) → încasată total/parțial; restanțe și scadențe.

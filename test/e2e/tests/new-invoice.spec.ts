@@ -7,6 +7,19 @@ const SEQ_KEY = 'efactura.sequence.v1';
 const readSeq = (page: any) => page.evaluate((k: string) => JSON.parse(localStorage.getItem(k) || 'null'), SEQ_KEY);
 const year = new Date().getFullYear();
 
+/** Completare minima a unei facturi noi, ca sa se poata salva XML-ul. */
+async function fillMinimal(page: any) {
+  await page.fill('[name="supplierName"]', 'FURNIZOR TEST SRL');
+  await page.fill('[name="supplierVAT"]', 'RO76543210');
+  await page.fill('[name="customerName"]', 'CLIENT TEST SRL');
+  await page.getByRole('button', { name: 'Adaugă Articol' }).click();
+  await page.fill('[name="description0"]', 'Serviciu');
+  await page.fill('[name="price0"]', '100');
+  await page.locator('[name="price0"]').blur();
+  // dueDate poate ramane gol la factura noua: il completam daca e cazul
+  if (!(await getField(page, 'dueDate'))) await page.fill('[name="dueDate"]', '30.12.2099');
+}
+
 test.describe('factura noua si numerotare automata', () => {
   test('modalul: se deschide cu valorile implicite si previzualizare', async ({ page }) => {
     await openApp(page);
@@ -32,7 +45,7 @@ test.describe('factura noua si numerotare automata', () => {
     await expect(page.locator('#seq-preview')).toHaveText('ABC 000042');
   });
 
-  test('genereaza: numarul ajunge in formular, contorul creste, secventa salvata', async ({ page }) => {
+  test('genereaza: numarul ajunge in formular, secventa salvata, contorul NU creste inca', async ({ page }) => {
     await openApp(page);
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
     await page.fill('#seq-serie', 'tst');
@@ -43,17 +56,26 @@ test.describe('factura noua si numerotare automata', () => {
     expect(await getField(page, 'invoiceTypeCode')).toBe('380');
     expect(await getField(page, 'documentCurrencyCode')).toBe('RON');
     const seq = await readSeq(page);
-    expect(seq).toMatchObject({ serie: 'TST', contor: 8, an: year, includeAn: true, cifre: 4 });
+    expect(seq).toMatchObject({ serie: 'TST', contor: 7, an: year, includeAn: true, cifre: 4 });
     await expect(page.locator('.toast-success')).toContainText(`TST ${year}0007`);
   });
 
-  test('a doua factura noua continua de la contorul incrementat', async ({ page }) => {
+  // Bug: contorul crestea la „Genereaza”; o factura abandonata lasa gaura in serie.
+  test('fara gauri: numarul nesalvat se refoloseste; contorul creste o singura data, la Salveaza XML', async ({ page }) => {
     await openApp(page);
-    for (const expected of ['0001', '0002']) {
+    const genereaza = async () => {
       await page.getByRole('button', { name: 'Factură Nouă' }).click();
       await page.locator('#btnGenerateInvoice').click();
-      expect(await getField(page, 'invoiceNumber')).toBe(`RFT ${year}${expected}`);
-    }
+      return getField(page, 'invoiceNumber');
+    };
+    expect(await genereaza()).toBe(`RFT ${year}0001`);
+    expect(await genereaza(), 'abandonata -> acelasi numar').toBe(`RFT ${year}0001`);
+    await fillMinimal(page);
+    await saveXml(page);
+    expect((await readSeq(page)).contor).toBe(2);
+    await saveXml(page);
+    expect((await readSeq(page)).contor, 'a doua salvare a aceleiasi facturi nu mai consuma').toBe(2);
+    expect(await genereaza()).toBe(`RFT ${year}0002`);
   });
 
   test('fara an in numar si cu 5 cifre', async ({ page }) => {
@@ -80,15 +102,7 @@ test.describe('factura noua si numerotare automata', () => {
     await openApp(page);
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
     await page.locator('#btnGenerateInvoice').click();
-    await page.fill('[name="supplierName"]', 'FURNIZOR TEST SRL');
-    await page.fill('[name="supplierVAT"]', 'RO76543210');
-    await page.fill('[name="customerName"]', 'CLIENT TEST SRL');
-    await page.getByRole('button', { name: 'Adaugă Articol' }).click();
-    await page.fill('[name="description0"]', 'Serviciu');
-    await page.fill('[name="price0"]', '100');
-    await page.locator('[name="price0"]').blur();
-    // dueDate poate ramane gol la factura noua: il completam daca e cazul
-    if (!(await getField(page, 'dueDate'))) await page.fill('[name="dueDate"]', '30.12.2099');
+    await fillMinimal(page);
     const { xml, alerts } = await saveXml(page);
     expect(alerts).toEqual([]);
     expect(await xmlTexts(page, xml, 'Invoice > ID')).toEqual([`RFT ${year}0001`]);
@@ -122,5 +136,47 @@ test.describe('factura noua si numerotare automata', () => {
   test('nu apare banner cand secventa e din anul curent', async ({ page }) => {
     await openWithFixture(page);
     await expect(page.locator('#year-rollover-banner')).toHaveCount(0);
+  });
+
+  // Facturi recurente: aceeasi factura luna urmatoare, cu numar si date noi.
+  test('Pastreaza clientul si articolele: client, linii si plata raman; numar, date, referinta noi; XML curat', async ({ page }) => {
+    await openWithFixture(page);
+    // referinta (sub „Mai multe”) completata prin cod: nu trebuie sa treaca in factura noua
+    await page.locator('[name="billingRefId"]').evaluate((el: HTMLInputElement) => { el.value = 'VECHE 1'; });
+    await page.getByRole('button', { name: 'Factură Nouă' }).click();
+    await expect(page.locator('#seq-keep-row')).toBeVisible();
+    await expect(page.locator('#seq-keep')).not.toBeChecked();
+    await page.locator('#seq-keep').check();
+    await page.locator('#btnGenerateInvoice').click();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const d = (x: Date) => `${pad(x.getDate())}.${pad(x.getMonth() + 1)}.${x.getFullYear()}`;
+    const now = new Date();
+    expect(await getField(page, 'invoiceNumber')).toBe(`RFT ${year}0001`);
+    expect(await getField(page, 'issueDate')).toBe(d(now));
+    // fixtura: emisa 10.03.2026, scadenta 09.04.2026 = 30 de zile
+    expect(await getField(page, 'dueDate')).toBe(d(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 30)));
+    expect(await getField(page, 'customerName')).toBe('CLIENT TEST SRL');
+    expect(await getField(page, 'billingRefId')).toBe('');
+    await expect(page.locator('.line-item')).toHaveCount(2);
+    expect(await getField(page, 'description0')).toBe('Produs Alfa');
+    expect(await getField(page, 'description1')).toBe('Produs Beta');
+    const { xml } = await saveXml(page);
+    expect(await xmlTexts(page, xml, 'Invoice > ID')).toEqual([`RFT ${year}0001`]);
+    expect(await xmlTexts(page, xml, 'InvoiceLine > Item > Name')).toEqual(['Produs Alfa', 'Produs Beta']);
+    expect(await xmlTexts(page, xml, 'LegalMonetaryTotal > PayableAmount')).toEqual(['297.50']);
+    expect(xml).not.toContain('BillingReference');
+    expect(xml).toContain('RO08TEST0000000000000001');
+  });
+
+  test('Pastreaza clientul si articolele: optiunea lipseste cand formularul e gol; fara bifa factura e goala', async ({ page }) => {
+    await openApp(page);
+    await page.getByRole('button', { name: 'Factură Nouă' }).click();
+    await expect(page.locator('#seq-keep-row')).toBeHidden();
+    await page.locator('#btnCloseNewInvoice').click();
+    await openWithFixture(page);
+    await page.getByRole('button', { name: 'Factură Nouă' }).click();
+    await page.locator('#btnGenerateInvoice').click();
+    expect(await getField(page, 'customerName')).toBe('');
+    await expect(page.locator('.line-item')).toHaveCount(1);
   });
 });

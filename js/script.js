@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-48';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-49';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2, formatDp,
     setRaw, getRaw, markDirty, DP_QTY, DP_PRICE, DP_RATE, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-48';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-48';
+} from './numeric.js?v=0.9-beta-49';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-49';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-48';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-48';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-48';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-48';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-48';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-48';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-49';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-49';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-49';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-49';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-49';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-49';
 
 // Constants
 const XML_NAMESPACES = {
@@ -772,7 +772,19 @@ function setupDragAndDrop() {
     });
 }
 
+// Modificări nesalvate: orice tastare a utilizatorului în formular; se șterg la salvarea XML
+// și la încărcarea/crearea unei facturi. Cu modificări, închiderea paginii cere confirmare.
+let _unsaved = false;
+document.addEventListener('input', (e) => { if (e.isTrusted && e.target.closest?.('#invoiceForm')) _unsaved = true; });
+document.addEventListener('change', (e) => { if (e.isTrusted && e.target.closest?.('#invoiceForm')) _unsaved = true; });
+window.addEventListener('beforeunload', (e) => {
+    if (!_unsaved) return;
+    e.preventDefault();
+    e.returnValue = '';
+});
+
 function parseXML(xmlContent) {
+    _unsaved = false;
     try {
         const parser = new DOMParser();
         let xmlDoc = parser.parseFromString(xmlContent, "text/xml");
@@ -2676,10 +2688,23 @@ function withoutEmptyLines(fn, notify = false) {
 function removeLineItem(index) {
     const lineItem = document.querySelector(`.line-item[data-index="${index}"]`);
     if (lineItem) {
+        const parent = lineItem.parentNode, next = lineItem.nextSibling;
+        const name = lineItem.querySelector('[name^="description"]')?.value.trim();
         lineItem.remove();
         renumberLineItems();
         manuallyEditedVatRows.clear(); // Clear manual edits
         refreshTotals(); // Recalculate all totals
+        _unsaved = true;
+        // „Anulează”: articolul (cu valorile lui) se pune la loc, în aceeași poziție
+        showToast(name ? `Articol șters: ${name}` : 'Articol șters', 'info', '', {
+            label: 'Anulează',
+            onClick: () => {
+                parent.insertBefore(lineItem, next && next.parentNode === parent ? next : null);
+                renumberLineItems();
+                manuallyEditedVatRows.clear();
+                refreshTotals();
+            },
+        });
     }
 }
 
@@ -3363,37 +3388,43 @@ function saveXMLCore() {
         }
 
         const xmlDoc = currentInvoice;
-        
-        // Update all the data
-        updateBasicDetails(xmlDoc);
-        updatePartyDetails(xmlDoc);
-        updateBillingReference(xmlDoc);
-        updateDelivery(xmlDoc);
-        updatePaymentMeans(xmlDoc);
-        updateAllowanceCharges(xmlDoc);
-        
-        // Remove existing TaxTotal and LegalMonetaryTotal elements
-        const existingTaxTotals = xmlDoc.querySelectorAll('cac\\:TaxTotal, TaxTotal');
-        existingTaxTotals.forEach(el => el.remove());
-        
-        const existingMonetaryTotal = xmlDoc.querySelector('cac\\:LegalMonetaryTotal, LegalMonetaryTotal');
-        if (existingMonetaryTotal) {
-            existingMonetaryTotal.remove();
-        }
-        
-        // Remove existing InvoiceLine elements
-        const existingLines = xmlDoc.querySelectorAll('cac\\:InvoiceLine, InvoiceLine');
-        existingLines.forEach(el => el.remove());
-        
-        // Add elements in the correct order
-        updateTaxTotals(xmlDoc);
-        updateMonetaryTotals(xmlDoc);
-        updateLineItems(xmlDoc);
-        
+        fillXmlFromForm(xmlDoc);
+
         downloadXML(xmlDoc);
+        _unsaved = false;
+        _seqAdvanceIfUsed(document.querySelector('[name="invoiceNumber"]')?.value);
     } catch (error) {
         handleError(error, 'Eroare la salvarea fișierului XML');
     }
+}
+
+/** Scrie tot formularul în documentul XML (date, părți, linii, totaluri) — folosit la salvare și la Factură Nouă cu păstrare. */
+function fillXmlFromForm(xmlDoc) {
+    // Update all the data
+    updateBasicDetails(xmlDoc);
+    updatePartyDetails(xmlDoc);
+    updateBillingReference(xmlDoc);
+    updateDelivery(xmlDoc);
+    updatePaymentMeans(xmlDoc);
+    updateAllowanceCharges(xmlDoc);
+    
+    // Remove existing TaxTotal and LegalMonetaryTotal elements
+    const existingTaxTotals = xmlDoc.querySelectorAll('cac\\:TaxTotal, TaxTotal');
+    existingTaxTotals.forEach(el => el.remove());
+    
+    const existingMonetaryTotal = xmlDoc.querySelector('cac\\:LegalMonetaryTotal, LegalMonetaryTotal');
+    if (existingMonetaryTotal) {
+        existingMonetaryTotal.remove();
+    }
+    
+    // Remove existing InvoiceLine elements
+    const existingLines = xmlDoc.querySelectorAll('cac\\:InvoiceLine, InvoiceLine');
+    existingLines.forEach(el => el.remove());
+    
+    // Add elements in the correct order
+    updateTaxTotals(xmlDoc);
+    updateMonetaryTotals(xmlDoc);
+    updateLineItems(xmlDoc);
 }
 
 function updateBasicDetails(xmlDoc) {
@@ -4497,7 +4528,7 @@ function validateMath() {
  * 3px semantic, slide-in 150ms, auto-dismiss success 4s / info 6s / warning 6s
  * / error persistent). NU bloca save — doar avertizează.
  */
-function showToast(message, variant = 'info', subtext = '') {
+function showToast(message, variant = 'info', subtext = '', action = null) {
     let container = document.getElementById('toast-container');
     if (!container) {
         container = document.createElement('div');
@@ -4520,6 +4551,15 @@ function showToast(message, variant = 'info', subtext = '') {
         msgEl.appendChild(subEl);
     }
     toast.appendChild(msgEl);
+
+    if (action) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'toast-action';
+        btn.textContent = action.label;
+        btn.onclick = () => { toast.remove(); action.onClick(); };
+        toast.appendChild(btn);
+    }
 
     const dismiss = document.createElement('button');
     dismiss.className = 'toast-dismiss';
@@ -5018,7 +5058,7 @@ window.lookupCif = async function(party) {
 // ============================================================================
 // Descarcă PDF: PDF cu text real (jsPDF + font DejaVu cu diacritice), vezi js/pdf.js.
 // ============================================================================
-import { buildInvoicePdf } from './pdf.js?v=0.9-beta-48';
+import { buildInvoicePdf } from './pdf.js?v=0.9-beta-49';
 
 window.downloadPDF = async function() {
     if (!currentInvoice) {
@@ -5079,6 +5119,12 @@ function _seqWrite(seq) {
     setJSON(SEQ_KEY, seq);
 }
 
+/** După salvarea XML: dacă factura are exact numărul următor din serie, îl consumă. */
+function _seqAdvanceIfUsed(invoiceNumber) {
+    const seq = _seqRead();
+    if ((invoiceNumber || '').trim() === _seqFormat(seq)) _seqWrite({ ...seq, contor: (parseInt(seq.contor) || 1) + 1 });
+}
+
 /**
  * Formatează un număr de factură din secvență.
  * Cu includeAn=true:  "{serie} {an}{pad}"  → ex. "RFT 20260042"
@@ -5122,7 +5168,7 @@ function _ensureNewInvoiceModal() {
     modal.innerHTML = `
 <div class="modal-box">
     <h2 class="modal-title" id="modal-new-invoice-title">Factură Nouă</h2>
-    <p class="modal-sub">Configurați seria și numărul următor. Contorul se incrementează automat după generare.</p>
+    <p class="modal-sub">Configurați seria și numărul următor. Contorul crește când salvezi XML-ul; un număr nesalvat se refolosește.</p>
     <div class="form-group">
         <label class="form-label" for="seq-serie">Serie</label>
         <input id="seq-serie" class="form-input mono" maxlength="10" placeholder="RFT" style="text-transform:uppercase">
@@ -5146,6 +5192,10 @@ function _ensureNewInvoiceModal() {
             <input id="seq-include-an" type="checkbox" checked>
             <label for="seq-include-an" class="form-label" style="margin:0">Include an în număr</label>
         </div>
+    </div>
+    <div class="form-group" id="seq-keep-row" style="display:flex;align-items:center;gap:8px">
+        <input id="seq-keep" type="checkbox">
+        <label for="seq-keep" class="form-label" style="margin:0">Păstrează clientul și articolele facturii deschise</label>
     </div>
     <div class="form-group">
         <label class="form-label">Previzualizare număr factură</label>
@@ -5200,10 +5250,22 @@ window.openNewInvoiceModal = function() {
 
     _seqUpdatePreview();
 
+    // „Păstrează clientul și articolele” are sens doar când formularul are o factură
+    const keepEl = document.getElementById('seq-keep');
+    if (keepEl) keepEl.checked = false;
+    const keepRow = document.getElementById('seq-keep-row');
+    if (keepRow) keepRow.style.display = _formHasContent() ? 'flex' : 'none';
+
     const modal = document.getElementById('modal-new-invoice');
     modal.classList.add('is-open');
     serieEl?.focus();
 };
+
+/** Formularul are o factură (client sau un articol cu denumire)? */
+function _formHasContent() {
+    if (document.querySelector('[name="customerName"]')?.value.trim()) return true;
+    return [...document.querySelectorAll('[name^="description"]')].some(el => el.value.trim());
+}
 
 /** Închide modal-ul "Factură Nouă". */
 window.closeNewInvoiceModal = function() {
@@ -5211,7 +5273,7 @@ window.closeNewInvoiceModal = function() {
 };
 
 /**
- * Generează o factură nouă cu numărul din secvență, incrementează contorul.
+ * Generează o factură nouă cu numărul din secvență (contorul crește la Salvează XML).
  */
 window.generateNewInvoice = function() {
     const serieEl      = document.getElementById('seq-serie');
@@ -5228,11 +5290,21 @@ window.generateNewInvoice = function() {
     const seq = { serie, an: year, contor, includeAn, cifre };
     const invoiceNumber = _seqFormat(seq);
 
-    // Salvează secvența cu contorul incrementat
-    _seqWrite({ ...seq, contor: contor + 1 });
+    // Contorul crește abia la „Salvează XML” (_seqAdvanceIfUsed): un număr generat și
+    // abandonat se refolosește, ca seria să nu aibă găuri.
+    _seqWrite(seq);
 
-    // Creează o factură goală și populează formularul
+    // „Păstrează clientul și articolele” (facturi recurente): formularul curent scris într-un XML
+    // curat — fără atașamente/referințe din factura veche; scadența păstrează același număr de zile.
+    const keep = document.getElementById('seq-keep')?.checked && _formHasContent();
+    const ro = (v) => { const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec((v || '').trim()); return m ? new Date(+m[3], m[2] - 1, +m[1]) : null; };
+    const oldIssue = ro(document.querySelector('[name="issueDate"]')?.value);
+    const oldDue = ro(document.querySelector('[name="dueDate"]')?.value);
+    const dueDays = oldIssue && oldDue ? Math.round((oldDue - oldIssue) / 86400000) : null;
+
+    // Creează o factură goală (sau din formularul curent) și populează formularul
     currentInvoice = createEmptyInvoice();
+    if (keep) fillXmlFromForm(currentInvoice);
     const serializer = new XMLSerializer();
     const serialized = serializer.serializeToString(currentInvoice).replace(/^<\?xml[^?]*\?>\s*/, '');
     const xmlString = '<?xml version="1.0" encoding="UTF-8"?>\n' + serialized;
@@ -5248,6 +5320,17 @@ window.generateNewInvoice = function() {
     const dateStr = `${pad(today.getDate())}.${pad(today.getMonth() + 1)}.${today.getFullYear()}`;
     const dateEl = document.querySelector('[name="issueDate"]');
     if (dateEl) dateEl.value = dateStr;
+    if (keep) {
+        const dueEl = document.querySelector('[name="dueDate"]');
+        if (dueEl && dueDays !== null) {
+            const due = new Date(today.getFullYear(), today.getMonth(), today.getDate() + dueDays);
+            dueEl.value = `${pad(due.getDate())}.${pad(due.getMonth() + 1)}.${due.getFullYear()}`;
+        }
+        ['billingRefId', 'billingRefDate', 'deliveryDate'].forEach(n => {
+            const el = document.querySelector(`[name="${n}"]`);
+            if (el) el.value = '';
+        });
+    }
 
     // Populează furnizorul din profil dacă există
     const profil = getJSON('efactura.profil.v1', null);
@@ -5258,11 +5341,11 @@ window.generateNewInvoice = function() {
         });
     }
 
-    addLineItem();
+    if (!keep) addLineItem();
     mobileStartWizard();
     window.closeNewInvoiceModal();
     _updateBRPanel();
-    showToast(`Factură nouă creată: ${invoiceNumber}`, 'success', 'Contorul a fost incrementat automat.');
+    showToast(`Factură nouă creată: ${invoiceNumber}`, 'success', 'Contorul crește când salvezi XML-ul.');
 };
 
 /**
@@ -5533,7 +5616,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-48';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-49';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9-beta-49 - 16.12.2026
+
+### Changes
+- Numerotare fără găuri: contorul seriei crește la „Salvează XML”, nu la „Generează Factură”. Un număr generat și nesalvat se refolosește; a doua salvare a aceleiași facturi nu mai consumă un număr.
+- Factură Nouă → „Păstrează clientul și articolele facturii deschise” (facturi recurente): numărul și data emiterii noi, scadența cu același număr de zile, fără referința facturii vechi.
+- La ștergerea unui articol apare „Articol șters · Anulează”: articolul revine pe poziția lui, cu valorile și totalurile.
+- Închiderea sau reîncărcarea paginii cu modificări nesalvate cere confirmare.
+- `index.html` cu `Cache-Control: no-cache`: după o versiune nouă nu mai rămâne pagina veche în cache.
+
 ## 0.9-beta-48 - 16.12.2026
 
 ### Security

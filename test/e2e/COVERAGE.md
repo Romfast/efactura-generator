@@ -142,6 +142,10 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 104 | receiver.php in spatele unui reverse proxy (IP-ul clientului nu e in `allowed_ips`): `?action=cif` trece (date publice ANAF), upload-ul XML ramane blocat cu 403 | receiver: cif trece si cand IP-ul nu e in allowed_ips |
 | 105 | Descarca PDF: spatiu de ~1 cm deasupra si sub tabelul de articole; TVA pe cote in coloana de totaluri (`TVA 21% din <baza>`), fara „Standard” si fara bloc separat Defalcare TVA; nota/plata in stanga, la inaltimea totalurilor, IBAN pe rand propriu | print-pdf: spatiu in jurul tabelului, TVA pe cote in totaluri |
 | 106 | receiver.php fara api_key sau cu cheia exemplu publica `1234567890.`: ping si cautarea CIF merg, upload-ul XML e refuzat cu 503 | receiver: fara api_key / cu cheia publica (2 teste) |
+| 107 | Numerotare fara gauri: „Genereaza” nu consuma numarul; contorul creste o singura data, la Salveaza XML; numarul nesalvat se refoloseste | new-invoice: fara gauri; genereaza (contorul NU creste inca) |
+| 108 | Factura Noua cu „Pastreaza clientul si articolele”: client, linii, plata raman; numar/emitere noi, scadenta cu aceleasi zile, fara referinta veche; optiunea ascunsa cand formularul e gol; erorile BR proaspete | new-invoice: Pastreaza (2 teste); br-fresh: Factura Noua cu Pastreaza |
+| 109 | Stergerea unui articol se poate anula din toast: revine pe pozitie cu valori, totaluri si XML identice | line-items: stergerea se poate anula |
+| 110 | Confirmare la inchiderea paginii doar cu modificari nesalvate (nu dupa deschidere, nu dupa Salveaza XML) | unsaved-changes (3 teste) |
 
 ## Verificare de asezare (visual/visual.spec.ts)
 

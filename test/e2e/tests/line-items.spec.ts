@@ -58,6 +58,26 @@ test.describe('linii de factura', () => {
     expect(alerts.join('|')).toMatch(/cel puțin o linie/);
   });
 
+  // Cerere: ✕ sterge pe loc; o atingere gresita (mai ales pe telefon) pierdea articolul.
+  test('stergerea unei linii se poate anula: articolul revine pe pozitia lui, cu valori si totaluri', async ({ page }) => {
+    await openWithFixture(page);
+    const before = await readTotals(page);
+    await page.locator('.line-item').first().locator('.remove-line-item').click();
+    await expect(page.locator('.line-item')).toHaveCount(1);
+    const toast = page.locator('.toast', { hasText: 'Articol șters: Produs Alfa' });
+    await expect(toast).toBeVisible();
+    await toast.getByRole('button', { name: 'Anulează' }).click();
+    await expect(toast).toHaveCount(0);
+    await expect(page.locator('.line-item')).toHaveCount(2);
+    expect(await page.locator('[name="description0"]').inputValue()).toBe('Produs Alfa');
+    expect(await page.locator('[name="description1"]').inputValue()).toBe('Produs Beta');
+    expect(await page.locator('[name="quantity0"]').inputValue()).toBe('2,00');
+    expect(await readTotals(page)).toEqual(before);
+    const { xml } = await saveXml(page);
+    expect(await xmlTexts(page, xml, 'InvoiceLine > Item > Name')).toEqual(['Produs Alfa', 'Produs Beta']);
+    expect(await xmlTexts(page, xml, 'InvoiceLine > ID')).toEqual(['1', '2']);
+  });
+
   test('dupa stergerea primei linii, butonul ✕ al liniei ramase o sterge', async ({ page }) => {
     await openWithFixture(page);
     await page.locator('.line-item').first().locator('.remove-line-item').click();
