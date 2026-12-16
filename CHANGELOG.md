@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9-beta-48 - 16.12.2026
+
+### Security
+- `config.json` nu mai e în repo (cheia `1234567890.` era publică); modelul e `config.example.json`. Cheia exemplu e refuzată la upload.
+- Fără `api_key` (nici `config.json`, nici `ANAF_API_KEY`), `receiver.php` refuză doar upload-ul XML (503); ping, Caută CIF, Validare și PDF ANAF merg. Înainte, fără cheie, tot `receiver.php` răspundea 500.
+
 ## 0.9-beta-47 - 16.12.2026
 
 ### Changes

@@ -98,7 +98,7 @@ When adding a new VAT type, exemption code, unit, or reason code, update the rel
 - `index.html` has a duplicate `</head>` tag (line 11) — preserve formatting when editing nearby unless intentionally fixing it.
 - Globals on `window` are how inline `onclick=` handlers in generated HTML reach module-scope functions. When adding a new dynamically-rendered button, attach its handler to `window` inside `initializeUI()` (see `script.js:1099-1107` for the pattern).
 - `formatter.js` uses `navigator.language` for locale, so number formatting depends on the browser. The XML always uses dot decimals; the form/UI uses locale display, and `parseCurrency`/`parseQuantity`/`parseNumber` normalize back.
-- `config.json` ships with a placeholder `api_key` (`"1234567890."`). It's only consulted by `receiver.php`; replace it before exposing the PHP endpoint.
+- `config.json` nu e în repo (doar `config.example.json`). Cheia vine din `config.json` de pe server (romfast.ro) sau din `ANAF_API_KEY` (Dokploy, efactura.roa). Fără cheie, sau cu cheia exemplu `1234567890.`, `receiver.php` refuză doar upload-ul (503); ping/cif/validate/pdf merg. Testele primesc `ANAF_API_KEY` din `playwright.config.ts`.
 
 ## Changelog (obligatoriu)
 

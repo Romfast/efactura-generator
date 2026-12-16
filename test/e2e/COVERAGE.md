@@ -141,6 +141,7 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 103 | Client persoana fizica (B2C): fara CUI/CNP se scrie `PartyLegalEntity/CompanyID` = 0000000000000 (ANAF ERRIdentif altfel); CNP de 13 cifre acceptat in campul CIF client, fara eroare, ajunge in XML | pay: client persoana fizica (3 teste) |
 | 104 | receiver.php in spatele unui reverse proxy (IP-ul clientului nu e in `allowed_ips`): `?action=cif` trece (date publice ANAF), upload-ul XML ramane blocat cu 403 | receiver: cif trece si cand IP-ul nu e in allowed_ips |
 | 105 | Descarca PDF: spatiu de ~1 cm deasupra si sub tabelul de articole; TVA pe cote in coloana de totaluri (`TVA 21% din <baza>`), fara „Standard” si fara bloc separat Defalcare TVA; nota/plata in stanga, la inaltimea totalurilor, IBAN pe rand propriu | print-pdf: spatiu in jurul tabelului, TVA pe cote in totaluri |
+| 106 | receiver.php fara api_key sau cu cheia exemplu publica `1234567890.`: ping si cautarea CIF merg, upload-ul XML e refuzat cu 503 | receiver: fara api_key / cu cheia publica (2 teste) |
 
 ## Verificare de asezare (visual/visual.spec.ts)
 

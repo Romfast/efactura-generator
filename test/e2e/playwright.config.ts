@@ -8,6 +8,8 @@ const LIVE_URL = process.env.LIVE_URL ?? 'https://romfast.github.io/efactura-gen
 
 // receiver.spec.ts citeste RECEIVER_URL din helpers/env.ts (derivat din E2E_PHP_PORT)
 process.env.E2E_PHP_PORT = E2E_PHP_PORT;
+// receiver.php: config.json nu e in repo; cheia de test vine din mediu (o mostenesc si php -S pornite din teste)
+process.env.ANAF_API_KEY ??= 'cheie-test-e2e';
 
 // smoke-live singur, pe alta tinta decat localhost: nu porni serverele locale
 const projArgs = process.argv.filter(a => a.startsWith("--project="));

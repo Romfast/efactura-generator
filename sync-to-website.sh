@@ -42,6 +42,7 @@ EXCLUDES=(
   --exclude='node_modules/'
   --exclude='error_log'
   --exclude='config.json'
+  --exclude='config.example.json'
   --exclude='php.ini'
   --exclude='Dockerfile'
   --exclude='start.sh'

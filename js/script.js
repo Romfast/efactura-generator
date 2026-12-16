@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-47';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-48';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2, formatDp,
     setRaw, getRaw, markDirty, DP_QTY, DP_PRICE, DP_RATE, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-47';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-47';
+} from './numeric.js?v=0.9-beta-48';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-48';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-47';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-47';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-47';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-47';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-47';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-47';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-48';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-48';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-48';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-48';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-48';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-48';
 
 // Constants
 const XML_NAMESPACES = {
@@ -5018,7 +5018,7 @@ window.lookupCif = async function(party) {
 // ============================================================================
 // Descarcă PDF: PDF cu text real (jsPDF + font DejaVu cu diacritice), vezi js/pdf.js.
 // ============================================================================
-import { buildInvoicePdf } from './pdf.js?v=0.9-beta-47';
+import { buildInvoicePdf } from './pdf.js?v=0.9-beta-48';
 
 window.downloadPDF = async function() {
     if (!currentInvoice) {
@@ -5533,7 +5533,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-47';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-48';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

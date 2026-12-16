@@ -108,14 +108,10 @@ Apoi deschideți http://localhost:8080
 
 **Cu PHP receiver activ** (opțional — doar dacă integrați cu un sistem extern):
 ```bash
-# Copiați și editați config.json înainte de build
-cp config.json config.local.json
-# Editați config.local.json: api_key, allowed_ips
-
+# Cheia pentru upload vine din mediu (sau dintr-un config.json montat, vezi config.example.json).
+# Fără cheie merg doar apelurile ANAF; upload-ul XML e refuzat (503).
 docker build -t efactura-generator .
-docker run --rm -p 8080:80 \
-  -v "$(pwd)/config.local.json:/var/www/html/config.json:ro" \
-  efactura-generator
+docker run --rm -p 8080:80 -e ANAF_API_KEY='o-cheie-lunga-secreta' efactura-generator
 ```
 
 **Testare rapidă (fără PHP):**
@@ -128,7 +124,7 @@ node js/server.js        # http://localhost:3000
 
 ### Opțiunea 5: Integrare cu sistem extern (PHP)
 Pentru a primi un XML dintr-o aplicație externă și a-l deschide direct în editor:
-1. Configurați `config.json` (cheie API, IP-uri permise, durată de viață fișiere temporare).
+1. Creați `config.json` după `config.example.json` (cheie API, IP-uri permise, durată de viață fișiere temporare) sau setați `ANAF_API_KEY`. Cheia exemplu `1234567890.` e refuzată.
 2. Sistemul extern face POST cu conținutul XML către `receiver.php`, transmițând antetul `X-Api-Key`.
 3. `receiver.php` validează XML-ul și namespace-urile UBL, salvează în `temp/` și returnează numele fișierului.
 4. Utilizatorul este redirecționat către `index.html?xml=<nume_fisier>`, care încarcă XML-ul automat.
@@ -152,7 +148,7 @@ efactura-generator/
 │   └── print-compact.html  # Șablon printare compact
 ├── receiver.php            # Endpoint opțional pentru încărcare XML din sisteme externe
 ├── test-config.php         # Pagina de diagnosticare pentru receiver
-├── config.json             # Configurație receiver (API key, IP-uri permise)
+├── config.example.json     # Model pentru config.json al receiver-ului (API key, IP-uri permise)
 └── .htaccess.template      # Configurație Apache pentru hosting în producție
 ```
 

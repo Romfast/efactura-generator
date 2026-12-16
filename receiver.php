@@ -28,11 +28,10 @@ if (($v = getenv('ANAF_ALLOWED_IPS')) !== false) {
     $config['allowed_ips'] = array_values(array_filter(array_map('trim', explode(',', $v))));
 }
 
-if (empty($config['api_key'])) {
-    header('HTTP/1.1 500 Internal Server Error');
-    header('Content-Type: application/json');
-    die(json_encode(['success' => false, 'error' => 'Eroare la încărcarea configurației']));
-}
+// Fără api_key (config.json lipsă, fără ANAF_API_KEY) merg doar acțiunile ANAF; upload-ul e refuzat
+// mai jos (503). Cheia exemplu din config.example.json nu e acceptată niciodată: e publică.
+$PLACEHOLDER_KEY = '1234567890.';
+if (($config['api_key'] ?? '') === $PLACEHOLDER_KEY) $config['api_key'] = '';
 
 // === 2. Funcții helper ======================================================
 
@@ -87,7 +86,7 @@ function validateToken() {
     global $config;
     $headers = getallheaders();
     $token = $headers['X-Api-Key'] ?? '';
-    return hash_equals($config['api_key'], $token);
+    return ($config['api_key'] ?? '') !== '' && hash_equals($config['api_key'], $token);
 }
 
 /**
@@ -143,6 +142,11 @@ if (!checkIP()) {
 // ANAF proxy actions: nu necesită X-Api-Key (same-origin implicat prin IP check)
 // Upload XML: necesită X-Api-Key
 if (!in_array($action, ['validate', 'pdf', 'cif'])) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET' && empty($config['api_key'])) {
+        header('HTTP/1.1 503 Service Unavailable');
+        header('Content-Type: application/json');
+        die(json_encode(['success' => false, 'error' => 'Upload dezactivat', 'details' => 'Serverul nu are api_key (ANAF_API_KEY sau config.json)']));
+    }
     if ($_SERVER['REQUEST_METHOD'] !== 'GET' && !validateToken()) {
         header('HTTP/1.1 401 Unauthorized');
         header('Content-Type: application/json');
