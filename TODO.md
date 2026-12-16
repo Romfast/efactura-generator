@@ -19,19 +19,25 @@ Istoricul a ce s-a făcut e în `CHANGELOG.md`; aici stă doar ce urmează.
 - [ ] **Erorile JavaScript ale utilizatorilor** (`window.onerror`, `unhandledrejection`) trimise la `receiver.php` → `error_log`, cu limită de rată.
 - [ ] **Limite upload în `receiver.php`:** mărime maximă XML, număr maxim de fișiere în `temp/`.
 
-## Aplicație de facturare portabilă (viziune, de detaliat cu Marius)
+## Aplicație de facturare portabilă
 
-Din editor de un XML → aplicație de facturare cu memorie, tot în browser. Decizii deschise: stocare
-(IndexedDB vs SQLite-WASM), ce înseamnă „portabilă”, sincronizare între calculatoare, mai multe firme.
+### Decizii (Marius, 16.12.2026)
+- **Portabilă** = fără backend (fără PHP/Python/MySQL): fișiere statice pe orice server web. HTML + JavaScript în browser.
+- **Memoria** stă în browser (IndexedDB, nativ, fără bibliotecă nouă). **Backup** = un fișier `.zip` (facturile XML + clienți/produse/încasări în JSON); **Restaurare** din același fișier. Aplicația amintește singură de backup („ultimul backup acum N zile”).
+- **O firmă furnizor per browser** la început (a doua firmă = alt browser/profil). Mai multe firme, eventual mai târziu.
+- **Recurente:** factura se marchează „lunară”; la deschiderea aplicației în luna nouă apare „N facturi recurente de emis” → verifici și emiți cu un clic.
+- **Export contabilitate:** ZIP cu XML-urile e-Factura pe o perioadă (Saga/alte formate, doar la cerere).
+- **SPV ANAF:** trimiterea rămâne în afara aplicației; „trimisă la ANAF” = bifă manuală (opțional indexul de încărcare).
+- **Lansare:** în aceeași pagină, cu o bifă „Funcții noi (beta)” ↔ „Versiunea stabilă”; editorul de azi rămâne mereu funcțional. Fiecare etapă iese ca versiune beta pe romfast.ro.
 
-- [ ] Listă facturi emise, cu filtru perioadă / client / stare (fostul D2)
-- [ ] Adresar clienți (completare automată la tastare) (D3)
-- [ ] Catalog produse cu istoric prețuri — catalogul există, lipsește istoricul (D4)
-- [ ] Ciorne și stare factură: ciornă → emisă → trimisă la ANAF → încasată (D6)
-- [ ] Rapoarte: total lunar, top clienți, TVA pe perioadă (D7)
-- [ ] Export / import / restaurare baza de date într-un singur fișier (D8)
-- [ ] Mutare între calculatoare: prin fișierul de backup sau altfel (D9)
-- [ ] Aplicație instalabilă, merge fără internet (PWA) — devine relevantă odată cu memoria (fostul A20)
+### Etape
+- [ ] **E1 Memorie + backup:** bifa „Funcții noi”; la „Salvează XML” factura intră în memorie; Salvează backup (.zip) / Restaurează; amintire backup.
+- [ ] **E2 Listă facturi:** căutare, filtru perioadă/client/stare, redeschidere, duplicare, storno din listă.
+- [ ] **E3 Adresar clienți + produse:** reținute automat la emitere, completare la tastare; istoric prețuri produse.
+- [ ] **E4 Stare factură + încasări:** ciornă → emisă → trimisă ANAF (bifă) → încasată total/parțial; restanțe și scadențe.
+- [ ] **E5 Recurente:** marcare „lunară”, propunere la deschidere.
+- [ ] **E6 Rapoarte + export:** total lunar, TVA colectată pe perioadă, top clienți; export ZIP cu XML-uri pe perioadă; CSV.
+- [ ] **E7 Instalabilă, merge fără internet (PWA).**
 
 ## Idei amânate (fără cerere reală)
 
