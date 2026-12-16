@@ -129,3 +129,25 @@ test.describe('validatori puri (cif.js / iban.js)', () => {
     expect(r).toEqual({ gol: true, ok: true, okSpatii: true, lungimeRO: false, control: false, simboluri: false, scurt: false, german: true });
   });
 });
+
+test.describe('client persoana fizica (B2C)', () => {
+  test('fara CUI/CNP: XML are CompanyID 0000000000000 (altfel ANAF ERRIdentif)', async ({ page }) => {
+    await openWithFixture(page);
+    await page.fill('[name="customerVAT"]', '');
+    await page.fill('[name="customerCompanyId"]', '');
+    const { xml } = await saveXml(page);
+    expect(await xmlTexts(page, xml, 'Invoice > AccountingCustomerParty PartyLegalEntity > CompanyID')).toEqual(['0000000000000']);
+  });
+
+  for (const cnp of ['1960101400013', '0000000000000']) {
+    test(`CNP ${cnp} in campul CIF client: fara eroare, ajunge in XML`, async ({ page }) => {
+      await openWithFixture(page);
+      const input = page.locator('[name="customerVAT"]');
+      await input.fill(cnp);
+      await input.blur();
+      await expect(page.locator('#customerVAT-error')).toHaveCount(0);
+      const { xml } = await saveXml(page);
+      expect(await xmlTexts(page, xml, 'Invoice > AccountingCustomerParty PartyLegalEntity > CompanyID')).toEqual([cnp]);
+    });
+  }
+});

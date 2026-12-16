@@ -41,6 +41,11 @@ export function validateCIF(value) {
         return { valid: false, message: 'CIF invalid: conține caractere nepermise' };
     }
 
+    // CNP (persoană fizică, B2C): 13 cifre; 0000000000000 = fără CNP (CIUS-RO)
+    if (normalized.length === 13) {
+        return { valid: true, message: '' };
+    }
+
     // Lungime: minim 2, maxim 10 cifre
     if (normalized.length < 2 || normalized.length > 10) {
         return { valid: false, message: 'CIF invalid: lungimea trebuie să fie între 2 și 10 cifre' };

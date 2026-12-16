@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-46 - 16.12.2026
+
+### Bugfixes
+- Fixed: factura B2C (client persoană fizică fără CUI) dădea la ANAF `ERRIdentif` „nu a fost identificat cui cumparator”, pentru că `PartyLegalEntity/CompanyID` al clientului rămânea gol. Acum, cu CIF client gol, în XML se scrie `0000000000000` (13 zerouri, cum cere CIUS-RO). Câmpul CIF client acceptă și un CNP de 13 cifre fără mesaj de eroare.
+
 ## 0.9-beta-45 - 16.12.2026
 
 ### Changes
