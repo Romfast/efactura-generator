@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-45 - 16.12.2026
+
+### Changes
+- Pe desktop, Defalcarea TVA e restrânsă implicit, ca pe telefon: titlul arată rezumatul pe cote (cotă: bază → TVA) și o săgeată, iar „Total TVA” rămâne la vedere. Clic sau Enter pe titlu deschide rândurile împreună cu „Adaugă Cotă TVA” și „Recalculează Totaluri”. Săgeata ▼/▲ apare și pe telefon.
+
 ## 0.9-beta-44 - 16.12.2026
 
 ### Bugfixes

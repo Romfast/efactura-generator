@@ -1,12 +1,12 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-44';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-45';
 
 export class InvoicePrintHandler {
     constructor() {
         this.printWindow = null;
         this.formatter = new InvoiceFormatter();
         this.templates = {
-            standard: './templates/print.html?v=0.9-beta-44',
-            compact: './templates/print-compact.html?v=0.9-beta-44'
+            standard: './templates/print.html?v=0.9-beta-45',
+            compact: './templates/print-compact.html?v=0.9-beta-45'
         };
         this.currentTemplate = 'standard';
     }

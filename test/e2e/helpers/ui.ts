@@ -2,7 +2,7 @@ import { Page, expect } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 import { pathToFileURL } from 'url';
-import { openApp, loadXmlFile, setField, setLineVat, fx, saveXml } from './app';
+import { openApp, loadXmlFile, setField, setLineVat, fx, saveXml, recalc } from './app';
 
 export * from './app';
 
@@ -72,7 +72,7 @@ export async function fillLine(page: Page, idx: number, d: LineData) {
   if (d.quantity !== undefined) await setField(page, `quantity${idx}`, d.quantity);
   if (d.price !== undefined) await setField(page, `price${idx}`, d.price);
   if (d.discount !== undefined) await setField(page, `lineDiscount${idx}`, d.discount);
-  await page.getByRole('button', { name: 'Recalculează Totaluri' }).click();
+  await recalc(page);
 }
 
 /** Factura noua minimala, completa si valida: modal -> Genereaza -> parti -> o linie. */

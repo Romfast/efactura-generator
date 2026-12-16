@@ -2045,7 +2045,41 @@ body.has-xml-sidebar .container {
     }
 }
 
-/* Mobil P2: linii compacte + defalcare TVA restrânsă */
+/* Defalcare TVA restrânsă (desktop și mobil): rezumat pe titlu, clic deschide */
+#vatBreakdown > h3 {
+    display: block;
+    cursor: pointer;
+}
+
+#vatBreakdown > h3::before {
+    content: "▼";
+    float: right;
+    font-size: 11px;
+    letter-spacing: 0;
+    color: var(--text-muted);
+}
+
+#vatBreakdown.m-open > h3::before {
+    content: "▲";
+}
+
+#vatBreakdown > h3::after {
+    content: attr(data-m-summary);
+    display: block;
+    margin-top: 2px;
+    font-family: 'Geist Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-muted);
+}
+
+#vatBreakdown:not(.m-open) > :not(.section-title):not(.vat-total-group) {
+    display: none;
+}
+
+/* Mobil P2: linii compacte */
 @media (max-width: 720px) {
     .m-line-head {
         display: flex;
@@ -2124,26 +2158,6 @@ body.has-xml-sidebar .container {
         top: 38px;
     }
 
-    #vatBreakdown > h3 {
-        display: block;
-        cursor: pointer;
-    }
-
-    #vatBreakdown > h3::after {
-        content: attr(data-m-summary);
-        display: block;
-        margin-top: 2px;
-        font-family: 'Geist Mono', monospace;
-        font-size: 12px;
-        font-weight: 500;
-        letter-spacing: 0;
-        text-transform: none;
-        color: var(--text-muted);
-    }
-
-    #vatBreakdown:not(.m-open) > :not(.section-title):not(.vat-total-group) {
-        display: none;
-    }
 }
 
 /* Mobil P3: acordeon (corectarea unui XML încărcat) — doar cu body.m-acc */

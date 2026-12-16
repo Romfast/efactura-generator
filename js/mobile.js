@@ -1,7 +1,7 @@
 // Ergonomie: bară jos, foaie de erori, „Mai multe” (mobil ≤720px), plus comun cu desktopul:
 // lista TVA combinată (tip + cotă) a articolului și secțiunile opționale goale afișate ca cipuri.
 // Modulul doar comută clase/atribute; nu păstrează referințe la elemente (formularul se reconstruiește).
-import { getRaw, setRaw, format2, formatDp, DP_RATE } from './numeric.js?v=0.9-beta-44';
+import { getRaw, setRaw, format2, formatDp, DP_RATE } from './numeric.js?v=0.9-beta-45';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -75,8 +75,7 @@ function refreshLines(violations) {
     if (h) {
         h.dataset.mSummary = $$('#vatBreakdownRows .vat-row').map(r =>
             `${getRaw($('.vat-rate', r)).toString()}%: ${format2(getRaw($('.vat-base', r)))} → ${format2(getRaw($('.vat-amount', r)))}`).join(' · ') || '—';
-        if (isMobile()) { h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-expanded', $('#vatBreakdown').classList.contains('m-open')); }
-        else { h.removeAttribute('role'); h.removeAttribute('aria-expanded'); h.removeAttribute('tabindex'); }
+        h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-expanded', $('#vatBreakdown').classList.contains('m-open'));
     }
 }
 

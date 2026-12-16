@@ -92,12 +92,19 @@ export async function setField(page: Page, name: string, value: string) {
   await loc.blur();
 }
 
+/** Deschide Defalcarea TVA (restransa implicit), ca utilizatorul: clic pe titlu. */
+export async function openVat(page: Page) {
+  const vb = page.locator('#vatBreakdown');
+  if (!(await vb.evaluate((e: Element) => e.classList.contains('m-open')))) await vb.locator(':scope > h3').click();
+}
+
 /**
  * Face vizibil un camp pliat, cum ar face utilizatorul: „Detalii Suplimentare” pe articol,
  * „Mai multe” in sectiune, „Completeaza” / „Afiseaza” la sectiunile optionale (cipuri).
  */
 export async function reveal(loc: Locator) {
   if (await loc.isVisible()) return;
+  if (await loc.locator('xpath=ancestor::*[@id="vatBreakdown"]').count()) return openVat(loc.page());
   const line = loc.locator('xpath=ancestor::div[contains(concat(" ", @class, " "), " line-item ")][1]');
   if (await line.count()) {
     await line.getByRole('button', { name: /Detalii Suplimentare/ }).click();
@@ -146,6 +153,7 @@ export function localOnly(t: { beforeEach: (fn: (args: any, testInfo: any) => vo
 
 /** Apasa "Recalculeaza Totaluri" (ocoleste totalurile intarziate dupa change, vezi BUG din allowances-charges.spec). */
 export async function recalc(page: Page) {
+  await openVat(page);
   await page.getByRole('button', { name: 'Recalculează Totaluri' }).click();
 }
 

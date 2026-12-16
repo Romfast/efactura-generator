@@ -1,5 +1,5 @@
 import { test, expect } from '../helpers/test';
-import { localOnly, openWithFixture, saveXml, xmlTexts, readTotals, recalc, setLineVat } from '../helpers/app';
+import { localOnly, openWithFixture, saveXml, xmlTexts, readTotals, recalc, setLineVat, openVat } from '../helpers/app';
 
 localOnly(test);
 
@@ -13,7 +13,7 @@ const rowOfType = async (page: any, type: string) => {
 
 test.describe('defalcare TVA: incarcare si categorii', () => {
   test('categorii S/Z/E/AE: randuri, coduri de scutire si totaluri', async ({ page }) => {
-    await openWithFixture(page, 'factura-scutiri.xml');
+    await openWithFixture(page, 'factura-scutiri.xml'); await openVat(page);
     const rows = await page.locator('.vat-row').evaluateAll(rs => rs.map((r: any) => ({
       type: r.querySelector('.vat-type').value,
       code: r.querySelector('.vat-exemption-code').value,
@@ -30,7 +30,7 @@ test.describe('defalcare TVA: incarcare si categorii', () => {
   });
 
   test('round-trip categorii: ID, Percent si coduri de scutire raman in XML', async ({ page }) => {
-    await openWithFixture(page, 'factura-scutiri.xml');
+    await openWithFixture(page, 'factura-scutiri.xml'); await openVat(page);
     const { xml, alerts } = await saveXml(page);
     expect(alerts).toEqual([]);
     expect(await xmlTexts(page, xml, 'TaxSubtotal > TaxCategory > ID')).toEqual(['S', 'Z', 'E', 'AE']);
@@ -42,14 +42,14 @@ test.describe('defalcare TVA: incarcare si categorii', () => {
   });
 
   test('recalcularea pastreaza codul si motivul de scutire', async ({ page }) => {
-    await openWithFixture(page, 'factura-scutiri.xml');
+    await openWithFixture(page, 'factura-scutiri.xml'); await openVat(page);
     await recalc(page);
     const eRow = await rowOfType(page, 'E');
     await expect(eRow.locator('.vat-exemption-reason')).toHaveValue('Bunuri second hand');
   });
 
   test('categoriile K si G se pastreaza la round-trip', async ({ page }) => {
-    await openWithFixture(page, 'factura-k-g.xml');
+    await openWithFixture(page, 'factura-k-g.xml'); await openVat(page);
     const { xml } = await saveXml(page);
     expect(await xmlTexts(page, xml, 'TaxSubtotal > TaxCategory > ID')).toEqual(['S', 'K', 'G']);
     expect(await xmlTexts(page, xml, 'TaxSubtotal > TaxCategory > TaxExemptionReasonCode')).toEqual(['VATEX-EU-IC', 'VATEX-EU-G']);
@@ -58,7 +58,7 @@ test.describe('defalcare TVA: incarcare si categorii', () => {
 
 test.describe('defalcare TVA: coduri de scutire (rand obtinut dintr-o linie)', () => {
   test('linie E: cod gol; alegerea codului pune motivul (updateExemptionReason)', async ({ page }) => {
-    await openWithFixture(page);
+    await openWithFixture(page); await openVat(page);
     await setLineVat(page, 1, 'E');
     const row = await rowOfType(page, 'E');
     await expect(row.locator('.vat-exemption')).not.toHaveClass(/hidden/);
@@ -72,7 +72,7 @@ test.describe('defalcare TVA: coduri de scutire (rand obtinut dintr-o linie)', (
   });
 
   test('linie AE: cod VATEX-EU-AE; linie Z: fara zona de scutire', async ({ page }) => {
-    await openWithFixture(page);
+    await openWithFixture(page); await openVat(page);
     await setLineVat(page, 0, 'AE');
     await setLineVat(page, 1, 'Z');
     const ae = await rowOfType(page, 'AE');
@@ -83,7 +83,7 @@ test.describe('defalcare TVA: coduri de scutire (rand obtinut dintr-o linie)', (
   });
 
   test('linie O: cod VATEX-EU-O', async ({ page }) => {
-    await openWithFixture(page);
+    await openWithFixture(page); await openVat(page);
     await setLineVat(page, 1, 'O');
     const o = await rowOfType(page, 'O');
     await expect(o.locator('.vat-exemption')).not.toHaveClass(/hidden/);
@@ -91,7 +91,7 @@ test.describe('defalcare TVA: coduri de scutire (rand obtinut dintr-o linie)', (
   });
 
   test('updateExemptionReason (apelat direct) pune motivul potrivit', async ({ page }) => {
-    await openWithFixture(page, 'factura-scutiri.xml');
+    await openWithFixture(page, 'factura-scutiri.xml'); await openVat(page);
     const row = await rowOfType(page, 'E');
     const id = await row.getAttribute('id');
     await row.locator('.vat-exemption-reason').fill('');
@@ -100,7 +100,7 @@ test.describe('defalcare TVA: coduri de scutire (rand obtinut dintr-o linie)', (
   });
 
   test('rand E fara cod si fara motiv blocheaza salvarea', async ({ page }) => {
-    await openWithFixture(page, 'factura-scutiri.xml');
+    await openWithFixture(page, 'factura-scutiri.xml'); await openVat(page);
     const row = await rowOfType(page, 'E');
     await row.locator('.vat-exemption-code').selectOption('');
     await row.locator('.vat-exemption-reason').fill('');
@@ -115,7 +115,7 @@ test.describe('defalcare TVA: coduri de scutire (rand obtinut dintr-o linie)', (
   });
 
   test('cod ales pe randul E ajunge in XML (cod + motiv)', async ({ page }) => {
-    await openWithFixture(page);
+    await openWithFixture(page); await openVat(page);
     await setLineVat(page, 1, 'E');
     const row = await rowOfType(page, 'E');
     await row.locator('.vat-exemption-code').selectOption('VATEX-EU-D');
@@ -128,19 +128,19 @@ test.describe('defalcare TVA: coduri de scutire (rand obtinut dintr-o linie)', (
 
 test.describe('defalcare TVA: butoane pe rand', () => {
   test('"Adauga Cota TVA" lasa un rand vizibil', async ({ page }) => {
-    await openWithFixture(page);
+    await openWithFixture(page); await openVat(page);
     await page.getByRole('button', { name: 'Adaugă Cotă TVA' }).click();
     await expect(page.locator('.vat-row')).toHaveCount(3);
   });
 
   test('stergerea unui rand TVA (✕) il elimina din defalcare', async ({ page }) => {
-    await openWithFixture(page);
+    await openWithFixture(page); await openVat(page);
     await page.locator('.vat-row').first().locator('button.button-danger').click();
     await expect(page.locator('.vat-row')).toHaveCount(1);
   });
 
   test('schimbarea tipului pe un rand TVA ramane aplicata', async ({ page }) => {
-    await openWithFixture(page);
+    await openWithFixture(page); await openVat(page);
     await page.locator('.vat-row').first().locator('.vat-type').selectOption('E');
     await expect(page.locator('.vat-row').first().locator('.vat-type')).toHaveValue('E');
   });
@@ -148,7 +148,7 @@ test.describe('defalcare TVA: butoane pe rand', () => {
 
 test.describe('defalcare TVA: editare si efect pe totaluri', () => {
   test('TVA editat manual pe un rand se reflecta in total si in XML', async ({ page }) => {
-    await openWithFixture(page);
+    await openWithFixture(page); await openVat(page);
     const amount = page.locator('.vat-row').first().locator('.vat-amount');
     await amount.fill('42.01');
     await amount.dispatchEvent('change');
@@ -162,7 +162,7 @@ test.describe('defalcare TVA: editare si efect pe totaluri', () => {
   });
 
   test('linie trecuta pe Z: TVA scade, defalcarea are rand Z si XML-ul il pastreaza', async ({ page }) => {
-    await openWithFixture(page);
+    await openWithFixture(page); await openVat(page);
     await setLineVat(page, 1, 'Z');
     await expect(page.locator('[name="vatRate1"]')).toBeDisabled();
     await expect(page.locator('[name="vatRate1"]')).toHaveValue('0.00');
@@ -175,7 +175,7 @@ test.describe('defalcare TVA: editare si efect pe totaluri', () => {
   });
 
   test('linie trecuta pe AE: cota 0, TVA 0 pe acea baza', async ({ page }) => {
-    await openWithFixture(page);
+    await openWithFixture(page); await openVat(page);
     await setLineVat(page, 0, 'AE');
     const t = await readTotals(page);
     // ramane doar linia 2 (50 x 11%) = 5.50
@@ -186,7 +186,7 @@ test.describe('defalcare TVA: editare si efect pe totaluri', () => {
   });
 
   test('doua linii pe aceeasi cota se aduna intr-un singur rand de defalcare', async ({ page }) => {
-    await openWithFixture(page);
+    await openWithFixture(page); await openVat(page);
     await setLineVat(page, 1, 'S', '21');
     await recalc(page);
     await expect(page.locator('.vat-row')).toHaveCount(1);
@@ -198,7 +198,7 @@ test.describe('defalcare TVA: editare si efect pe totaluri', () => {
 
 test.describe('defalcare TVA: rand manual si scutiri dupa recalculare', () => {
   test('randul adaugat manual si scutirea K/G supravietuiesc editarilor pe linii', async ({ page }) => {
-    await openWithFixture(page, 'factura-k-g.xml');
+    await openWithFixture(page, 'factura-k-g.xml'); await openVat(page);
     await page.getByRole('button', { name: 'Adaugă Cotă TVA' }).click();
     await page.locator('[name="price0"]').fill('110');
     await page.keyboard.press('Tab');
