@@ -2,17 +2,17 @@
 
 ## Backlog
 
-- [ ] Fix 403 receiver.php — aplică Opt A revizuită: `$publicActions = ['ping', 'cif']` (elimină IP gate pentru aceste acțiuni, Bearer ANAF neexpus)
+- [ ] Fix 403 receiver.php în spatele Traefik (efactura.roa.romfast.ro): `?action=cif` e încă după IP gate (`ping` e deja public). Opt A: `$publicActions = ['ping', 'cif']` (Bearer ANAF neexpus). Testul `receiver.spec.ts` „cif lookup” e `test.fail()` până la fix.
 - [ ] Defense-in-depth Opt B — X-Forwarded-For via `trusted_proxies` în config.json (alternativă la Opt A)
-- [ ] Investigați rsync delete pe prod-romfast care lasă receiver.php afară din deploy
-- [ ] Tests E2E iter 2: acoperire PR-A13 (catalog IndexedDB), PR-A14 (bulk import), PR-A19 (numerotare automată serie)
+- [x] ~~rsync delete pe prod-romfast~~ — caduc: prod e pe romarg.ro, deploy FTP cu `rclone copy` (nu șterge nimic)
+- [x] Tests E2E iter 2: catalog (`catalog.spec.ts`), bulk import (`bulk-mode.spec.ts`), numerotare serie (`new-invoice.spec.ts`)
 
 ## Redesign mobil (≤720px) — plan în 4 faze
 - [x] P1 (beta-27): bară jos, foaie de erori, „Mai multe”, inputuri 16px, inputmode
 - [x] P2 (beta-28): linii compacte, Defalcare TVA restrânsă
 - [x] P3 (beta-29): acordeon la corectarea unui XML încărcat
 - [x] P4 (beta-30): pași (wizard) la factură nouă
-- [x] Teste vizuale mobile noi (`mobil-acordeon`, `mobil-pas-furnizor`), baseline-uri regenerate pe Windows
+- [x] Teste vizuale mobile noi (`mobil-acordeon`, `mobil-pas-furnizor`); din beta-37 sunt teste de așezare, fără capturi de referință
 - [x] (beta-31) Ștergere pe articolul restrâns; distanță egală între cardurile restrânse
 - [ ] Verificare pe telefon real: bara de jos se ascunde cu tastatura deschisă (iOS/Android)
 
@@ -20,11 +20,11 @@
 - [x] Inițializare și editare discount linie factură
 
 ## Funcționalități viitoare
-- [ ] Citire și editare modalități de plată
-- [ ] Citire și editare referință factură originală pentru factură storno
-    
+- [x] Citire și editare modalități de plată (A5, `cac:PaymentMeans` multiple)
+- [x] Citire și editare referință factură originală pentru factură storno (A6, `cac:BillingReference`)
+
 ## Erori de rezolvat
-- [ ] Corectare formatare Total TVA și Total
+- [x] Corectare formatare Total TVA și Total (beta-38: format ro-RO peste tot, `format-ro.spec.ts`)
 
 ## Idei deferate (din review CEO 2026-04-30)
 
@@ -62,14 +62,14 @@
   - **Why:** după PR-E full sweep (Issue 8A), invariantul "Big-only în calcule" trebuie protejat. 6 luni mai târziu nimeni nu ține minte regula.
   - **Pros:** invariant codificat, ieftin de adăugat.
   - **Cons:** introduce CI într-un proiect zero-build. Se poate amâna.
-  - **Context:** vezi Issue 8A din eng review — toate ~40 call sites parseFloat din script.js sunt înlocuite în PR-E. Guard-ul previne regresie.
-  - **Depends on:** PR-E (E4) merged.
+  - **Context:** vezi Issue 8A din eng review. Stare 2026-12-16: în `js/script.js` mai sunt 16 `parseFloat` (citire XML, cote TVA, curs valutar) — guard-ul ar pica azi; întâi sweep-ul rămas sau o listă de excepții.
+  - **Depends on:** sweep-ul parseFloat terminat.
 - [ ] **Vendor budget CI check** — script gzip + wc -c pentru `/js/vendor/*`, fail dacă > 256000 bytes. Defer până la prima presiune reală pe buget.
   - **Why:** plan setează cap 250KB gzipped. Fără check automat, bugetul devine vibe.
   - **Pros:** cap rămâne număr, nu intuiție.
   - **Cons:** încă un script de menținut.
-  - **Context:** vezi Issue 13 din eng review. Currently estimated ~62KB gzipped (big.js + JSZip + html2pdf.js). Headroom OK pentru Track 2 D dar tight dacă apar Tesseract/Workbox.
-  - **Depends on:** primul vendor add care depășește 100KB gzipped (probabil html2pdf.js).
+  - **Context:** vezi Issue 13 din eng review. Stare 2026-12-16: html2pdf scos (beta-40); `js/vendor/` = big.js + JSZip + jsPDF ≈ 170KB gzipped, plus fontul DejaVu (`js/vendor/fonts/`). Sub cap, dar trigger-ul de mai jos s-a atins (jsPDF > 100KB).
+  - **Depends on:** primul vendor add care depășește 100KB gzipped — atins cu jsPDF (beta-39); decizie: adăugăm check-ul sau ridicăm pragul.
 - [ ] **PWA reconsider trigger** — re-evaluează A20 când persistență Approach C aterizează (SQLite-WASM + OPFS). Contradicția UX (PWA install + A14 ephemeral) se rezolvă prin schimbarea storage story.
   - **Why:** plan a pus drop pe A20 pentru că A14 e ephemeral. Dacă A14 devine persistent (Approach C), drop-ul nu mai are bază.
   - **Pros:** rationale păstrat, nu uităm WHY.
