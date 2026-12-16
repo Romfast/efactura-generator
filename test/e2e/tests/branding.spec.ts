@@ -202,7 +202,7 @@ test.describe('logo si certificari in PDF', () => {
     expect(pdfText(buf)).toContain('Articol 45 cu o denumire');
   });
 
-  test('model antet: certificarile sub antet, nu in subsol', async ({ page }) => {
+  test('model antet: certificarile in antet, deasupra liniei, nu in subsol', async ({ page }) => {
     test.setTimeout(60000);
     await openWithFixture(page);
     await seedBranding(page, 'antet', 2);
@@ -232,13 +232,34 @@ test.describe('logo si certificari la tiparire', () => {
     });
   }
 
-  test('antet: logo in stanga, certificarile imediat sub antet; centrat: logo centrat', async ({ page, context }) => {
+  for (const template of ['standard', 'compact']) {
+    test(`${template}, antet lat cu logo lat: titlul, numarul si datele nu intra sub codul QR`, async ({ page, context }) => {
+      await context.addInitScript(() => { window.print = () => {}; });
+      await openWithFixture(page);
+      await seedBranding(page, 'antet', 2);
+      const popup = await openPrint(page, context, template);
+      await expect(popup.locator('#qrcode img, #qrcode canvas').first()).toBeAttached();
+      const qr = (await popup.locator('.qr-section').boundingBox())!;
+      for (const sel of ['.invoice-title', '.invoice-number', '.invoice-dates']) {
+        const t = popup.locator(sel).first();
+        // lățimea textului, nu a blocului (blocul se întinde pe toată coloana)
+        const right = await t.evaluate(el => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right; });
+        expect(right, `${sel} se termina la ${right}, QR incepe la ${qr.x}`).toBeLessThanOrEqual(qr.x);
+      }
+    });
+  }
+
+  test('antet: logo in stanga, certificarile in antet deasupra liniei albastre; centrat: logo centrat', async ({ page, context }) => {
     await context.addInitScript(() => { window.print = () => {}; });
     await openWithFixture(page);
     await seedBranding(page, 'antet', 2);
     let popup = await openPrint(page, context);
     await expect(popup.locator('.invoice-header > .print-logo')).toBeVisible();
-    await expect(popup.locator('.invoice-header + .print-certs img')).toHaveCount(2);
+    // certificările stau în antet, deasupra liniei albastre (marginea de jos a antetului)
+    await expect(popup.locator('.invoice-header > .print-certs img')).toHaveCount(2);
+    const hdr = (await popup.locator('.invoice-header').boundingBox())!;
+    const cb = (await popup.locator('.print-certs').boundingBox())!;
+    expect(cb.y + cb.height, 'certificarile se termina deasupra liniei').toBeLessThanOrEqual(hdr.y + hdr.height);
     await expect(popup.locator('.print-certs-footer')).toHaveCount(0);
     await popup.close();
 

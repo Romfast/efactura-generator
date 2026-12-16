@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9-beta-52 - 16.12.2026
+
+### Fixed
+- Tipărire (standard și compactă), model Antet lat: certificările stau în antet, deasupra liniei albastre (ca în PDF), lângă codul QR.
+- Tipărire compactă, model Antet lat: titlul, numărul și datele nu mai intră sub codul QR (găsit cu logo-urile reale Rompetrol/Argenta).
+
 ## 0.9-beta-51 - 16.12.2026
 
 ### Added

@@ -1,13 +1,13 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-51';
-import { getBranding } from './branding.js?v=0.9-beta-51';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-52';
+import { getBranding } from './branding.js?v=0.9-beta-52';
 
 export class InvoicePrintHandler {
     constructor() {
         this.printWindow = null;
         this.formatter = new InvoiceFormatter();
         this.templates = {
-            standard: './templates/print.html?v=0.9-beta-51',
-            compact: './templates/print-compact.html?v=0.9-beta-51'
+            standard: './templates/print.html?v=0.9-beta-52',
+            compact: './templates/print-compact.html?v=0.9-beta-52'
         };
         this.currentTemplate = 'standard';
     }
@@ -197,7 +197,7 @@ export class InvoicePrintHandler {
     /**
      * Logo și certificări în fereastra de tipărire, după model (aceeași așezare ca în js/pdf.js):
      * clasic: logo deasupra titlului, certificări în subsol; antet: logo stânga, titlul dreapta,
-     * certificări sub antet; centrat: logo și titlu centrate, certificări centrate în subsol.
+     * certificări în antet, sub logo și titlu, deasupra liniei albastre; centrat: logo și titlu centrate, certificări centrate în subsol.
      * Subsolul e `position: fixed` la tipărire, deci se repetă pe fiecare pagină.
      */
     applyBranding(doc, b) {
@@ -215,7 +215,11 @@ export class InvoicePrintHandler {
             .model-antet .invoice-header { grid-template-columns: auto 1fr auto; align-items: center; }
             .model-antet .invoice-header > .print-logo { margin: 0; }
             .model-antet .invoice-header > div:not(.qr-section) { text-align: right; align-items: flex-end; }
-            .model-antet .print-certs { margin-bottom: 1rem; }
+            /* compact trage QR-ul peste titlu (margin-left: -3rem); cu titlul la dreapta ar acoperi textul */
+            .model-antet .qr-section { margin-left: 1rem; }
+            /* certificările: rândul 2 al antetului, sub logo și titlu, lângă QR, deasupra liniei */
+            .model-antet .invoice-header > .qr-section { grid-column: 3; grid-row: 1 / span 2; }
+            .model-antet .invoice-header > .print-certs { grid-column: 1 / 3; grid-row: 2; }
             .print-certs-footer { margin-top: 1rem; padding-top: 2mm; border-top: 1px solid #e2e8f0; }
             .model-centrat .print-certs-footer { justify-content: center; }
             .print-wrap { width: 100%; border-collapse: collapse; }
@@ -240,7 +244,7 @@ export class InvoicePrintHandler {
             const certs = doc.createElement('div');
             certs.className = 'print-certs';
             certs.innerHTML = b.certs.map((c, i) => `<img src="${c}" alt="Certificare ${i + 1}">`).join('');
-            if (b.model === 'antet' && header) header.after(certs);
+            if (b.model === 'antet' && header) header.appendChild(certs);
             else {
                 // subsol pe fiecare pagină: rândul fix (position: fixed se repetă la tipărire) + un tfoot gol
                 // care se repetă și el și ține loc, ca tabelul de articole să nu intre sub certificări
