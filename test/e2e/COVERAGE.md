@@ -50,7 +50,7 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 27 | Client: aceleasi 10 campuri | frm: idem (client) |
 | 28 | Validare CIF (supplierVAT / customerVAT) | pay: validare CIF in formular (3 teste); frm: Cod TVA/CUI |
 | 29 | Buton "Cauta" CIF furnizor / client | als: lookup (furnizor, client, platitor/neplatitor); am: lookupCif negasit |
-| 30 | Salveaza profil / Foloseste profil / Sterge profil | sp: toate cele 7 teste |
+| 30 | Salveaza profil / Foloseste profil / Sterge profil | sp: toate cele 9 teste |
 | 31 | Text aditional + contor N/900 + maxlength | frm: text aditional si contor; nota goala |
 
 ## Plati, reduceri/taxe, linii
@@ -123,6 +123,7 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 98 | Format ro-RO in campurile numerice (format-ro.spec.ts): pret, cantitate, discount, reduceri/taxe, Defalcare TVA afisate 1.234,56; tastat „1.234,5” → 1234.50 in XML, fara deriva la reeditare; „Bază (pentru %)” dupa „Mai multe” | fr: 3 teste (pica pe beta-37) |
 | 99 | Descarca PDF cu text real (jsPDF + DejaVu Sans): fara imagini, diacritice, date, articole, Defalcare TVA, IBAN, totaluri; 45 de articole pe mai multe pagini cu capul tabelului repetat; textul citit din PDF de helpers/pdf.ts (fara programe externe) | pp: 4 teste (pica pe beta-38, unde PDF-ul era o imagine) |
 | 100 | Fereastra Tipareste (Standard, Compact) → Descarca PDF: acelasi PDF cu text real ca in editor (apeleaza downloadPDF din fereastra editorului); html2pdf scos din proiect | pp: 2 teste (pica pe beta-39) |
+| 101 | Eroarea CIF/IBAN de sub camp nu ramane veche dupa completari prin cod (profil, XML, Factura Noua, Storneaza, Cauta): CIF gresit tastat + Foloseste profil (valid sau fara CIF) → fara eroare. Pica pe beta-43 | sp: 2 teste |
 | 82 | Mobil 390px (mobile.spec.ts, `P1`): bara jos cu total + nr. erori, foaia de erori (deschide din bara, tap pe eroare o inchide si focalizeaza campul), „Mai multe” (Telefon, Persoana contact, Email, Moneda TVA, Discount, referinta factura 381/384/storno), un singur buton Salvează XML vizibil, Judet/Oras pe jumatate de latime, inputmode, campuri 16px | mob: P1 (10 teste) |
 | 83 | Mobil 390px (mobile.spec.ts, `P2`): linii compacte cu rezumat (denumire, cant. × pret, TVA), o singura linie deschisa, Adauga Articol deschide linia noua, rezumat live la editare, eroare BR deschide linia, Defalcare TVA restransa cu rezumat, storno (cantitate negativa in rezumat), TVA editat de mana in defalcare actualizeaza bara de jos si rezumatul | mob: P2 (7 teste) |
 | 86 | Mobil 390px: articolul restrans se sterge direct (× vizibil in antet); distanta egala intre cardurile restranse din grila si celelalte; vizual: acordeon cu Furnizor deschis, pasul Furnizor din Factura Noua | mob: 2 teste; vizual: mobil-acordeon, mobil-pas-furnizor |

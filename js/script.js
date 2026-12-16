@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-43';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-44';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2, formatDp,
     setRaw, getRaw, markDirty, DP_QTY, DP_PRICE, DP_RATE, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-43';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-43';
+} from './numeric.js?v=0.9-beta-44';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-44';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-43';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-43';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-43';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-43';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-43';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-43';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-44';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-44';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-44';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-44';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-44';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-44';
 
 // Constants
 const XML_NAMESPACES = {
@@ -4673,7 +4673,21 @@ function _ensureBRPanel() {
  * Actualizează panelul BR cu lista de violări.
  * Apelat după fiecare updateTotals() și după parseXML().
  */
+/**
+ * Re-validează CIF/IBAN după completări prin cod (profil, XML, Factură Nouă, Stornează, Caută):
+ * altfel eroarea de la blur rămânea pe valoarea veche. Câmpul în care se tastează e sărit.
+ */
+function _revalidateIdFields() {
+    document.querySelectorAll('[name="supplierVAT"],[name="customerVAT"],[name^="paymentMeansIBAN"]').forEach(el => {
+        if (el === document.activeElement) return;
+        const r = (el.name.startsWith('paymentMeansIBAN') ? validateIBAN : validateCIF)(el.value);
+        if (r.valid) _clearFieldError(el, el.name + '-error');
+        else _setFieldError(el, el.name + '-error', r.message);
+    });
+}
+
 function _updateBRPanel() {
+    _revalidateIdFields();
     _ensureBRPanel();
     const panel = document.getElementById('br-panel');
     const summary = document.getElementById('br-panel-summary');
@@ -4971,8 +4985,7 @@ window.lookupCif = async function(party) {
             set('City', result.oras);
         }
         set('Phone',   result.telefon);
-        // câmpurile s-au completat fără evenimente: CIF-ul re-validat, erorile BR recalculate
-        document.querySelector(`[name="${prefix}VAT"]`)?.dispatchEvent(new Event('blur'));
+        // câmpurile s-au completat fără evenimente: CIF-ul și erorile BR se recalculează în _updateBRPanel
         if (isSupplier) updateAllVATTypes(); // plătitor TVA → articolele trec pe cota standard
         _updateBRPanel();
 
@@ -5003,7 +5016,7 @@ window.lookupCif = async function(party) {
 // ============================================================================
 // Descarcă PDF: PDF cu text real (jsPDF + font DejaVu cu diacritice), vezi js/pdf.js.
 // ============================================================================
-import { buildInvoicePdf } from './pdf.js?v=0.9-beta-43';
+import { buildInvoicePdf } from './pdf.js?v=0.9-beta-44';
 
 window.downloadPDF = async function() {
     if (!currentInvoice) {
@@ -5518,7 +5531,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-43';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-44';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

@@ -43,6 +43,28 @@ test.describe('profil furnizor (localStorage)', () => {
     await expect(page.locator('.toast-success').last()).toContainText('Profil furnizor aplicat');
   });
 
+  test('CIF gresit tastat, apoi Foloseste profil: eroarea CIF nu ramane veche', async ({ page }) => {
+    await openWithFixture(page);
+    await page.locator('#btnSaveProfile').click(); // profil cu RO76543210 (valid)
+    await setField(page, 'supplierVAT', '1');
+    await expect(page.locator('#supplierVAT-error')).toContainText('lungimea');
+    await page.locator('#btnUseProfile').click();
+    expect(await getField(page, 'supplierVAT')).toBe('RO76543210');
+    await expect(page.locator('#supplierVAT-error')).toHaveCount(0);
+    await expect(page.locator('[name="supplierVAT"]')).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('profil fara CIF peste CIF gresit: campul gol nu arata eroare', async ({ page }) => {
+    await openWithFixture(page);
+    await setField(page, 'supplierVAT', '');
+    await page.locator('#btnSaveProfile').click();
+    await setField(page, 'supplierVAT', '12');
+    await page.locator('[name="supplierVAT"]').fill('1');
+    await page.locator('#btnUseProfile').click(); // blur pe "1" apoi profilul scrie ""
+    expect(await getField(page, 'supplierVAT')).toBe('');
+    await expect(page.locator('#supplierVAT-error')).toHaveCount(0);
+  });
+
   test('profilul nu atinge campurile clientului', async ({ page }) => {
     await openWithFixture(page);
     await page.locator('#btnSaveProfile').click();

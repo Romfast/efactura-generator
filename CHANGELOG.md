@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-44 - 16.12.2026
+
+### Bugfixes
+- Fixed: eroarea de sub Cod TVA rămânea veche după completări prin cod. Exemplu: tastai „1”, apăsai „Folosește profil”, iar „CIF invalid: lungimea…” rămânea afișat deși câmpul avea valoarea din profil. Acum CIF-urile și IBAN-urile se reverifică după profil, XML, Factură Nouă, Stornează și „Caută”.
+
 ## 0.9-beta-43 - 16.12.2026
 
 ### Bugfixes
