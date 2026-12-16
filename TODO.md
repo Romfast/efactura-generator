@@ -13,7 +13,12 @@ Istoricul a ce s-a făcut e în `CHANGELOG.md`; aici stă doar ce urmează.
 
 ## Următoarele
 
-- [ ] **Logo furnizor** în profil (încărcat o dată, păstrat în browser), afișat pe PDF și la tipărire.
+- [ ] **Logo furnizor + certificări** — decis cu Marius pe 16.12.2026, machete: https://claude.ai/artifact/FV2PPHfUi5fXtv7TXu8fsZ
+  - Un singur meniu **„Tipărește / PDF ▾”**: Tipărește standard, Tipărește compact, Descarcă PDF (dispare butonul separat), apoi **Model**: Clasic (implicit) / Antet lat / Centrat, apoi „Logo și certificări…” (fereastră: 1 logo + max. 6 certificări, ✕ pe fiecare, „+ Adaugă”). Pe telefon meniul se deschide de jos. Cardul Furnizor rămâne neschimbat.
+  - Clasic: logo stânga sus, titlul dedesubt, certificările în subsol. Antet lat: logo stânga, titlul dreapta, certificările sub antet lângă QR. Centrat: logo centrat deasupra titlului, certificările centrate în subsol.
+  - Același model în PDF (`js/pdf.js`) și la tipărire (standard și compact). Logo doar pe pagina 1, certificările pe fiecare pagină. Certificări 15 mm înălțime; logo max. 18×60 mm.
+  - Salvare imediată în browser (localStorage, chei `efactura.*`), separat de profil; „Șterge profil” nu le atinge. Formate: PNG, JPG, BMP, WebP, SVG → micșorate prin canvas, margini albe tăiate automat (exemplele reale au margini mari), salvate PNG. XML-ul nu se schimbă.
+  - Exemple reale de logo (Argenta, Romfast, stemă, Rompetrol, IQNet, ISO 9001/14001, OHSAS) în macheta de mai sus — de folosit ca fixturi anonimizate/generice în teste.
 - [ ] **Preț cu TVA inclus** pe linie (B2C): comutator pe articol, prețul fără TVA calculat cu `Big`, atenție la rotunjiri (BR-CO).
 - [ ] **Pikaday local** în `js/vendor/` în loc de CDN (aplicația și testele nu mai depind de CDN).
 - [ ] **Erorile JavaScript ale utilizatorilor** (`window.onerror`, `unhandledrejection`) trimise la `receiver.php` → `error_log`, cu limită de rată.
