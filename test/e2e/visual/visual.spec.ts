@@ -105,6 +105,11 @@ test.describe('modale, meniuri, panouri', () => {
     await shot(page.locator('.line-items'), 'articol-extins-discount');
   });
 
+  test('articol cu detaliile inchise: Salveaza in catalog langa Detalii Suplimentare', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await shot(page.locator('.line-item').first(), 'articol-catalog-detalii-inchise');
+  });
+
   test('banner an nou (secventa din anul trecut)', async ({ page, context }) => {
     await context.addInitScript(() => {
       localStorage.setItem('efactura.sequence.v1', JSON.stringify({ serie: 'RFT', an: 2025, contor: 12, includeAn: true, cifre: 4 }));
@@ -204,6 +209,15 @@ test.describe('mobil 390x844', () => {
     await shot(page, 'mobil-articol-sters');
   });
 
+  test('articol deschis, detalii inchise: Salveaza in catalog (mobil 390)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('[data-m-sec="lines"] > .section-title').tap();
+    await page.locator('#lineItems .m-line-head').first().tap();
+    await expect(page.locator('.line-item').first().getByRole('button', { name: 'Salvează în catalog' })).toBeVisible();
+    await page.locator('.line-item').first().evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await shot(page.locator('.line-item').first(), 'mobil-articol-catalog');
+  });
+
   test('formular gol (mobil)', async ({ page, context }) => {
     await openStable(page, context);
     await shot(page, 'mobil-formular-gol', { fullPage: true });
@@ -260,6 +274,15 @@ test.describe('mobil 412x915', () => {
     await page.locator('.line-item').nth(1).locator('.remove-line-item').tap();
     await expect(page.locator('.toast', { hasText: 'Articol șters' })).toBeVisible();
     await shot(page, 'mobil412-articol-sters');
+  });
+
+  test('articol deschis, detalii inchise: Salveaza in catalog (mobil 412)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('[data-m-sec="lines"] > .section-title').tap();
+    await page.locator('#lineItems .m-line-head').first().tap();
+    await expect(page.locator('.line-item').first().getByRole('button', { name: 'Salvează în catalog' })).toBeVisible();
+    await page.locator('.line-item').first().evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await shot(page.locator('.line-item').first(), 'mobil412-articol-catalog');
   });
 
   test('antet pe un rand si totaluri compacte', async ({ page, context }) => {

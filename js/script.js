@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-49';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-50';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2, formatDp,
     setRaw, getRaw, markDirty, DP_QTY, DP_PRICE, DP_RATE, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-49';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-49';
+} from './numeric.js?v=0.9-beta-50';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-50';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-49';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-49';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-49';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-49';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-49';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-49';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-50';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-50';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-50';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-50';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-50';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-50';
 
 // Constants
 const XML_NAMESPACES = {
@@ -989,6 +989,11 @@ function createLineItemHTML(index, description = '', quantity = '1', price = '0'
                     onclick="toggleOptionalDetails(${index})">
                     ▼ Detalii Suplimentare
                 </button>
+                <button type="button" class="button button-secondary"
+                        onclick="window.saveLineToLocalCatalog(${index})"
+                        title="Salvează articolul curent în catalogul local (IndexedDB)">
+                    Salvează în catalog
+                </button>
             </div>
 
             <div class="optional-details" id="optionalDetails${index}" style="display: none;">
@@ -996,13 +1001,6 @@ function createLineItemHTML(index, description = '', quantity = '1', price = '0'
                     <div class="form-group description-group">
                         <label class="form-label">Descriere</label>
                         <textarea class="form-input" name="itemDescription${index}" rows="2">${itemDescription}</textarea>
-                    </div>
-                    <div class="form-group" style="margin-top:4px">
-                        <button type="button" class="button button-secondary button-small"
-                                onclick="window.saveLineToLocalCatalog(${index})"
-                                title="Salvează articolul curent în catalogul local (IndexedDB)">
-                            Salvează în catalog
-                        </button>
                     </div>
                     <div class="identifications-container" id="identifications${index}">
                         <div class="identifications-header">
@@ -5058,7 +5056,7 @@ window.lookupCif = async function(party) {
 // ============================================================================
 // Descarcă PDF: PDF cu text real (jsPDF + font DejaVu cu diacritice), vezi js/pdf.js.
 // ============================================================================
-import { buildInvoicePdf } from './pdf.js?v=0.9-beta-49';
+import { buildInvoicePdf } from './pdf.js?v=0.9-beta-50';
 
 window.downloadPDF = async function() {
     if (!currentInvoice) {
@@ -5616,7 +5614,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-49';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-50';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

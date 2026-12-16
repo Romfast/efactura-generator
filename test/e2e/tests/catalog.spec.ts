@@ -23,6 +23,17 @@ test.describe('catalog local de produse (IndexedDB)', () => {
     expect(parseFloat(items[0].vatRate)).toBe(21);
   });
 
+  test('"Salveaza in catalog" se vede si merge cu Detaliile Suplimentare inchise', async ({ page }) => {
+    await openWithFixture(page);
+    const line = page.locator('.line-item').first();
+    await expect(line.locator('.optional-details')).toBeHidden();
+    const btn = line.getByRole('button', { name: 'Salvează în catalog' });
+    await expect(btn).toBeVisible();
+    await btn.click();
+    await expect(page.locator('.toast-success')).toContainText('salvat în catalog');
+    expect((await catalogList(page)).map((i: any) => i.name)).toEqual(['Produs Alfa']);
+  });
+
   test('linie fara denumire: avertisment, nimic salvat', async ({ page }) => {
     await openWithFixture(page);
     await page.getByRole('button', { name: 'Adaugă Articol' }).click();

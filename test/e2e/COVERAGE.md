@@ -72,7 +72,7 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 44 | Cod motiv reducere (linie) | li: discount pe linie: cod motiv activat |
 | 45 | Tip TVA linie + Cota TVA | vat: linie trecuta pe Z / AE; li: furnizor fara RO |
 | 46 | "Detalii Suplimentare" (toggle) + Descriere | li: toggleOptionalDetails |
-| 47 | "Salveaza in catalog" | cat: Salveaza in catalog (3 teste) |
+| 47 | "Salveaza in catalog" (si cu Detaliile Suplimentare inchise, beta-50) | cat: Salveaza in catalog (4 teste); visual: articol-catalog-detalii-inchise, mobil/mobil412-articol-catalog |
 | 48 | Coduri identificare: butoane + (6 tipuri), select schema, valoare, ✕ | li: buton + Cod Furnizor; addIdentification; frm: coduri de identificare: toate tipurile |
 | 49 | ✕ linie | li: stergerea unei linii; dupa stergerea primei linii; linie din mijloc |
 | 50 | Badge total linie | li: validateMath si totaluri (4 teste) |

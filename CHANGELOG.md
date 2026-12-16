@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-50 - 16.12.2026
+
+### Changes
+- „Salvează în catalog” stă pe rândul cu „Detalii Suplimentare”: se vede și cu detaliile închise (înainte era doar în interiorul lor).
+
 ## 0.9-beta-49 - 16.12.2026
 
 ### Changes
