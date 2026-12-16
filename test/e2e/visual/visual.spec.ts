@@ -2,6 +2,19 @@ import { test, expect } from '../helpers/test';
 import { openApp, fx, loadXmlFile, setField } from '../helpers/app';
 import { addLine, fillParty, fillHeader, newInvoiceFilled, mockReceiver } from '../helpers/ui';
 import { openStable, openStableWithFixture, shot, waitFonts } from '../helpers/visual';
+import { logoBmp, certBmp } from '../helpers/images';
+
+/** Logo + certificări încărcate prin fereastra din meniul „Tipărește / PDF”; fereastra rămâne deschisă. */
+async function uploadBranding(page: any, certs = 4) {
+  await page.locator('#btnPrintMenu').click();
+  await page.locator('#btnBranding').click();
+  await page.locator('#branding-file-logo').setInputFiles(logoBmp());
+  await expect(page.locator('#branding-logo img')).toBeVisible();
+  if (certs) await page.locator('#branding-file-cert').setInputFiles([...Array(certs).keys()].map(certBmp));
+  await expect(page.locator('#branding-certs img')).toHaveCount(certs);
+  await page.locator('.toast').evaluateAll((els: Element[]) => els.forEach(e => e.remove()));
+}
+
 
 // Asezare in pagina, fara capturi de referinta: fiecare shot() verifica suprapuneri, iesiri din ecran,
 // butoane taiate si etichete fara camp (helpers/visual.ts) si salveaza captura in visual-shots/ pentru privit.
@@ -97,6 +110,21 @@ test.describe('modale, meniuri, panouri', () => {
     await shot(page, 'meniu-tipareste');
   });
 
+  test('fereastra Logo si certificari (logo + 6 certificari)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await uploadBranding(page, 6);
+    await shot(page, 'dialog-logo-certificari');
+  });
+
+  test('meniul Tipareste / PDF cu model Antet lat si numarul de imagini', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await uploadBranding(page, 2);
+    await page.getByRole('button', { name: 'Gata' }).click();
+    await page.locator('#btnPrintMenu').click();
+    await page.getByRole('menuitemradio', { name: 'Antet lat' }).click();
+    await shot(page.locator('.totals'), 'meniu-tipareste-model');
+  });
+
   test('articol extins cu discount (randul 2: discount sub Pret, motiv sub TVA)', async ({ page, context }) => {
     await openStableWithFixture(page, context);
     await page.getByRole('button', { name: /Detalii Suplimentare/ }).first().click();
@@ -183,6 +211,23 @@ test.describe('previzualizare tiparire', () => {
     });
   }
 
+  for (const [label, model] of [['standard', 'clasic'], ['standard', 'antet'], ['standard', 'centrat'], ['compact', 'clasic']] as const) {
+    test(`print ${label} cu logo si certificari, model ${model}`, async ({ page, context }) => {
+      await openStableWithFixture(page, context);
+      await uploadBranding(page, 4);
+      await page.getByRole('button', { name: 'Gata' }).click();
+      await page.locator('#btnPrintMenu').click();
+      await page.locator(`[data-model="${model}"]`).click();
+      const popupP = context.waitForEvent('page');
+      await page.locator(`[data-action="print"][data-template="${label}"]`).click();
+      const popup = await popupP;
+      await popup.waitForLoadState('load');
+      await expect(popup.locator('.print-logo')).toBeVisible();
+      await waitFonts(popup);
+      await shot(popup, `print-${label}-logo-${model}`, { fullPage: true });
+    });
+  }
+
   for (const label of ['standard', 'compact']) {
     test(`print ${label} cu livrare`, async ({ page, context }) => {
       await openStableWithFixture(page, context, 'factura-k-livrare.xml');
@@ -216,6 +261,13 @@ test.describe('mobil 390x844', () => {
     await expect(page.locator('.line-item').first().getByRole('button', { name: 'Salvează în catalog' })).toBeVisible();
     await page.locator('.line-item').first().evaluate(el => el.scrollIntoView({ block: 'center' }));
     await shot(page.locator('.line-item').first(), 'mobil-articol-catalog');
+  });
+
+  test('fereastra Logo si certificari (mobil 390)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('#btnPrintMenu').scrollIntoViewIfNeeded();
+    await uploadBranding(page, 6);
+    await shot(page, 'mobil-dialog-logo-certificari');
   });
 
   test('formular gol (mobil)', async ({ page, context }) => {
@@ -283,6 +335,21 @@ test.describe('mobil 412x915', () => {
     await expect(page.locator('.line-item').first().getByRole('button', { name: 'Salvează în catalog' })).toBeVisible();
     await page.locator('.line-item').first().evaluate(el => el.scrollIntoView({ block: 'center' }));
     await shot(page.locator('.line-item').first(), 'mobil412-articol-catalog');
+  });
+
+  test('meniul Tipareste / PDF se deschide de jos (mobil 412)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('#btnPrintMenu').scrollIntoViewIfNeeded();
+    await page.locator('#btnPrintMenu').click();
+    await expect(page.locator('#printMenu')).toBeVisible();
+    await shot(page, 'mobil412-meniu-tipareste');
+  });
+
+  test('fereastra Logo si certificari (mobil 412)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('#btnPrintMenu').scrollIntoViewIfNeeded();
+    await uploadBranding(page, 6);
+    await shot(page, 'mobil412-dialog-logo-certificari');
   });
 
   test('antet pe un rand si totaluri compacte', async ({ page, context }) => {

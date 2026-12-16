@@ -30,12 +30,16 @@ test.describe('actiuni sub total', () => {
     await expect(vb.locator('.vat-row').first()).toBeHidden();
   });
 
-  test('Salveaza XML, Tipareste, Descarca PDF sunt la vedere sub total; antetul are doar fisier / noua / storno', async ({ page }) => {
+  test('Salveaza XML si meniul Tipareste / PDF sunt la vedere sub total; antetul are doar fisier / noua / storno', async ({ page }) => {
     await openWithFixture(page);
     const box = page.locator('.totals .doc-actions');
     await expect(box.getByRole('button', { name: 'Salvează XML' })).toBeVisible();
-    await expect(box.getByRole('button', { name: /Tipărește/ })).toBeVisible();
-    await expect(box.getByRole('button', { name: 'Descarcă PDF' })).toBeVisible();
+    await expect(box.getByRole('button', { name: /Tipărește \/ PDF/ })).toBeVisible();
+    // Descarcă PDF e în același meniu cu tipărirea (beta-51)
+    await expect(box.getByRole('menuitem', { name: 'Descarcă PDF' })).toBeHidden();
+    await box.getByRole('button', { name: /Tipărește \/ PDF/ }).click();
+    await expect(box.getByRole('menuitem', { name: 'Descarcă PDF' })).toBeVisible();
+    await page.keyboard.press('Escape');
     const head = page.locator('.header .button-group .button');
     await expect(head).toHaveCount(3);
     for (const [i, n] of ['Alege Fișier XML / ZIP', 'Factură Nouă', 'Stornează'].entries()) await expect(head.nth(i)).toHaveAccessibleName(n);

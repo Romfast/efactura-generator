@@ -1,12 +1,13 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-50';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-51';
+import { getBranding } from './branding.js?v=0.9-beta-51';
 
 export class InvoicePrintHandler {
     constructor() {
         this.printWindow = null;
         this.formatter = new InvoiceFormatter();
         this.templates = {
-            standard: './templates/print.html?v=0.9-beta-50',
-            compact: './templates/print-compact.html?v=0.9-beta-50'
+            standard: './templates/print.html?v=0.9-beta-51',
+            compact: './templates/print-compact.html?v=0.9-beta-51'
         };
         this.currentTemplate = 'standard';
     }
@@ -84,6 +85,9 @@ export class InvoicePrintHandler {
                 vat: document.getElementById('vat').textContent,
                 total: document.getElementById('total').textContent
             },
+
+            // Logo, certificări și modelul (din browser, nu din XML)
+            branding: getBranding(),
 
             // VAT Breakdown
             vatBreakdown: Array.from(document.querySelectorAll('.vat-row')).map(row => ({
@@ -168,6 +172,8 @@ export class InvoicePrintHandler {
 
             // Populate the template with data
             this.populatePrintWindow(invoiceData);
+            // logo/certificări (data URL) încărcate înainte de dialogul de tipărire
+            await Promise.all([...this.printWindow.document.images].map(img => img.decode().catch(() => {})));
 
             // Print the window
             this.printWindow.print();
@@ -185,6 +191,70 @@ export class InvoicePrintHandler {
                 this.printWindow = null;
             }
             alert('A apărut o eroare la printare. Vă rugăm să încercați din nou.');
+        }
+    }
+
+    /**
+     * Logo și certificări în fereastra de tipărire, după model (aceeași așezare ca în js/pdf.js):
+     * clasic: logo deasupra titlului, certificări în subsol; antet: logo stânga, titlul dreapta,
+     * certificări sub antet; centrat: logo și titlu centrate, certificări centrate în subsol.
+     * Subsolul e `position: fixed` la tipărire, deci se repetă pe fiecare pagină.
+     */
+    applyBranding(doc, b) {
+        if (!b || (!b.logo && !b.certs.length)) return;
+        doc.body.classList.add('model-' + b.model);
+        const style = doc.createElement('style');
+        style.textContent = `
+            .print-logo { display: block; max-width: 60mm; max-height: 18mm; width: auto; height: auto; margin-bottom: 6px; }
+            .print-certs { display: flex; gap: 3mm; align-items: center; flex-wrap: wrap; }
+            .print-certs img { height: 15mm; width: auto; }
+            .model-centrat .invoice-header { grid-template-columns: calc(100px + 2rem) 1fr auto; }
+            .model-centrat .invoice-header::before { content: ''; }
+            .model-centrat .invoice-header > :first-child { align-items: center; text-align: center; }
+            .model-centrat .print-logo { margin-left: auto; margin-right: auto; }
+            .model-antet .invoice-header { grid-template-columns: auto 1fr auto; align-items: center; }
+            .model-antet .invoice-header > .print-logo { margin: 0; }
+            .model-antet .invoice-header > div:not(.qr-section) { text-align: right; align-items: flex-end; }
+            .model-antet .print-certs { margin-bottom: 1rem; }
+            .print-certs-footer { margin-top: 1rem; padding-top: 2mm; border-top: 1px solid #e2e8f0; }
+            .model-centrat .print-certs-footer { justify-content: center; }
+            .print-wrap { width: 100%; border-collapse: collapse; }
+            .print-wrap > tbody > tr > td, .print-wrap > tfoot > tr > td { padding: 0; }
+            .print-foot-space { height: 20mm; }
+            @media screen { .print-foot-space { display: none; } }
+            @media print {
+                .print-certs-footer { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; background: #fff; }
+            }`;
+        doc.head.appendChild(style);
+
+        const header = doc.querySelector('.invoice-header');
+        if (b.logo && header) {
+            const img = doc.createElement('img');
+            img.className = 'print-logo';
+            img.alt = 'Logo';
+            img.src = b.logo;
+            if (b.model === 'antet') header.prepend(img);
+            else header.firstElementChild.prepend(img);
+        }
+        if (b.certs.length) {
+            const certs = doc.createElement('div');
+            certs.className = 'print-certs';
+            certs.innerHTML = b.certs.map((c, i) => `<img src="${c}" alt="Certificare ${i + 1}">`).join('');
+            if (b.model === 'antet' && header) header.after(certs);
+            else {
+                // subsol pe fiecare pagină: rândul fix (position: fixed se repetă la tipărire) + un tfoot gol
+                // care se repetă și el și ține loc, ca tabelul de articole să nu intre sub certificări
+                certs.classList.add('print-certs-footer');
+                const container = doc.querySelector('.invoice-container');
+                if (container) {
+                    const wrap = doc.createElement('table');
+                    wrap.className = 'print-wrap';
+                    wrap.innerHTML = '<tbody><tr><td></td></tr></tbody><tfoot><tr><td><div class="print-foot-space"></div></td></tr></tfoot>';
+                    container.before(wrap);
+                    wrap.querySelector('td').appendChild(container);
+                    container.appendChild(certs);
+                } else doc.body.appendChild(certs);
+            }
         }
     }
 
@@ -206,6 +276,8 @@ export class InvoicePrintHandler {
             doc.getElementById('print-tax-currency').textContent = data.taxCurrencyCode;
             doc.getElementById('print-exchange-rate').textContent = this.formatter.formatNumber(data.exchangeRate);
         }
+
+        this.applyBranding(doc, data.branding);
 
         // Party details
         doc.getElementById('print-supplier-details').innerHTML = this.createPartyHTML(data.supplier);

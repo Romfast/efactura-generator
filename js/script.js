@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-50';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-51';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2, formatDp,
     setRaw, getRaw, markDirty, DP_QTY, DP_PRICE, DP_RATE, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-50';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-50';
+} from './numeric.js?v=0.9-beta-51';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-51';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-50';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-50';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-50';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-50';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-50';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-50';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-51';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-51';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-51';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-51';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-51';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-51';
 
 // Constants
 const XML_NAMESPACES = {
@@ -5056,7 +5056,8 @@ window.lookupCif = async function(party) {
 // ============================================================================
 // Descarcă PDF: PDF cu text real (jsPDF + font DejaVu cu diacritice), vezi js/pdf.js.
 // ============================================================================
-import { buildInvoicePdf } from './pdf.js?v=0.9-beta-50';
+import { buildInvoicePdf } from './pdf.js?v=0.9-beta-51';
+import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-51';
 
 window.downloadPDF = async function() {
     if (!currentInvoice) {
@@ -5614,7 +5615,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-50';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-51';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();
@@ -5625,8 +5626,9 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 /**
- * Acțiunile de sub total: Salvează XML (onclick), meniul „Tipărește ▾” (Standard/Compact),
- * Descarcă PDF și, cu receiver.php, Validare ANAF / PDF ANAF. Toate au data-action.
+ * Acțiunile de sub total: Salvează XML (onclick), meniul „Tipărește / PDF ▾” (standard, compact,
+ * Descarcă PDF, modelul facturii, Logo și certificări) și, cu receiver.php, Validare ANAF / PDF ANAF.
+ * Toate au data-action.
  */
 function setupActionsMenu() {
     const trigger = document.getElementById('btnPrintMenu');
@@ -5655,11 +5657,30 @@ function setupActionsMenu() {
         }
     });
 
+    // starea meniului: modelul bifat și câte imagini sunt (ex. „1 + 4”)
+    const syncBranding = (b = getBranding()) => {
+        menu.querySelectorAll('[data-action="model"]').forEach(el =>
+            el.setAttribute('aria-checked', String(el.dataset.model === b.model)));
+        const count = document.getElementById('brandingCount');
+        if (count) count.textContent = b.logo || b.certs.length ? `${b.logo ? 1 : 0} + ${b.certs.length}` : '';
+    };
+    syncBranding();
+    onBrandingChange(syncBranding);
+
     box.addEventListener('click', (e) => {
         const item = e.target.closest('[data-action]');
         if (!item) return;
+        if (item.dataset.action === 'model') {
+            // meniul rămâne deschis: se vede bifa mutată
+            if (MODELS[item.dataset.model]) setBranding({ model: item.dataset.model });
+            syncBranding();
+            return;
+        }
         setOpen(false);
         switch (item.dataset.action) {
+            case 'branding':
+                openBrandingDialog();
+                break;
             case 'print':
                 printHandler.setTemplate(item.dataset.template || 'standard');
                 printHandler.print();

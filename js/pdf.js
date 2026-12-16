@@ -54,7 +54,8 @@ export async function buildInvoicePdf(d) {
     doc.addFont('DejaVuSans-Bold.ttf', 'DejaVu', 'bold');
     doc.setProperties({ title: 'Factura ' + (d.invoiceNumber || ''), creator: 'Romfast Editor eFactura' });
 
-    const W = 210, M = 15, R = W - M, BOTTOM = 280;
+    const W = 210, M = 15, R = W - M;
+    let BOTTOM = 280;
     const ink = [30, 41, 59], muted = [100, 116, 139], blue = [37, 99, 235], line = [226, 232, 240];
     let y = M;
 
@@ -68,18 +69,62 @@ export async function buildInvoicePdf(d) {
         doc.addPage(); y = M; return true;
     };
 
-    // ---- Antet
+    // ---- Logo și certificări (js/branding.js): mărimi în mm, păstrând proporțiile
+    const b = d.branding || {};
+    const model = b.model || 'clasic';
+    const fit = (src, maxW, maxH) => {
+        try {
+            const p = doc.getImageProperties(src);
+            const k = Math.min(maxW / p.width, maxH / p.height);
+            return { src, w: p.width * k, h: p.height * k };
+        } catch { return null; }            // imagine stricată: o sărim, nu stricăm PDF-ul
+    };
+    const logo = b.logo ? fit(b.logo, 60, 18) : null;
+    const certs = (b.certs || []).map(c => fit(c, 40, 15)).filter(Boolean);
+    const certsInFooter = certs.length > 0 && model !== 'antet';
+    if (certsInFooter) BOTTOM = 268;        // loc pentru rândul de certificări din subsol
+    const drawImg = (im, x, yy, alias) => doc.addImage(im.src, 'PNG', x, yy, im.w, im.h, alias);
+    // rândul de certificări: încape în `avail` mm (altfel se micșorează toate)
+    const certRow = (x0, yy, avail, align) => {
+        const gap = 3;
+        const total = certs.reduce((s, c) => s + c.w, 0) + gap * (certs.length - 1);
+        const k = Math.min(1, avail / total);
+        let x = align === 'center' ? x0 + (avail - total * k) / 2 : x0;
+        certs.forEach((c, i) => {
+            doc.addImage(c.src, 'PNG', x, yy + (15 - c.h * k), c.w * k, c.h * k, 'cert' + i);
+            x += (c.w + gap) * k;
+        });
+    };
+
+    // ---- Antet (logo doar pe pagina 1)
     const title = d.typeCode === '381' ? 'NOTĂ DE CREDIT' : 'FACTURĂ';
-    font(18, 'bold', blue); doc.text(title, M, y + 6);
-    font(9, 'normal', muted);
-    doc.text(`Monedă: ${d.documentCurrencyCode || 'RON'}`, R, y + 2, { align: 'right' });
-    if (d.taxCurrencyCode && d.taxCurrencyCode !== d.documentCurrencyCode) {
-        doc.text(`TVA în: ${d.taxCurrencyCode}`, R, y + 6, { align: 'right' });
-    }
-    y += 11;
-    font(10, 'normal');
     const meta = [`Nr. ${d.invoiceNumber || '—'}`, `Data: ${d.issueDate || '—'}`, d.dueDate && `Scadență: ${d.dueDate}`].filter(Boolean).join('   ·   ');
-    doc.text(meta, M, y);
+    const hasTaxCur = d.taxCurrencyCode && d.taxCurrencyCode !== d.documentCurrencyCode;
+    const currency = (yy) => {
+        font(9, 'normal', muted);
+        doc.text(`Monedă: ${d.documentCurrencyCode || 'RON'}`, R, yy, { align: 'right' });
+        if (hasTaxCur) doc.text(`TVA în: ${d.taxCurrencyCode}`, R, yy + 4, { align: 'right' });
+    };
+    const hTop = y;
+    if (model === 'antet') {
+        // logo stânga; titlul, numărul și moneda aliniate la dreapta; certificările dedesubt
+        if (logo) drawImg(logo, M, hTop, 'logo');
+        font(18, 'bold', blue); doc.text(title, R, hTop + 6, { align: 'right' });
+        font(10, 'normal'); doc.text(meta, R, hTop + 11, { align: 'right' });
+        currency(hTop + 15);
+        y = hTop + Math.max(logo ? logo.h : 0, hasTaxCur ? 19 : 15) + 3;
+        if (certs.length) { certRow(M, y, R - M, 'left'); y += 17; }
+        y -= 3;
+    } else {
+        const center = model === 'centrat';
+        let ty = hTop;
+        if (logo) { drawImg(logo, center ? (W - logo.w) / 2 : M, hTop, 'logo'); ty = hTop + logo.h + 3; }
+        currency(hTop + 2);
+        font(18, 'bold', blue); doc.text(title, center ? W / 2 : M, ty + 6, center ? { align: 'center' } : undefined);
+        y = ty + 11;
+        font(10, 'normal');
+        doc.text(meta, center ? W / 2 : M, y, center ? { align: 'center' } : undefined);
+    }
     y += 3; hr(y, blue, 0.5); y += 6;
 
     // ---- Furnizor / Client
@@ -194,10 +239,11 @@ export async function buildInvoicePdf(d) {
     doc.text(`TOTAL ${d.documentCurrencyCode || 'RON'}:`, tx, y); doc.text(String(t.total), R, y, { align: 'right' });
     y = Math.max(y + 6, leftEnd);
 
-    // ---- Subsol: pagina i/n
+    // ---- Subsol: certificările (clasic, centrat) și pagina i/n, pe fiecare pagină
     const n = doc.getNumberOfPages();
     for (let i = 1; i <= n; i++) {
         doc.setPage(i);
+        if (certsInFooter) certRow(M, 274, model === 'centrat' ? R - M : R - M - 45, model === 'centrat' ? 'center' : 'left');
         font(7.5, 'normal', muted);
         doc.text(`Factura ${d.invoiceNumber || ''} · pagina ${i}/${n}`, R, 292, { align: 'right' });
     }

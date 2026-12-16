@@ -13,7 +13,7 @@ Istoricul a ce s-a făcut e în `CHANGELOG.md`; aici stă doar ce urmează.
 
 ## Următoarele
 
-- [ ] **Logo furnizor + certificări** — decis cu Marius pe 16.12.2026, machete: https://claude.ai/artifact/FV2PPHfUi5fXtv7TXu8fsZ
+- [x] **Logo furnizor + certificări** (v0.9-beta-51) — decis cu Marius pe 16.12.2026, machete: https://claude.ai/artifact/FV2PPHfUi5fXtv7TXu8fsZ
   - Un singur meniu **„Tipărește / PDF ▾”**: Tipărește standard, Tipărește compact, Descarcă PDF (dispare butonul separat), apoi **Model**: Clasic (implicit) / Antet lat / Centrat, apoi „Logo și certificări…” (fereastră: 1 logo + max. 6 certificări, ✕ pe fiecare, „+ Adaugă”). Pe telefon meniul se deschide de jos. Cardul Furnizor rămâne neschimbat.
   - Clasic: logo stânga sus, titlul dedesubt, certificările în subsol. Antet lat: logo stânga, titlul dreapta, certificările sub antet lângă QR. Centrat: logo centrat deasupra titlului, certificările centrate în subsol.
   - Același model în PDF (`js/pdf.js`) și la tipărire (standard și compact). Logo doar pe pagina 1, certificările pe fiecare pagină. Certificări 15 mm înălțime; logo max. 18×60 mm.

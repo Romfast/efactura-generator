@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=geist:400,500,600,700|geist-mono:400,500,600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pikaday/1.8.0/css/pikaday.min.css">
-    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-50">
+    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-51">
     <link rel="shortcut icon" href="./favicon.ico" type="image/x-icon" />
 </head>
 <body>
@@ -341,13 +341,22 @@
                     <button type="button" class="button doc-save" onclick="saveXML()">Salvează XML</button>
                     <div class="doc-actions-row">
                         <div class="actions-menu-wrapper">
-                            <button id="btnPrintMenu" type="button" class="button button-secondary" aria-haspopup="menu" aria-expanded="false" aria-controls="printMenu">Tipărește <span class="actions-menu-chevron" aria-hidden="true">▾</span></button>
+                            <button id="btnPrintMenu" type="button" class="button button-secondary" aria-haspopup="menu" aria-expanded="false" aria-controls="printMenu">Tipărește / PDF <span class="actions-menu-chevron" aria-hidden="true">▾</span></button>
                             <div id="printMenu" class="actions-menu" role="menu" aria-labelledby="btnPrintMenu" hidden>
-                                <button type="button" role="menuitem" class="actions-menu-item" data-action="print" data-template="standard">Standard</button>
-                                <button type="button" role="menuitem" class="actions-menu-item" data-action="print" data-template="compact">Compact</button>
+                                <button type="button" role="menuitem" class="actions-menu-item" data-action="print" data-template="standard">Tipărește standard</button>
+                                <button type="button" role="menuitem" class="actions-menu-item" data-action="print" data-template="compact">Tipărește compact</button>
+                                <button id="btnDownloadPDF" type="button" role="menuitem" class="actions-menu-item actions-menu-strong" data-action="downloadPdf">Descarcă PDF</button>
+                                <div class="actions-menu-divider" role="separator"></div>
+                                <div class="actions-menu-label" id="printModelLabel">Model</div>
+                                <div role="group" aria-labelledby="printModelLabel">
+                                    <button type="button" role="menuitemradio" aria-checked="true" class="actions-menu-item actions-menu-radio" data-action="model" data-model="clasic">Clasic</button>
+                                    <button type="button" role="menuitemradio" aria-checked="false" class="actions-menu-item actions-menu-radio" data-action="model" data-model="antet">Antet lat</button>
+                                    <button type="button" role="menuitemradio" aria-checked="false" class="actions-menu-item actions-menu-radio" data-action="model" data-model="centrat">Centrat</button>
+                                </div>
+                                <div class="actions-menu-divider" role="separator"></div>
+                                <button id="btnBranding" type="button" role="menuitem" class="actions-menu-item" data-action="branding">Logo și certificări… <span class="actions-menu-count" id="brandingCount"></span></button>
                             </div>
                         </div>
-                        <button id="btnDownloadPDF" type="button" class="button button-secondary" data-action="downloadPdf">Descarcă PDF</button>
                     </div>
                     <div class="doc-actions-row actions-menu-anaf" hidden>
                         <button id="btnValidateAnaf" type="button" class="button button-secondary is-success" data-action="validateAnaf" title="Validare prin API ANAF (necesită receiver.php)">Validare ANAF</button>
@@ -366,7 +375,7 @@
         </div>
 
         <footer class="app-footer">
-            <span id="app-version">v0.9-beta-50</span>
+            <span id="app-version">v0.9-beta-51</span>
             <div class="footer-brand">
                 <a href="https://romfast.ro" target="_blank" rel="noopener" class="footer-logo-link" title="romfast.ro">
                     <img src="./assets/romfast_logo.png" alt="Romfast" class="footer-logo">
@@ -377,7 +386,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pikaday/1.8.0/pikaday.min.js"></script>
-    <script type="module" src="./js/script.js?v=0.9-beta-50"></script> 
+    <script type="module" src="./js/script.js?v=0.9-beta-51"></script> 
 
 
 </body>

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9-beta-51 - 16.12.2026
+
+### Added
+- Logo și certificări pe factură (PDF și tipărire standard/compact): meniul „Tipărește / PDF ▾” → „Logo și certificări…” (1 logo + cel mult 6 certificări, ✕ pe fiecare). Imaginile (PNG, JPG, BMP, WebP, SVG) se salvează în browser ca PNG, cu marginile albe tăiate, separat de profilul furnizorului („Șterge profil” nu le atinge). XML-ul nu se schimbă.
+- Modelul facturii, ales din același meniu: Clasic (implicit; logo sus stânga, certificările în subsol), Antet lat (logo stânga, titlul dreapta, certificările sub antet), Centrat. Logo-ul apare doar pe pagina 1, certificările pe fiecare pagină.
+
+### Changes
+- „Descarcă PDF” a intrat în meniul „Tipărește / PDF”, alături de tipărirea standard și compactă. Pe telefon meniul se deschide de jos.
+
 ## 0.9-beta-50 - 16.12.2026
 
 ### Changes

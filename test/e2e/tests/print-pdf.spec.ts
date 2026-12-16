@@ -6,9 +6,10 @@ import { localOnly, openApp, openWithFixture, loadXmlFile, fx, setNum } from '..
 
 localOnly(test);
 
-/** Descarca PDF-ul (butonul de sub total) si intoarce continutul. */
-async function downloadPdf(page: Page): Promise<Buffer> {
+/** Descarca PDF-ul (meniul „Tipărește / PDF” de sub total) si intoarce continutul. */
+export async function downloadPdf(page: Page): Promise<Buffer> {
   const dl = page.waitForEvent('download', { timeout: 45000 });
+  await page.locator('#btnPrintMenu').click();
   await page.locator('#btnDownloadPDF').click();
   return fs.readFileSync((await (await dl).path())!);
 }
@@ -32,6 +33,7 @@ test.describe('actiunile de sub total: tiparire si PDF', () => {
     test.setTimeout(60000);
     await openWithFixture(page);
     const dl = page.waitForEvent('download', { timeout: 45000 });
+    await page.locator('#btnPrintMenu').click();
     await page.locator('#btnDownloadPDF').click();
     const download = await dl;
     expect(download.suggestedFilename()).toBe('factura_TST_0001.pdf');

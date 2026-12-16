@@ -20,7 +20,7 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 7 | Buton "Salveaza XML" | hdr: buton "Salveaza XML"...; li: Salveaza XML scrie valoarea editata; li: fara nicio linie |
 | 8 | Buton "Tipărește ▾" sub total (deschidere/inchidere: click, in afara, Escape) | pp: meniul Tipareste se deschide/inchide |
 | 9 | Tipărește > Standard / Compact | pp: Printeaza Standard / Compact |
-| 10 | Descarca PDF (sub total) | pp: Descarca PDF |
+| 10 | Descarca PDF (in meniul Tipareste / PDF, sub total) | pp: Descarca PDF |
 | 11 | Actiuni > PDF ANAF / Validare ANAF (vizibile doar cu receiver) | am: fara receiver ascunse; Validare ANAF (succes = stare ok, erori, stare nok fara severitate, raspuns fara stare ex. Unauthorized = eroare, HTTP 500); PDF ANAF (pdf, respins) |
 | 12 | Ctrl+S | hdr: Ctrl+S; li: scurtaturi Ctrl+N / Ctrl+S |
 | 13 | Ctrl+O | hdr: Ctrl+O deschide selectorul |
@@ -146,6 +146,7 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 108 | Factura Noua cu „Pastreaza clientul si articolele”: client, linii, plata raman; numar/emitere noi, scadenta cu aceleasi zile, fara referinta veche; optiunea ascunsa cand formularul e gol; erorile BR proaspete | new-invoice: Pastreaza (2 teste); br-fresh: Factura Noua cu Pastreaza |
 | 109 | Stergerea unui articol se poate anula din toast: revine pe pozitie cu valori, totaluri si XML identice | line-items: stergerea se poate anula |
 | 110 | Confirmare la inchiderea paginii doar cu modificari nesalvate (nu dupa deschidere, nu dupa Salveaza XML) | unsaved-changes (3 teste) |
+| 111 | Logo si certificari (branding.spec.ts): meniul Tipareste / PDF (tiparire, Descarca PDF, model Clasic implicit, alegerea se pastreaza); fereastra: logo BMP taiat la continut si salvat PNG, fisier care nu e imagine = eroare, max. 6 certificari (a 7-a refuzata, + Adauga inactiv), ✕ sterge, Sterge profil nu le atinge; PDF: fara imagini cand lipsesc, titlul la locul lui pe fiecare model, logo doar pe pagina 1, certificarile pe fiecare pagina fara text dedesubt (45 articole), Antet lat cu certificarile sub antet; tiparire Standard/Compact: logo deasupra titlului, subsol cu loc rezervat (tfoot), Antet lat si Centrat. 13 din 16 pica pe beta-50 (cele 3 care trec verifica ca fara logo nu se schimba nimic) | branding (16 teste) |
 
 ## Verificare de asezare (visual/visual.spec.ts)
 

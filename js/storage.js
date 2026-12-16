@@ -70,11 +70,13 @@ export function getJSON(key, defaultValue = null) {
  *
  * @param {string} key
  * @param {*} value
+ * @returns {boolean} true dacă s-a salvat
  */
 export function setJSON(key, value) {
     _enforcePrefix(key);
     try {
         localStorage.setItem(key, JSON.stringify(value));
+        return true;
     } catch (err) {
         // QuotaExceededError: code 22 (Firefox/Chrome), 1014 (Firefox NS), sau name check.
         const isQuota = err && (
@@ -91,6 +93,7 @@ export function setJSON(key, value) {
         } else {
             _toast(`Eroare la salvare locală: ${err && err.message ? err.message : err}`, 'error');
         }
+        return false;
     }
 }
 
