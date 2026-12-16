@@ -139,6 +139,7 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 84 | Mobil 390px (mobile.spec.ts, `P3`): acordeon: dupa incarcare se deschide prima sectiune cu erori critice (restul arata N erori), rezumate si bife pe titluri, tap deschide/inchide exclusiv, eroare din foaie deschide sectiunea si focalizeaza, rezumat Furnizor urmareste sectorul, Livrare fara buton Afiseaza, bulk reseteaza acordeonul, desktop neschimbat (fara role pe titluri), Reduceri/Taxe deschisa fara randuri arata mesaj + Subtotal/Total Reduceri/Total Taxe | mob: P3 (9 teste) |
 | 85 | Mobil 390px (mobile.spec.ts, `P4`): Factura Noua porneste pasii (doar pasul 1 vizibil, bara „Continuă: Furnizor”), parcurgere fara campuri duplicate, salt direct pe pas, numar erori pe pas, eroare din foaie duce la pasul ei, fara scroll orizontal, pasul 5 acordeon + salvare XML cu datele introduse, incarcarea unui XML iese din pasi, desktop 1280px fara pasi | mob: P4 (6 teste) |
 | 103 | Client persoana fizica (B2C): fara CUI/CNP se scrie `PartyLegalEntity/CompanyID` = 0000000000000 (ANAF ERRIdentif altfel); CNP de 13 cifre acceptat in campul CIF client, fara eroare, ajunge in XML | pay: client persoana fizica (3 teste) |
+| 104 | receiver.php in spatele unui reverse proxy (IP-ul clientului nu e in `allowed_ips`): `?action=cif` trece (date publice ANAF), upload-ul XML ramane blocat cu 403 | receiver: cif trece si cand IP-ul nu e in allowed_ips |
 
 ## Verificare de asezare (visual/visual.spec.ts)
 

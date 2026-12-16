@@ -2,7 +2,7 @@
 
 ## Backlog
 
-- [ ] Fix 403 receiver.php în spatele unui reverse proxy: `?action=cif` e încă după verificarea IP (`ping` e deja public). Opt A: `$publicActions = ['ping', 'cif']`. Testul `receiver.spec.ts` „cif lookup” e `test.fail()` până la fix.
+- [x] Fix 403 receiver.php în spatele unui reverse proxy (`cif` înainte de verificarea IP; test `receiver.spec.ts` „reverse proxy”): `?action=cif` e încă după verificarea IP (`ping` e deja public). Opt A: `$publicActions = ['ping', 'cif']`. Testul `receiver.spec.ts` „cif lookup” e `test.fail()` până la fix.
 - [ ] Defense-in-depth Opt B — X-Forwarded-For via `trusted_proxies` în config.json (alternativă la Opt A)
 - [x] Tests E2E iter 2: catalog (`catalog.spec.ts`), bulk import (`bulk-mode.spec.ts`), numerotare serie (`new-invoice.spec.ts`)
 

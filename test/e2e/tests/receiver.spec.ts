@@ -1,5 +1,7 @@
 import { test, expect } from '../helpers/test';
 import { RECEIVER_URL } from '../helpers/env';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
 
 test.describe('receiver.php', () => {
   test('ping returns pong', async ({ request }, testInfo) => {
@@ -21,9 +23,6 @@ test.describe('receiver.php', () => {
       test.skip();
       return;
     }
-    if (testInfo.project.name === 'prod-roa') {
-      test.fail(true, 'Bug 403: receiver.php IP gate (linia 106) blochează cererile venite prin reverse proxy (REMOTE_ADDR = IP-ul proxy-ului). Fix: $publicActions = [\'ping\', \'cif\']');
-    }
     const r = await request.get(`${RECEIVER_URL}/receiver.php?action=cif&cif=1879855`, { timeout: 10000 });
     expect(r.status()).toBe(200);
   });
@@ -41,5 +40,26 @@ test.describe('receiver.php', () => {
     // local: IP whitelist permite 127.0.0.1 → check X-Api-Key → 401
     // prod-roa: IP gate fails first → 403
     expect([401, 403]).toContain(r.status());
+  });
+
+  // In spatele unui reverse proxy REMOTE_ADDR e IP-ul proxy-ului, nu e in allowed_ips.
+  // Cautarea CIF (date publice ANAF) trebuie sa treaca totusi; restul ramane blocat.
+  test('cif trece si cand IP-ul nu e in allowed_ips (reverse proxy)', async ({ request }, testInfo) => {
+    test.skip(testInfo.project.name !== 'local', 'porneste un php -S local');
+    const port = 8900 + testInfo.workerIndex + 30;
+    const php = spawn('php', ['-S', `127.0.0.1:${port}`], {
+      cwd: path.resolve(__dirname, '../../..'),
+      env: { ...process.env, ANAF_ALLOWED_IPS: '10.9.9.9' },
+      stdio: 'ignore',
+    });
+    try {
+      const base = `http://127.0.0.1:${port}/receiver.php`;
+      await expect.poll(async () => (await request.get(`${base}?action=ping`).catch(() => null))?.status(), { timeout: 10000 }).toBe(200);
+      // cif=0 e respins de validare (400) inainte de orice apel ANAF: fara retea
+      expect((await request.get(`${base}?action=cif&cif=0`)).status()).toBe(400);
+      expect((await request.post(base, { data: '<dummy/>' })).status()).toBe(403);
+    } finally {
+      php.kill();
+    }
   });
 });

@@ -125,6 +125,12 @@ if ($action === 'ping') {
     exit;
 }
 
+// Căutare CIF — date publice ANAF, fără auth; înainte de verificarea IP ca să meargă
+// și în spatele unui reverse proxy (acolo REMOTE_ADDR e IP-ul proxy-ului).
+if ($action === 'cif') {
+    handleAnafCif();
+}
+
 // === 4. Auth ================================================================
 // IP check: dacă allowed_ips e gol sau conține "*", se sare peste (vezi checkIP()).
 if (!checkIP()) {
