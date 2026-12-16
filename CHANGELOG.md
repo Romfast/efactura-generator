@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9-beta-47 - 16.12.2026
+
+### Changes
+- „Descarcă PDF”: spațiu de aproximativ 1 cm deasupra și dedesubtul tabelului de articole. Blocul „Defalcare TVA” a dispărut: cotele apar în coloana de totaluri („TVA 21% din 2.400,00 … 504,00”, apoi „TVA total”), cu o singură cotă doar „TVA 21%”. „Standard” nu se mai scrie; celelalte categorii apar scurt (ex. „TVA 0% scutit”). Nota și plata stau în stânga, la înălțimea totalurilor, cu IBAN-ul pe rând propriu.
+- `receiver.php`: căutarea după CIF merge și în spatele unui reverse proxy.
+
 ## 0.9-beta-46 - 16.12.2026
 
 ### Bugfixes

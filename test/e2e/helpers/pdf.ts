@@ -26,3 +26,22 @@ export function pdfText(buf: Buffer): string {
 
 /** PDF-ul contine imagini (ex. captura de ecran in loc de text)? */
 export const pdfHasImage = (buf: Buffer) => /\/Subtype\s*\/Image/.test(buf.toString('latin1'));
+
+/** Textele din PDF cu pozitia lor in mm (x de la stanga, y de sus); un element per operator Tj. */
+export function pdfRuns(buf: Buffer): { text: string; x: number; y: number }[] {
+  const lines = pdfText(buf).split('\n');
+  const s = buf.toString('latin1');
+  const pt = 25.4 / 72;
+  const out: { text: string; x: number; y: number }[] = [];
+  let i = 0;
+  for (const bt of s.matchAll(/BT\n([\s\S]*?)\nET/g)) {
+    let x = 0, y = 0, tl = 0;
+    for (const op of bt[1].matchAll(/([-\d.]+) TL|([-\d.]+) ([-\d.]+) Td|(T\*)|<[0-9a-fA-F]*> Tj/g)) {
+      if (op[1]) tl = +op[1];
+      else if (op[2]) { x += +op[2]; y += +op[3]; }
+      else if (op[4]) y -= tl;
+      else out.push({ text: lines[i++], x: x * pt, y: 297 - y * pt });
+    }
+  }
+  return out;
+}

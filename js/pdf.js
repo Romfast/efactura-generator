@@ -38,7 +38,7 @@ async function loadFonts() {
     return _fontCache;
 }
 
-const VAT_LABELS = { S: 'Standard', Z: 'Cotă 0%', E: 'Scutit', AE: 'Taxare inversă', K: 'Intracomunitar', G: 'Export', O: 'Neplătitor TVA', L: 'IGIC', M: 'IPSI' };
+const VAT_LABELS = { S: '', Z: 'cota zero', E: 'scutit', AE: 'taxare inversă', K: 'intracomunitar', G: 'export', O: 'neplătitor TVA', L: 'IGIC', M: 'IPSI' };
 
 /**
  * Construiește PDF-ul facturii.
@@ -107,7 +107,7 @@ export async function buildInvoicePdf(d) {
         });
         return yy;
     };
-    y = Math.max(drawParty('Furnizor', d.supplier, M), drawParty('Client', d.customer, M + colW + 8)) + 4;
+    y = Math.max(drawParty('Furnizor', d.supplier, M), drawParty('Client', d.customer, M + colW + 8)) + 9;
 
     // ---- Tabel articole
     const hasDiscount = d.items.some(it => it.discount);
@@ -141,62 +141,58 @@ export async function buildInvoicePdf(d) {
         cols.forEach(c => c.key === 'description' ? doc.text(desc, c.x + 1.5, y) : cellText(c, row[c.key]));
         y += h - lh(9) + 1; hr(y, [241, 245, 249]); y += 4;
     });
-    y += 2;
+    y += 5;
 
-    // ---- Note, livrare, plată
-    const para = (label, text) => {
-        if (!text) return;
-        font(9, 'normal', muted);
-        const ls = doc.splitTextToSize(`${label}${text}`, R - M);
-        newPageIfNeeded(ls.length * lh(9) + 2);
-        doc.text(ls, M, y); y += ls.length * lh(9) + 2;
-    };
-    para('Notă: ', d.note);
+    // ---- Note, livrare, plată (stânga) + totaluri cu TVA pe cote (dreapta)
+    const tx = R - 72;                     // începutul coloanei de totaluri
+    const leftW = tx - M - 8;
     const dl = d.delivery || {};
-    para('Livrare: ', [dl.date && `Data: ${dl.date}`, dl.name, dl.address].filter(Boolean).join(' | '));
-    para('Plată: ', (d.payments || []).map(p => [p.label, p.iban && `IBAN ${p.iban}`].filter(Boolean).join(' ')).join('; '));
-    y += 2;
+    const paras = [
+        ['Notă: ', d.note],
+        ['Livrare: ', [dl.date && `Data: ${dl.date}`, dl.name, dl.address].filter(Boolean).join(' | ')],
+        // IBAN pe rândul lui: în coloana îngustă s-ar rupe la mijloc
+        ...(d.payments || []).flatMap(p => [['Plată: ', p.label], ['IBAN ', p.iban]]),
+    ].filter(([, text]) => text);
+    font(9);
+    const leftLines = paras.map(([label, text]) => doc.splitTextToSize(label + text, leftW));
 
-    // ---- Defalcare TVA (stânga) + totaluri (dreapta)
-    const blockH = Math.max(d.vatBreakdown.length * 5 + 10, 40);
-    newPageIfNeeded(blockH);
-    const top = y;
-    if (d.vatBreakdown.length) {
-        font(8, 'bold', muted); doc.text('DEFALCARE TVA', M, y); y += 4.5;
-        font(8, 'normal', muted);
-        const vx = [M, M + 34, M + 52, M + 80];
-        doc.text('Tip', vx[0], y); doc.text('Cotă', vx[1], y);
-        doc.text('Bază', vx[2] + 24, y, { align: 'right' }); doc.text('TVA', vx[3] + 20, y, { align: 'right' });
-        y += 4;
-        font(9);
-        d.vatBreakdown.forEach(v => {
-            doc.text(VAT_LABELS[v.type] || v.type, vx[0], y);
-            doc.text(`${v.rate}%`, vx[1], y);
-            doc.text(String(v.base), vx[2] + 24, y, { align: 'right' });
-            doc.text(String(v.amount), vx[3] + 20, y, { align: 'right' });
-            y += 4.5;
-        });
-    }
-    const leftEnd = y;
-    y = top;
-    const tx = R - 70;
+    // TVA: un rând pe cotă doar când sunt mai multe cote; „Standard” nu se scrie (e implicit)
     const nonZero = (v) => v && v.replace(/[^\d]/g, '').replace(/^0+/, '') !== '';
-    const totalRow = (label, value, big = false) => {
-        font(big ? 11 : 9, big ? 'bold' : 'normal');
-        doc.text(label, tx, y); doc.text(String(value), R, y, { align: 'right' });
-        y += big ? 6 : 5;
-    };
+    const vatLabel = (v) => [`TVA ${v.rate}%`, VAT_LABELS[v.type] ?? v.type].filter(Boolean).join(' ');
+    const vb = d.vatBreakdown || [];
     const t = d.totals;
+    const rows = [];
     if (nonZero(t.allowances) || nonZero(t.charges)) {
-        totalRow('Subtotal:', t.subtotal);
-        if (nonZero(t.allowances)) totalRow('Reduceri:', '-' + t.allowances);
-        if (nonZero(t.charges)) totalRow('Taxe:', t.charges);
+        rows.push(['Subtotal:', t.subtotal]);
+        if (nonZero(t.allowances)) rows.push(['Reduceri:', '-' + t.allowances]);
+        if (nonZero(t.charges)) rows.push(['Taxe:', t.charges]);
     }
-    totalRow('Valoare netă:', t.netAmount);
-    totalRow('TVA total:', t.vat);
+    rows.push(['Valoare netă:', t.netAmount]);
+    if (vb.length === 1) rows.push([vatLabel(vb[0]) + ':', t.vat]);
+    else {
+        vb.forEach(v => rows.push([`${vatLabel(v)} din ${v.base}`, v.amount, true]));
+        rows.push(['TVA total:', t.vat]);
+    }
+    const rowH = (r) => r[2] ? 4.2 : 5;
+    const rightH = rows.reduce((h, r) => h + rowH(r), 0) + 8;
+    const leftH = leftLines.reduce((h, ls) => h + ls.length * lh(9) + 2, 0);
+    newPageIfNeeded(Math.max(leftH, rightH));
+    const top = y;
+
+    font(9, 'normal', muted);
+    leftLines.forEach((ls, i) => { doc.text(ls, M, y); y += ls.length * lh(9) + (paras[i + 1]?.[0] === 'IBAN ' ? 0.5 : 2); });
+    const leftEnd = y;
+
+    y = top;
+    rows.forEach(([label, value, small]) => {
+        font(small ? 8 : 9, 'normal', small ? muted : ink);
+        doc.text(label, tx, y); doc.text(String(value), R, y, { align: 'right' });
+        y += rowH([label, value, small]);
+    });
     doc.setDrawColor(...ink); doc.setLineWidth(0.5); doc.line(tx, y - 3, R, y - 3); y += 1.5;
-    totalRow(`TOTAL ${d.documentCurrencyCode || 'RON'}:`, t.total, true);
-    y = Math.max(y, leftEnd);
+    font(11, 'bold');
+    doc.text(`TOTAL ${d.documentCurrencyCode || 'RON'}:`, tx, y); doc.text(String(t.total), R, y, { align: 'right' });
+    y = Math.max(y + 6, leftEnd);
 
     // ---- Subsol: pagina i/n
     const n = doc.getNumberOfPages();

@@ -1,7 +1,7 @@
 import { test, expect } from '../helpers/test';
 import * as fs from 'fs';
 import type { Page } from '@playwright/test';
-import { pdfText, pdfHasImage } from '../helpers/pdf';
+import { pdfText, pdfHasImage, pdfRuns } from '../helpers/pdf';
 import { localOnly, openApp, openWithFixture, loadXmlFile, fx, setNum } from '../helpers/app';
 
 localOnly(test);
@@ -142,9 +142,33 @@ test.describe('actiunile de sub total: tiparire si PDF', () => {
     expect(buf.length).toBeLessThan(200_000);
     const text = pdfText(buf);
     for (const t of ['FACTURĂ', 'Nr. TST 0001', 'Scadență: 09.04.2026', 'FURNIZOR TEST SRL', 'CUI: RO76543210', 'CLIENT TEST SRL',
-      'PREȚ UNIT.', 'Produs Alfa', 'Produs Beta', 'DEFALCARE TVA', '42,00', '5,50', 'Valoare netă:', '250,00', '297,50',
+      'PREȚ UNIT.', 'Produs Alfa', 'Produs Beta', '42,00', '5,50', 'Valoare netă:', '250,00', '297,50',
       'IBAN RO08TEST0000000000000001', 'pagina 1/1'])
       expect(text, t).toContain(t);
+  });
+
+  // Cerere Marius: tabelul era lipit de Furnizor/Client si de nota; „Standard” in defalcare era inutil;
+  // defalcarea TVA sta in totaluri (un rand pe cota), nota si plata in stanga, langa totaluri.
+  test('Descarca PDF: spatiu in jurul tabelului, TVA pe cote in totaluri, fara „Standard”', async ({ page }) => {
+    test.setTimeout(60000);
+    await openWithFixture(page);
+    const buf = await downloadPdf(page);
+    const text = pdfText(buf);
+    expect(text).not.toContain('Standard');
+    expect(text).not.toContain('DEFALCARE TVA');
+    const runs = pdfRuns(buf);
+    const at = (t: string) => runs.find(r => r.text.startsWith(t))!;
+    const head = at('DENUMIRE'), beta = at('Produs Beta'), net = at('Valoare netă:'), plata = at('Plată:');
+    const above = Math.max(...runs.filter(r => r.y < head.y - 1).map(r => r.y));
+    const below = Math.min(...runs.filter(r => r.y > beta.y + 1).map(r => r.y));
+    expect(head.y - above, 'spatiu deasupra tabelului').toBeGreaterThan(10.5);
+    expect(below - beta.y, 'spatiu sub tabel').toBeGreaterThan(10.5);
+    const vat = runs.filter(r => /^TVA \d+(,\d+)?% din /.test(r.text));
+    expect(vat.length, 'un rand TVA pe cota').toBeGreaterThanOrEqual(2);
+    for (const r of vat) expect(r.x, r.text).toBeGreaterThan(105);
+    expect(at('TVA total:').x).toBeGreaterThan(105);
+    expect(plata.x, 'plata in stanga').toBeLessThan(30);
+    expect(Math.abs(plata.y - net.y), 'plata la inaltimea totalurilor').toBeLessThan(15);
   });
 
   test('Descarca PDF cu 45 de articole: mai multe pagini, capul tabelului repetat, toate articolele si totalul', async ({ page }) => {
