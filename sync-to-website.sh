@@ -8,10 +8,9 @@
 # Workflow tipic:
 #   - editezi în repo-ul canonic
 #   - ./sync-to-website.sh             # actualizezi mirror-ul (commit acolo manual)
-#   - în romfast-website: ./deploy.sh  # deploy pe prod (romarg.ro, rclone pe FTPS)
+#   - în romfast-website: ./deploy.sh  # deploy pe prod (vezi CLAUDE.md de acolo)
 #
-# --deploy / --deploy-only sunt DEZACTIVATE: găzduirea s-a mutat de pe a2hosting
-# pe romarg.ro, care nu are SSH (rsync imposibil). Deploy-ul se face doar din romfast-website.
+# --deploy / --deploy-only sunt DEZACTIVATE: deploy-ul se face doar din romfast-website.
 #
 # `config.json` e exclus mereu (conține `api_key` și e gestionat direct pe server,
 # nu prin sync). Vezi excluderile în EXCLUDES.
@@ -64,7 +63,7 @@ for arg in "$@"; do
     --yes|-y)        mode="yes" ;;
     --dry-run|-n)    mode="dry" ;;
     --deploy|--deploy-only)
-      echo "Eroare: $arg e dezactivat — prod s-a mutat pe romarg.ro (fără SSH, rsync imposibil)." >&2
+      echo "Eroare: $arg e dezactivat." >&2
       echo "Rulează ./sync-to-website.sh (mirror), commit în romfast-website, apoi ./deploy.sh de acolo." >&2
       exit 2
       ;;
@@ -87,8 +86,7 @@ fi
 
 if [[ ! -d "$MIRROR" ]]; then
   echo "Mirror missing: $MIRROR" >&2
-  echo "Cloneaza intai romfast-website:" >&2
-  echo "  git clone git@gitea.romfast.ro:romfast/romfast-website.git /workspace/romfast-website" >&2
+  echo "Cloneaza intai repo-ul romfast-website in /workspace/romfast-website." >&2
   exit 1
 fi
 

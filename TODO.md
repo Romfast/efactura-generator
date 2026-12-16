@@ -2,9 +2,8 @@
 
 ## Backlog
 
-- [ ] Fix 403 receiver.php în spatele Traefik (efactura.roa.romfast.ro): `?action=cif` e încă după IP gate (`ping` e deja public). Opt A: `$publicActions = ['ping', 'cif']` (Bearer ANAF neexpus). Testul `receiver.spec.ts` „cif lookup” e `test.fail()` până la fix.
+- [ ] Fix 403 receiver.php în spatele unui reverse proxy: `?action=cif` e încă după verificarea IP (`ping` e deja public). Opt A: `$publicActions = ['ping', 'cif']`. Testul `receiver.spec.ts` „cif lookup” e `test.fail()` până la fix.
 - [ ] Defense-in-depth Opt B — X-Forwarded-For via `trusted_proxies` în config.json (alternativă la Opt A)
-- [x] ~~rsync delete pe prod-romfast~~ — caduc: prod e pe romarg.ro, deploy FTP cu `rclone copy` (nu șterge nimic)
 - [x] Tests E2E iter 2: catalog (`catalog.spec.ts`), bulk import (`bulk-mode.spec.ts`), numerotare serie (`new-invoice.spec.ts`)
 
 ## Redesign mobil (≤720px) — plan în 4 faze
@@ -27,8 +26,6 @@
 - [x] Corectare formatare Total TVA și Total (beta-38: format ro-RO peste tot, `format-ro.spec.ts`)
 
 ## Idei deferate (din review CEO 2026-04-30)
-
-> Plan complet: `~/.gstack/projects/Romfast-efactura-generator/ceo-plans/2026-04-30-track1-track2D.md`
 
 ### Static-compatible, defer
 - [ ] **A3** Multi-currency + curs BNR — defer până cerere reală pentru EUR/USD

@@ -23,14 +23,14 @@ UI text and most domain code (variable names, comments, validation messages) are
 Trei targeturi de deploy:
 
 1. **GitHub Pages** — `https://romfast.github.io/efactura-generator/`. Deploy automat la push în branch-ul publicat. Static, fără PHP, deci `receiver.php` și fluxul `?xml=<filename>` nu funcționează acolo.
-2. **romfast.ro/efactura-generator/** — găzduit pe romarg.ro (cPanel shared hosting, fără SSH; pe a2hosting era PHP 7.3.33). NU se face deploy direct din acest repo (`--deploy` din `sync-to-website.sh` e dezactivat); sub-app-ul e oglindit în repo-ul `romfast-website` și ajunge pe server prin `./deploy.sh` de acolo (rclone pe FTPS). Pentru a publica modificări:
+2. **romfast.ro/efactura-generator/** — găzduire partajată. NU se face deploy direct din acest repo (`--deploy` din `sync-to-website.sh` e dezactivat); sub-app-ul e oglindit în repo-ul `romfast-website` și ajunge pe server prin `./deploy.sh` de acolo. Pentru a publica modificări:
    ```bash
    ./sync-to-website.sh           # propagă în /workspace/romfast-website/efactura-generator/
    cd /workspace/romfast-website
    git add -A && git commit -m "sync efactura-generator vX.Y"
    # apoi ./deploy.sh — vezi CLAUDE.md din romfast-website
    ```
-   Scriptul `sync-to-website.sh` exclude `config.json`, Dockerfile, web.config, CLAUDE.md, DESIGN.md, TODO.md, docs interne, logs, temp, test. `config.json` cu `api_key` real e gestionat manual pe server (`public_html/efactura-generator/config.json`; blocat public prin `.htaccess`).
+   Scriptul `sync-to-website.sh` exclude `config.json`, Dockerfile, web.config, CLAUDE.md, DESIGN.md, TODO.md, docs interne, logs, temp, test. `config.json` cu `api_key` real e gestionat manual pe server (blocat public prin `.htaccess`).
    **Atenție la PHP 7.3** — evită sintaxă PHP 7.4+ (arrow functions `fn() =>`, null coalescing assignment `??=`, etc.) în `receiver.php` și `test-config.php`.
 3. **Docker / Dokploy** — folosește `Dockerfile` și `start.sh`, configurat prin env vars (`ANAF_API_KEY`, `ANAF_ALLOWED_IPS`, `ANAF_TOKEN`, `ANAF_TEMP_LIFETIME`).
 
@@ -118,10 +118,6 @@ There's no automated version source.
 Citește `DESIGN.md` înainte de orice decizie vizuală sau UI. Toate alegerile de font, paletă, spațiere, radius, butoane, badges, alerts și layout sunt definite acolo. Nu te abate fără aprobare explicită din partea utilizatorului. La code review (sau în mod QA), semnalează orice cod care nu se aliniază cu DESIGN.md (ex: `parseFloat` display fără `.mono`, gradient/blob/decor adăugat, font default OS în loc de Geist, border-radius uniform, header alb în loc de slate-900).
 
 Înainte să introduci o componentă vizuală nouă (badge, modal, sidebar item, tabel sumar, etc.), verifică secțiunea **Components** și **Dogfood checklist** din DESIGN.md.
-
-## Workspace rules (from /workspace/CLAUDE.md)
-
-When invoked non-interactively (`claude -p` / `claudep.sh`), put new scratch files under `/workspace/.claude-work/<timestamp>_<task>/` rather than this repo. Modifications to existing files in this repo stay in place.
 
 ## Teste obligatorii inainte de publicare
 

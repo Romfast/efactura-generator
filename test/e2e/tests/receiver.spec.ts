@@ -22,7 +22,7 @@ test.describe('receiver.php', () => {
       return;
     }
     if (testInfo.project.name === 'prod-roa') {
-      test.fail(true, 'Bug 403: receiver.php IP gate (linia 106) blochează proxy requests via Traefik. REMOTE_ADDR = IP intern proxy, nu user. Fix: $publicActions = [\'ping\', \'cif\']');
+      test.fail(true, 'Bug 403: receiver.php IP gate (linia 106) blochează cererile venite prin reverse proxy (REMOTE_ADDR = IP-ul proxy-ului). Fix: $publicActions = [\'ping\', \'cif\']');
     }
     const r = await request.get(`${RECEIVER_URL}/receiver.php?action=cif&cif=1879855`, { timeout: 10000 });
     expect(r.status()).toBe(200);
