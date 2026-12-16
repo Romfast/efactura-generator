@@ -34,6 +34,7 @@ EXCLUDES=(
   --exclude='.playwright-mcp/'
   --exclude='.superdesign/'
   --exclude='.git/'
+  --exclude='.github/'
   --exclude='.gitignore'
   --exclude='logs/'
   --exclude='temp/'
