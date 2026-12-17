@@ -2,15 +2,15 @@
 // Încărcat de script.js cu import(); orice eroare aici lasă editorul să meargă ca înainte.
 // Legătura cu editorul: evenimentele efactura:xml-saved / efactura:invoice-loaded și window.efacturaApi.
 
-import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast, count } from './db.js?v=0.9-beta-63';
-import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-63';
-import { saveBackup, buildBackup, readBackup, previewRestore, restore, storageInfo, supplierCui } from './backup.js?v=0.9-beta-63';
-import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-63';
-import { initList, showList, hideList, refreshList, openInvoice, okToReplace } from './list.js?v=0.9-beta-63';
-import { syncAdresar, backfillAdresar, refreshAdresar, fillCustomer } from './adresar.js?v=0.9-beta-63';
-import { initClients, showClients, showClient, hideClients, refreshClients } from './clients.js?v=0.9-beta-63';
-import { initProducts, showProducts, hideProducts, refreshProducts, suggestProducts } from './products.js?v=0.9-beta-63';
-import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-63';
+import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast, count } from './db.js?v=0.9-beta-64';
+import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-64';
+import { saveBackup, buildBackup, readBackup, previewRestore, restore, storageInfo, supplierCui } from './backup.js?v=0.9-beta-64';
+import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-64';
+import { initList, showList, hideList, refreshList, openInvoice, okToReplace } from './list.js?v=0.9-beta-64';
+import { syncAdresar, backfillAdresar, refreshAdresar, fillCustomer } from './adresar.js?v=0.9-beta-64';
+import { initClients, showClients, showClient, hideClients, refreshClients } from './clients.js?v=0.9-beta-64';
+import { initProducts, showProducts, showProduct, hideProducts, refreshProducts, suggestProducts } from './products.js?v=0.9-beta-64';
+import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-64';
 
 const BACKUP_DAYS = 7;
 const SNOOZE_MS = 24 * 3600 * 1000;
@@ -38,17 +38,27 @@ function reason(err) {
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-// Breadcrumb sub antet: „Facturi › TST 0001” în editor; pe celelalte pagini numele paginii și „← TST 0001”
-// (Facturi, Clienți, Produse; în fișă „Clienți › CLIENT TEST SRL”)
+// Breadcrumb sub antet (varianta A, 17.12.2026): stânga calea, doar cu „›” și iconița paginii
+// („Clienți › CLIENT TEST SRL”); dreapta, mereu în același loc, butonul „← TST 0001” înapoi la factura din editor.
+// În editor: pagina din care s-a venit › factura („Facturi › TST 0001”, „Clienți › CLIENT › TST 0001”).
 // ---------------------------------------------------------------------------
 
 /** Numărul facturii din editor, dacă e în memorie; null = „Factură nouă” (încă nesalvată). */
 let crumbNumber = null;
-/** Pagina afișată: editor | list | clients | client | products; în fișă și numele clientului. */
+/** Pagina afișată: editor | list | clients | client | products | product. */
 let view = 'editor';
-let clientName = '';
+/** Ultima pagină din afara editorului (de acolo vine calea din editor) și fișa deschisă în ea. */
+let from = 'list';
+let card = { key: null, name: '' };
 
-const LIST_ICON = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5.5 4h8M5.5 8h8M5.5 12h8"/><circle cx="2.5" cy="4" r=".6" fill="currentColor"/><circle cx="2.5" cy="8" r=".6" fill="currentColor"/><circle cx="2.5" cy="12" r=".6" fill="currentColor"/></svg>';
+const svg = (d) => `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICONS = {
+    list: svg('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r=".8" fill="currentColor"/><circle cx="4" cy="12" r=".8" fill="currentColor"/><circle cx="4" cy="18" r=".8" fill="currentColor"/>'),
+    clients: svg('<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5.5"/>'),
+    products: svg('<path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/>'),
+};
+const SECTION = { list: 'Facturi', clients: 'Clienți', products: 'Produse' };
+const sectionOf = (v) => (v === 'client' ? 'clients' : v === 'product' ? 'products' : v);
 
 function renderCrumb() {
     const nav = document.getElementById('app-crumb');
@@ -60,26 +70,28 @@ function renderCrumb() {
         a.addEventListener('click', e => { e.preventDefault(); onClick(); });
         return a;
     };
+    const sep = () => { const e = el('span', 'app-crumb-sep', '›'); e.setAttribute('aria-hidden', 'true'); return e; };
+    const current = (text, cls = '') => { const e = el('span', `app-crumb-cur ${cls}`.trim(), text); e.setAttribute('aria-current', 'page'); return e; };
     const invoice = crumbNumber || 'Factură nouă';
+    const open = { list: showListView, clients: showClientsView, products: showProductsView };
+    const cardOpen = { clients: () => showClientView(card.key), products: () => showProductView(card.key) };
+    // calea: secțiunea (cu iconiță), apoi fișa, dacă e cazul
+    const where = view === 'editor' ? from : view;
+    const sec = sectionOf(where);
+    const isCard = where !== sec;
     nav.replaceChildren();
-    if (view !== 'editor') {
-        const cur = el('span', 'app-crumb-cur', { list: 'Facturi', clients: 'Clienți', products: 'Produse' }[view] || clientName);
-        cur.setAttribute('aria-current', 'page');
-        if (view === 'client') {
-            const sep = el('span', 'app-crumb-sep', '›');
-            sep.setAttribute('aria-hidden', 'true');
-            nav.append(link('app-crumb-list', 'Clienți', showClientsView), sep);
-        }
-        nav.append(cur, link('app-crumb-back', `← ${invoice}`, showEditor));
+    if (view === 'editor' || isCard) {
+        const a = link('app-crumb-list', SECTION[sec], open[sec]);
+        a.insertAdjacentHTML('afterbegin', ICONS[sec]);
+        nav.append(a, sep());
+        if (isCard && view === 'editor' && card.key) nav.append(link('app-crumb-card', card.name, cardOpen[sec]), sep());
+        nav.append(view === 'editor' ? current(invoice, crumbNumber ? 'is-number' : '') : current(card.name, 'is-card'));
     } else {
-        const list = link('app-crumb-list', 'Facturi', showListView);
-        list.insertAdjacentHTML('afterbegin', LIST_ICON);
-        const sep = el('span', 'app-crumb-sep', '›');
-        sep.setAttribute('aria-hidden', 'true');
-        const cur = el('span', crumbNumber ? 'app-crumb-cur is-number' : 'app-crumb-cur', invoice);
-        cur.setAttribute('aria-current', 'page');
-        nav.append(list, sep, cur);
+        const cur = current(SECTION[sec]);
+        cur.insertAdjacentHTML('afterbegin', ICONS[sec]);
+        nav.append(cur);
     }
+    if (view !== 'editor') nav.append(link('app-crumb-back', `← ${invoice}`, showEditor));
     nav.hidden = false;
 }
 
@@ -357,6 +369,7 @@ function refreshViews() {
 /** Trece la pagina `v` (alta decât editorul); `menuId` = intrarea din ☰ marcată. */
 function switchTo(v, menuId) {
     view = v;
+    from = v;
     document.body.classList.add('app-view-list');
     hideList();
     hideClients();
@@ -389,11 +402,12 @@ async function showClientsView() {
     await showClients();
 }
 
+/** Fișa clientului `key` (null = client nou). */
 async function showClientView(key) {
     switchTo('client', 'clients');
-    clientName = '';
+    card = { key, name: '' };
     renderCrumb();
-    clientName = await showClient(key);
+    card.name = await showClient(key);
     renderCrumb();
 }
 
@@ -401,6 +415,15 @@ async function showProductsView() {
     switchTo('products', 'products');
     renderCrumb();
     await showProducts();
+}
+
+/** Fișa produsului `id` (null = produs nou). */
+async function showProductView(id) {
+    switchTo('product', 'products');
+    card = { key: id, name: '' };
+    renderCrumb();
+    card.name = await showProduct(id);
+    renderCrumb();
 }
 
 /** „Factură nouă pentru client”: Factură Nouă (fără „Păstrează”), apoi clientul completat din fișă. */
@@ -436,7 +459,7 @@ async function start() {
     // deschisă din listă așa cum e în memorie = „✓ Salvată”; Duplică / Stornează = factură nouă
     initList(saved => { showEditor(); setSaved(!!saved); });
     initClients({ openClient: showClientView, openInvoice: id => openInvoice(id), newInvoiceFor });
-    initProducts();
+    initProducts({ openProduct: showProductView });
     renderCrumb();
     document.addEventListener('efactura:xml-saved', e => remember(e.detail || {}));
     // orice factură pusă în editor (fișier, Factură Nouă, din listă) întoarce la editor și e încă nesalvată

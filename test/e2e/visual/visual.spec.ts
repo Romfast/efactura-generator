@@ -649,7 +649,7 @@ for (const [label, vp, pre] of [
       await shot(page, `${pre}sugestii-produs`);
     });
 
-    test('Clienți, fișa clientului, Produse cu istoric', async ({ page, context }) => {
+    test('Clienți, fișa clientului, Produse, fișa produsului, Facturi cu storno lung', async ({ page, context }) => {
       await openStable(page, context);
       await seedDb(page, SET);
       await go(page, 'clients');
@@ -659,11 +659,24 @@ for (const [label, vp, pre] of [
       await expect(page.locator('#cli-card-title')).toHaveText('CLIENT TEST SRL');
       await shot(page, `${pre}fisa-client`, { fullPage: true });
       await go(page, 'products');
+      await expect(page.locator('.prod-row')).toHaveCount(2);
+      await shot(page, `${pre}produse`);
       await page.locator('.prod-row', { hasText: 'Produs Alfa' }).click();
-      await expect(page.locator('.prod-hist')).toBeVisible();
-      await shot(page, `${pre}produse-istoric`, { fullPage: true });
-      await page.locator('#btnProductNew').click();
-      await shot(page.locator('#prod-new'), `${pre}produs-nou`);
+      await expect(page.locator('#prod-prices-body tr')).toHaveCount(4);
+      await shot(page, `${pre}fisa-produs`, { fullPage: true });
+      // storno cu referință lungă, cu erori și fără XML: ⋯ rămâne în card
+      await page.evaluate(async () => {
+        const db = await import('/js/app/db.js');
+        await db.tx(['invoices'], 'readwrite', async (s: any) => {
+          for (const r of await db.req(s.invoices.getAll())) {
+            if (r.number === 'TST 0002') await db.req(s.invoices.put({ ...r, typeCode: '381', billingRef: 'RFT 20260001', errors: 2, xmlGenerated: false }));
+          }
+        });
+      });
+      await go(page, 'list');
+      await page.locator('#list-period').selectOption('all');
+      await expect(page.locator('#list-body .list-chip.is-storno')).toHaveText('Storno · RFT 20260001');
+      await shot(page, `${pre}facturi-storno-lung`);
     });
   });
 }

@@ -282,3 +282,32 @@ test.describe('pagina Facturi', () => {
     expect(await prices()).toEqual(typed);
   });
 });
+
+// beta-64: pe telefon, cipul „Storno · RFT 20260001” împingea ⋯ în afara cardului (captura lui Marius, 17.12.2026)
+test.describe('telefon 412: lista Facturi', () => {
+  test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
+
+  test('⋯ rămâne în card și la rândul cu „Storno · număr lung”, „Cu erori”, „Fără XML”', async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await openApp(page);
+    await seedDb(page, [inv('RFT 20260001', '2026-03-10'), inv('RFT 20260002', '2026-03-11', undefined, '-24.82')]);
+    await page.evaluate(async () => {
+      const db = await import('/js/app/db.js');
+      await db.tx(['invoices'], 'readwrite', async (s: any) => {
+        for (const r of await db.req(s.invoices.getAll())) {
+          if (r.number === 'RFT 20260002') await db.req(s.invoices.put({ ...r, billingRef: 'RFT 20260001', errors: 2, xmlGenerated: false }));
+        }
+      });
+    });
+    await openList(page);
+    await expect(rows(page)).toHaveCount(2);
+    await expect(rows(page).filter({ hasText: 'RFT 20260002' }).locator('.list-chip.is-storno')).toHaveText('Storno · RFT 20260001');
+    for (const r of await rows(page).all()) {
+      const row = (await r.boundingBox())!;
+      const more = (await r.locator('.list-more').boundingBox())!;
+      expect(more.x + more.width, await r.innerText()).toBeLessThanOrEqual(row.x + row.width);
+      expect(more.x).toBeGreaterThanOrEqual(row.x);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(412);
+  });
+});

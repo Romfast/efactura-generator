@@ -257,7 +257,8 @@ test.describe('pagina Clienți și fișa clientului', () => {
     await expect(page.locator('[name="customerAddress"]')).toHaveValue('Str. Noua 9');
     await expect(page.locator('[name="customerVAT"]')).toHaveValue('RO12345674');
     await expect(page.locator('[name="invoiceNumber"]')).not.toHaveValue('TST 0001');
-    await expect(crumb(page)).toHaveText('Facturi›Factură nouă');
+    // calea din editor pornește din pagina de unde s-a venit (fișa clientului)
+    await expect(crumb(page)).toHaveText('Clienți›CLIENT TEST SRL›Factură nouă');
 
     // clic pe o factură din fișă o deschide în editor
     page.once('dialog', d => d.accept()); // factura nouă are modificări nesalvate
@@ -266,7 +267,31 @@ test.describe('pagina Clienți și fișa clientului', () => {
     await page.locator('#cli-inv-body .cli-inv-row', { hasText: 'TST 0002' }).click();
     await expect(page.locator('#invoiceForm')).toBeVisible();
     await expect(page.locator('[name="invoiceNumber"]')).toHaveValue('TST 0002');
-    await expect(crumb(page)).toHaveText('Facturi›TST 0002');
+    await expect(crumb(page)).toHaveText('Clienți›CLIENT TEST SRL›TST 0002');
+    // linkul cu numele clientului redeschide fișa
+    await crumb(page).getByRole('link', { name: 'CLIENT TEST SRL' }).click();
+    await expect(page.locator('#cli-card-title')).toHaveText('CLIENT TEST SRL');
+  });
+
+  test('fișa: Țară și Județ sunt liste ca în editor; Județ doar pentru România', async ({ page }) => {
+    await seeded(page);
+    await menu(page, 'clients');
+    await page.locator('.cli-row', { hasText: 'CLIENT TEST SRL' }).click();
+    const county = page.locator('#cli-f-CountrySubentity');
+    await expect(county).toHaveJSProperty('tagName', 'SELECT');
+    await expect(county).toHaveValue('RO-CJ');
+    await expect(county.locator('option:checked')).toHaveText('Cluj (CJ)');
+    await county.selectOption('RO-SB');
+    await page.locator('#btnClientSave').click();
+    await expect.poll(async () => (await clients(page)).find(c => c.key === '12345674')?.countrySubentity).toBe('RO-SB');
+    // țară străină: Județ dispare și nu se salvează
+    const country = page.locator('#cli-f-Country');
+    await expect(country).toHaveJSProperty('tagName', 'SELECT');
+    await country.selectOption('DE');
+    await expect(county).toBeHidden();
+    await page.locator('#btnClientSave').click();
+    await expect.poll(async () => (await clients(page)).find(c => c.key === '12345674')?.country).toBe('DE');
+    expect((await clients(page)).find(c => c.key === '12345674').countrySubentity).toBe('');
   });
 
   test('„Client nou” deschide fișa goală; Salvează îl pune în listă', async ({ page }) => {
@@ -288,44 +313,60 @@ test.describe('pagina Clienți și fișa clientului', () => {
 });
 
 test.describe('pagina Produse', () => {
-  test('catalog + din facturi, „Preț catalog” gol pentru cele din facturi, istoricul prețului, prețul setat', async ({ page }) => {
+  test('lista: catalog + din facturi; fișa: date, ultimul preț la fiecare client, prețul de catalog', async ({ page }) => {
     await openApp(page);
     await page.evaluate(async () => {
       const m = await import('/js/catalog.js');
       await m.catalogAdd({ name: 'Abonament lunar', unit: 'MON', price: '250', vatType: 'S', vatRate: '21' });
     });
-    await seedDb(page, [inv('TST 0001', '2026-03-10', { alfa: '90.00' }), inv('TST 0002', '2026-03-12', { ...GAMA, alfa: '95.00' })]);
+    // Alfa: 90 și apoi 80 la CLIENT TEST, 95 la GAMA → la fiecare client doar ultimul
+    await seedDb(page, [inv('TST 0001', '2026-03-10', { alfa: '90.00' }), inv('TST 0002', '2026-03-12', { ...GAMA, alfa: '95.00' }), inv('TST 0003', '2026-03-14', { alfa: '80.00' })]);
     await menu(page, 'products');
     await expect(page.locator('#app-products')).toBeVisible();
     await expect(page.locator('#prod-sum')).toHaveText('3 produse');
     const alfa = page.locator('.prod-row', { hasText: 'Produs Alfa' });
-    await expect(alfa.locator('td')).toHaveText(['▸ Produs Alfa', 'Bucată', '21%', '—', '95,00', '2×']);
-    await expect(page.locator('.prod-row', { hasText: 'Abonament lunar' }).locator('td')).toHaveText(['▸ Abonament lunar', 'Lună', '21%', '250,00', '—', '0×']);
-
-    await alfa.click();
-    const hist = page.locator('.prod-hist');
-    await expect(hist.locator('.prod-hist__title')).toHaveText('Istoric preț · Produs Alfa');
-    await expect(hist.locator('.prod-hist__table tr')).toHaveText(['12.03.2026GAMA COM SRL95,00TST 0002', '10.03.2026CLIENT TEST SRL90,00TST 0001']);
-    await hist.locator('.prod-cat-input').fill('99,5');
-    await hist.locator('.prod-cat-save').click();
-    await expect(alfa.locator('.prod-cat')).toHaveText('99,50');
-    expect((await products(page)).find(p => p.name === 'Produs Alfa').price).toBe('99.5');
-
+    const shown = (r: any) => r.locator('td').evaluateAll((tds: HTMLElement[]) => tds.map(t => t.innerText.trim()));
+    await expect.poll(() => shown(alfa)).toEqual(['Produs Alfa', 'Bucată', '21%', '—', '80,00', '3']);
+    expect(await shown(page.locator('.prod-row', { hasText: 'Abonament lunar' }))).toEqual(['Abonament lunar', 'Lună', '21%', '250,00', '—', '0']);
     await page.locator('#prod-q').fill('abon');
     await expect(page.locator('.prod-row')).toHaveCount(1);
+    await page.locator('#prod-q').fill('');
+
+    await alfa.click();
+    await expect(page.locator('#app-product')).toBeVisible();
+    await expect(page.locator('#app-products')).toBeHidden();
+    await expect(crumb(page)).toHaveText('Produse›Produs Alfa← Factură nouă');
+    await expect(page.locator('#prod-card-title')).toHaveText('Produs Alfa');
+    await expect(page.locator('#prod-f-unit')).toHaveValue('H87');
+    await expect(page.locator('#prod-f-vat')).toHaveValue('21');
+    await expect(page.locator('#prod-f-price')).toHaveValue('');
+    await expect(page.locator('#prod-prices-sum')).toHaveText('Ultimul preț la fiecare client');
+    await expect(page.locator('#prod-prices-body tr')).toHaveText(['CLIENT TEST SRL 80,00 14.03.2026 · TST 0003', 'GAMA COM SRL 95,00 12.03.2026 · TST 0002']);
+    // denumirea leagă produsul fără cod de facturi: nu se schimbă
+    await expect(page.locator('#prod-f-name')).toHaveJSProperty('readOnly', false); // Alfa are cod (ALFA-01)
+    await page.locator('#prod-f-price').fill('99,5');
+    await page.locator('#btnProductSave').click();
+    await expect.poll(async () => (await products(page)).find(p => p.name === 'Produs Alfa')?.price).toBe('99.5');
+    await expect(page.locator('#prod-f-price')).toHaveValue('99,50');
+    await crumb(page).getByRole('link', { name: 'Produse' }).click();
+    await expect(alfa.locator('.prod-cat')).toContainText('99,50');
+    await page.locator('.prod-row', { hasText: 'Produs Beta' }).click();
+    await expect(page.locator('#prod-f-name')).toHaveJSProperty('readOnly', true);
   });
 
-  test('„Produs nou” salvează în catalog (aceeași structură ca „Salvează în catalog”)', async ({ page }) => {
+  test('„Produs nou” deschide fișa goală și salvează în catalog (aceeași structură ca „Salvează în catalog”)', async ({ page }) => {
     await openApp(page);
     await menu(page, 'products');
     await page.locator('#btnProductNew').click();
-    await page.locator('#prod-new-name').fill('Consultanta');
-    await page.locator('#prod-new-unit').fill('HUR');
-    await page.locator('#prod-new-price').fill('150');
+    await expect(page.locator('#prod-card-title')).toHaveText('Produs nou');
+    await expect(page.locator('#prod-prices')).toBeHidden();
+    await page.locator('#prod-f-name').fill('Consultanta');
+    await page.locator('#prod-f-unit').selectOption('KGM');
+    await page.locator('#prod-f-price').fill('150');
     await page.locator('#btnProductSave').click();
-    await expect(page.locator('.prod-row .prod-name')).toHaveText(['▸ Consultanta']);
+    await expect(page.locator('#prod-card-title')).toHaveText('Consultanta');
     const [p] = await products(page);
-    expect(p).toMatchObject({ name: 'Consultanta', unit: 'HUR', price: '150', vatType: 'S', vatRate: '21' });
+    expect(p).toMatchObject({ name: 'Consultanta', unit: 'KGM', price: '150', vatType: 'S', vatRate: '21' });
     // apare la Denumire, cu prețul din catalog
     await page.locator('#btnAppMenu').click();
     await page.locator('#app-menu-invoice').click();
@@ -337,7 +378,7 @@ test.describe('pagina Produse', () => {
 });
 
 test.describe('breadcrumb pe fiecare pagină', () => {
-  test('Clienți, fișa, Produse: numele paginii și „← TST 0001” înapoi la factura din editor', async ({ page }) => {
+  test('Clienți, fișa, Produse: iconița paginii, „›”, și butonul „← TST 0001” în dreapta, înapoi la factura din editor', async ({ page }) => {
     await openWithFixture(page);
     await page.locator('#btnSave').click();
     await expect.poll(async () => (await clients(page)).length).toBe(1);
@@ -356,11 +397,17 @@ test.describe('breadcrumb pe fiecare pagină', () => {
 
     await menu(page, 'products');
     await expect(crumb(page)).toHaveText('Produse← TST 0001');
+    // fiecare pagină are iconița ei; înapoi la factură e la capătul din dreapta al barei
+    await expect(crumb(page).locator('[aria-current="page"] svg')).toHaveCount(1);
+    const bar = (await crumb(page).boundingBox())!;
+    const back = (await crumb(page).getByRole('link', { name: '← TST 0001' }).boundingBox())!;
+    expect(bar.x + bar.width - (back.x + back.width)).toBeLessThan(12);
     await expect(page.locator('#app-clients')).toBeHidden();
     await crumb(page).getByRole('link', { name: '← TST 0001' }).click();
     await expect(page.locator('#invoiceForm')).toBeVisible();
     await expect(page.locator('#app-products')).toBeHidden();
     await expect(page.locator('[name="invoiceNote"]')).toHaveValue('nesalvat');
-    await expect(crumb(page)).toHaveText('Facturi›TST 0001');
+    // calea din editor pornește din pagina de unde s-a venit
+    await expect(crumb(page)).toHaveText('Produse›TST 0001');
   });
 });

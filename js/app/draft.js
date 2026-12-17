@@ -4,8 +4,8 @@
 // copie a facturii curente) + valorile tastate cu TVA. Doar tab-ul care ține lock-ul `efactura-editor` scrie.
 // Modul multi-fișier (bulk) nu are ciornă. La pornire, dacă există ciornă: banda cu Continuă / Renunță.
 
-import { getMeta, setMeta, delMeta } from './db.js?v=0.9-beta-63';
-import { band, removeBand, whenText } from './ui.js?v=0.9-beta-63';
+import { getMeta, setMeta, delMeta } from './db.js?v=0.9-beta-64';
+import { band, removeBand, whenText } from './ui.js?v=0.9-beta-64';
 
 const DELAY = 1000;
 let _owner = false;

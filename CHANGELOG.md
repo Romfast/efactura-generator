@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9-beta-64 - 17.12.2026
+
+### Changed (după primele observații pe telefon la E3, macheta https://claude.ai/artifact/GFGBiy6yYXeTDLTJu6ccGN)
+- Breadcrumb la fel pe toate paginile: iconița paginii, calea cu „›” (în editor pornește de unde ai venit: Facturi, Clienți › client, Produse) și „← factura” ca buton în dreapta.
+- Produse: lista e un tabel (pe telefon carduri: nume și ultimul preț, dedesubt „UM · TVA · N facturi” și catalogul). Clic deschide fișa produsului: denumire, UM, TVA, preț catalog, și ultimul preț la fiecare client (nu tot istoricul). „Produs nou” deschide fișa goală.
+- Fișa clientului: Țară și Județ sunt liste ca în editor; Județ apare doar pentru România.
+
+### Fixes
+- Lista Facturi pe telefon: la storno cu număr lung (+ „Cu erori”, „Fără XML”) butonul ⋯ ieșea din card.
+
 ## 0.9-beta-63 - 17.12.2026
 
 ### Added

@@ -4,10 +4,10 @@
 // Lista citește tot cu getAll() și filtrează în memorie.
 // ponytail: sub ~5.000 de facturi e instant; peste, cursor pe indexul issueDate.
 
-import { tx, req, getAll, broadcast } from './db.js?v=0.9-beta-63';
-import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-63';
-import { removeBand, esc } from './ui.js?v=0.9-beta-63';
-import { Big, format2 } from '../numeric.js?v=0.9-beta-63';
+import { tx, req, getAll, broadcast } from './db.js?v=0.9-beta-64';
+import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-64';
+import { removeBand, esc } from './ui.js?v=0.9-beta-64';
+import { Big, format2 } from '../numeric.js?v=0.9-beta-64';
 
 const api = () => window.efacturaApi;
 const toast = (...a) => window.showToast?.(...a);

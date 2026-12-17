@@ -1,10 +1,10 @@
 // js/app/clients.js — adresarul de clienți (E3): sugestii la Nume / Cod TVA, pagina Clienți, fișa clientului.
 // Desktop: tabel; telefon: carduri (CSS). Datele: sertarul `clients` + facturile din memorie (număr, total, ultima).
 
-import { tx, req, getAll, customerKeyOf, broadcast } from './db.js?v=0.9-beta-63';
-import { CUSTOMER_FIELDS, clientKeys, fold, fillCustomer } from './adresar.js?v=0.9-beta-63';
-import { esc } from './ui.js?v=0.9-beta-63';
-import { Big, format2 } from '../numeric.js?v=0.9-beta-63';
+import { tx, req, getAll, customerKeyOf, broadcast } from './db.js?v=0.9-beta-64';
+import { CUSTOMER_FIELDS, clientKeys, fold, fillCustomer } from './adresar.js?v=0.9-beta-64';
+import { esc } from './ui.js?v=0.9-beta-64';
+import { Big, format2 } from '../numeric.js?v=0.9-beta-64';
 
 const api = () => window.efacturaApi;
 const toast = (...a) => window.showToast?.(...a);
@@ -141,12 +141,36 @@ function buildList() {
 
 const LABELS = { Name: 'Nume', VAT: 'Cod TVA', CompanyId: 'Nr. înregistrare', Address: 'Adresă', Country: 'Țară', CountrySubentity: 'Județ', City: 'Oraș', Phone: 'Telefon', ContactName: 'Persoană contact', Email: 'Email' };
 
+/** Țară și Județ: aceleași opțiuni ca în editor (selecturile clientului din formular). */
+function fillSelects() {
+    for (const f of ['Country', 'CountrySubentity']) {
+        const el = _card.querySelector(`#cli-f-${f}`);
+        const src = document.querySelector(`select[name="customer${f}"]`);
+        if (src) el.innerHTML = (f === 'CountrySubentity' ? '<option value=""></option>' : '') + src.innerHTML;
+        [...el.options].forEach(o => { o.selected = false; o.removeAttribute('selected'); });
+    }
+}
+
+/** Județul are sens doar pentru România (ca în editor). */
+function syncCounty() {
+    const ro = _card.querySelector('#cli-f-Country').value === 'RO';
+    _card.querySelector('#cli-f-CountrySubentity').closest('.form-group').hidden = !ro;
+}
+
 function renderCard(c) {
     _cur = c;
     const isNew = !c.key;
     _card.querySelector('#cli-card-title').textContent = isNew ? 'Client nou' : (c.name || '—');
     _card.querySelector('#cli-card-since').textContent = c.firstSeen ? `din ${roIso(c.firstSeen)}` : '';
-    CUSTOMER_FIELDS.forEach((f, k) => { _card.querySelector(`#cli-f-${f}`).value = c[clientKeys[k]] || ''; });
+    fillSelects();
+    CUSTOMER_FIELDS.forEach((f, k) => {
+        const el = _card.querySelector(`#cli-f-${f}`);
+        const v = c[clientKeys[k]] || (f === 'Country' ? 'RO' : '');
+        // cod care nu e în listă (factură veche, subdiviziune străină): îl adăugăm, ca să nu se piardă la salvare
+        if (el.tagName === 'SELECT' && v && ![...el.options].some(o => o.value === v)) el.add(new Option(v, v));
+        el.value = v;
+    });
+    syncCounty();
     _card.querySelector('#btnClientInvoice').hidden = isNew;
     const inv = c.invoices || [];
     const box = _card.querySelector('#cli-invoices');
@@ -164,6 +188,7 @@ function renderCard(c) {
 function cardData() {
     const out = {};
     CUSTOMER_FIELDS.forEach((f, k) => { out[clientKeys[k]] = _card.querySelector(`#cli-f-${f}`).value.trim(); });
+    if (out.country !== 'RO') out.countrySubentity = '';
     return out;
 }
 
@@ -194,7 +219,8 @@ function buildCard() {
     sec.setAttribute('aria-labelledby', 'cli-card-title');
     const fields = CUSTOMER_FIELDS.map(f => `<div class="form-group${['Address', 'Name'].includes(f) ? ' cli-wide' : ''}">
         <label class="form-label" for="cli-f-${f}">${LABELS[f]}</label>
-        <input type="${f === 'Email' ? 'email' : f === 'Phone' ? 'tel' : 'text'}" class="form-input${['VAT', 'CompanyId', 'Phone'].includes(f) ? ' mono' : ''}" id="cli-f-${f}" autocomplete="off"></div>`).join('');
+        ${['Country', 'CountrySubentity'].includes(f) ? `<select class="form-input" id="cli-f-${f}"></select>`
+        : `<input type="${f === 'Email' ? 'email' : f === 'Phone' ? 'tel' : 'text'}" class="form-input${['VAT', 'CompanyId', 'Phone'].includes(f) ? ' mono' : ''}" id="cli-f-${f}" autocomplete="off">`}</div>`).join('');
     sec.innerHTML = `
 <div class="cli-card__head">
     <h2 class="cli-card__title" id="cli-card-title"></h2>
@@ -218,6 +244,7 @@ function buildCard() {
     </div>
 </div>`;
     sec.querySelector('#btnClientSave').onclick = saveCard;
+    sec.querySelector('#cli-f-Country').addEventListener('change', syncCounty);
     sec.querySelector('#btnClientInvoice').onclick = () => _cur && _nav.newInvoiceFor({ ..._cur, ...cardData() });
     const body = sec.querySelector('#cli-inv-body');
     body.addEventListener('click', e => { const tr = e.target.closest('.cli-inv-row'); if (tr) _nav.openInvoice(tr.dataset.id); });

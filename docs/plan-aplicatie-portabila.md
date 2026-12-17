@@ -50,6 +50,8 @@ Am ales eu (nu au fost întrebări; se pot schimba la cerere):
 - (E3, 17.12.2026) Adresarul se completează și după o restaurare (un backup doar cu XML-uri aduce și clienții, și produsele).
 - (E3, 17.12.2026) Cheia clientului rămâne cea de la creare, chiar dacă în fișă se schimbă CUI-ul. Județul în fișă e codul (RO-CJ), câmp text. Contul (IBAN) clientului nu se reține: editorul nu are câmp pentru el.
 - (E3, 17.12.2026) „Produs nou” e un formular în pagina Produse. Prețul de catalog al unui produs se pune din rândul deschis (sub istoric). Liniile din memorie au și `vatType`.
+- (beta-64, 17.12.2026) Fișa produsului arată doar ultimul preț la fiecare client (decis de Marius: tot istoricul nu ajută). „Produs nou” deschide fișa goală, ca la Clienți. Denumirea nu se poate schimba la un produs fără cod care e pe facturi (s-ar rupe legătura cu prețurile lui).
+- (beta-64, 17.12.2026) Breadcrumb varianta A: butonul înapoi la factură rămâne „← număr” (nu ✎), ca testele vechi `app-crumb` să rămână neschimbate.
 - (E3, 17.12.2026) Clienți și Produse folosesc aceeași clasă `body.app-view-list` ca pagina Facturi (formularul, pașii și bara de jos ascunse).
 
 ## Arhitectura comună

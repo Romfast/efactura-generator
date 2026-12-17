@@ -241,7 +241,11 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | A7 | Produse: catalog + din facturi („—” la Preț catalog), istoric, pret setat; Produs nou apare la Denumire | app-adresar: pagina Produse (2 teste) |
 | A8 | Breadcrumb pe Clienți, fisa, Produse; „← TST 0001” intoarce cu modificarile nesalvate | app-adresar: breadcrumb |
 | A9 | Erorile BR la zi dupa alegerea clientului si a produsului din adresar | br-fresh: adresar (E3) |
-| A10 | Asezare la 1280/390/412: sugestii client (si cu tastatura telefonului), sugestii produs, Clienți, fisa, Produse cu istoric, Produs nou | visual: adresar (E3) |
+| A10 | Asezare la 1280/390/412: sugestii client (si cu tastatura telefonului), sugestii produs, Clienți, fisa, Produse, fisa produsului, Facturi cu storno lung | visual: adresar (E3) |
+| A11 | Fisa clientului: Țară si Județ liste ca in editor, Județ ascuns si gol in afara Romaniei (beta-64) | app-adresar: Țară și Județ |
+| A12 | Fisa produsului: UM/TVA liste, pret catalog, ultimul pret la fiecare client, denumirea blocata cand leaga produsul de facturi (beta-64) | app-adresar: pagina Produse |
+| A13 | Breadcrumb: iconita, calea din editor porneste de unde ai venit (Clienți › client › factura), „← factura” buton in dreapta (beta-64) | app-adresar: breadcrumb, fișa cu facturile |
+| A14 | Telefon 412: ⋯ ramane in card la storno cu numar lung + Cu erori + Fără XML (beta-64) | app-lista: telefon 412 |
 
 ## Verificare de asezare (visual/visual.spec.ts)
 
@@ -255,7 +259,7 @@ defalcare cu scutiri; defalcare K/G; sectiune livrare completata; modal Factura 
 banner an nou; toast; panou BR extins; sidebar multi-fisier; print standard/compact (si cu livrare, si cu pret cu TVA); preturi cu TVA inclus (articole + totaluri);
 mobil 390x844 (preturi cu TVA inclus, formular gol, factura incarcata, totaluri + Tipareste, acordeon, pasul Furnizor);
 E1 la 1280/390/412 (meniul ☰, banda ciornei, banda de backup, fereastra Backup: deschisa, restaurare, raport);
-E3 la 1280/390/412 (sugestii client si produs, cu tastatura telefonului, Clienți, fisa clientului, Produse cu istoric, Produs nou);
+E3 la 1280/390/412 (sugestii client si produs, cu tastatura telefonului, Clienți, fisa clientului, Produse, fisa produsului, Facturi cu storno lung);
 mobil 412x915 (preturi cu TVA inclus, antet + totaluri, articole, erori Furnizor, titlu fix, dupa Cauta ANAF, Livrare fara tara, pasul 5 derulat).
 
 ## Neacoperit
