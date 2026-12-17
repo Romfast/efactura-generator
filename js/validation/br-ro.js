@@ -1,6 +1,6 @@
 /**
  * js/validation/br-ro.js — PR-BR (A2)
- * Top 30 reguli BR din CIUS-RO Schematron + EN 16931-1.
+ * Top 31 reguli BR din CIUS-RO Schematron + EN 16931-1.
  * Selecție: severity fatal/error din Schematron + reguli care vizează
  * câmpuri editabile (CIF, date, totale, coduri TVA, articole factură).
  *
@@ -11,8 +11,8 @@
  * Toate funcțiile sunt pure — fără acces DOM, fără efecte secundare.
  */
 
-import { validateCIF } from './cif.js?v=0.9-beta-52';
-import { validateIBAN } from './iban.js?v=0.9-beta-52';
+import { validateCIF } from './cif.js?v=0.9-beta-53';
+import { validateIBAN } from './iban.js?v=0.9-beta-53';
 
 // Coduri TVA valide per CIUS-RO
 const VALID_VAT_TYPES = ['S', 'AE', 'O', 'Z', 'E', 'K', 'G'];
@@ -57,6 +57,14 @@ function hasCategoryK(d) {
     return d.lineItems.some(li => li.vatType === 'K') || (d.chargeVatTypes || []).includes('K');
 }
 
+/** BR-CO-17: rând cu cotă standard la care TVA-ul diferă cu ≥ 1 leu de bază × cotă. */
+function badCo17(r) {
+    if (r.type !== 'S') return false;
+    const base = parseNum(r.base), rate = parseNum(r.rate), amount = parseNum(r.amount);
+    if (isNaN(base) || isNaN(rate) || isNaN(amount)) return false;
+    return Math.abs(amount - Math.round(base * rate) / 100) >= 0.995;
+}
+
 /** Compară două valori numerice cu toleranță ε */
 function approxEqual(a, b, eps = 0.02) {
     if (isNaN(a) || isNaN(b)) return false;
@@ -64,7 +72,7 @@ function approxEqual(a, b, eps = 0.02) {
 }
 
 // ============================================================================
-// REGULILE BR — 30 reguli în ordinea: ID, date, furnizor, client,
+// REGULILE BR — 31 reguli în ordinea: ID, date, furnizor, client,
 // articole, TVA, totaluri, CIUS-RO specifice.
 // ============================================================================
 
@@ -485,6 +493,18 @@ export const BR_RULES = [
             const disp = parseNum(d.totalVat);
             return approxEqual(sumRows, disp);
         },
+    },
+
+    {
+        // ANAF acceptă diferențe sub 1 leu pe cotă (verificat pe validatorul public); de la 1 leu respinge
+        code: 'BR-CO-17',
+        severity: 'error',
+        message: (d) => {
+            const r = d.vatRows.find(badCo17);
+            return r ? `TVA ${parseNum(r.rate)}%: ${parseNum(r.amount).toFixed(2)} diferă cu cel puțin 1 leu de bază × cotă (${(parseNum(r.base) * parseNum(r.rate) / 100).toFixed(2)}).` : '';
+        },
+        fieldRef: '.vat-amount',
+        check: (d) => !d.vatRows.some(badCo17),
     },
 
     {

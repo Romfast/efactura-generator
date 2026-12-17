@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-52';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-53';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2, formatDp,
     setRaw, getRaw, markDirty, DP_QTY, DP_PRICE, DP_RATE, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-52';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-52';
+} from './numeric.js?v=0.9-beta-53';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-53';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-52';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-52';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-52';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-52';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-52';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-52';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-53';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-53';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-53';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-53';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-53';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-53';
 
 // Constants
 const XML_NAMESPACES = {
@@ -813,6 +813,8 @@ function parseXML(xmlContent) {
         currentInvoice = xmlDoc;
         manuallyEditedVatRows.clear();
 
+        // XML-ul are prețuri fără TVA: comutatorul pornește oprit (Factură Nouă cu „Păstrează” îl repune)
+        _setInclVatState(false);
         populateBasicDetails(xmlDoc);
         populatePartyDetails(xmlDoc);
         populateBillingReference(xmlDoc);
@@ -823,6 +825,7 @@ function parseXML(xmlContent) {
         storeOriginalTotals(xmlDoc);
         restoreOriginalTotals();
         displayVATBreakdown(xmlDoc);
+        _syncInclVatToggle();
 
         // PR-A11: după ce toate elementele sunt populate, rulează math
         // validation pentru a popula badge-urile (per-line + per-VAT-row + footer).
@@ -860,12 +863,12 @@ function createAllowanceChargeHTML(index, charge) {
                            value="${charge.reason || ''}">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Valoare</label>
+                    <label class="form-label">Valoare<span class="iv"> cu TVA</span></label>
                     <input type="text" inputmode="decimal" class="form-input num" name="chargeAmount${index}"
                            value="${charge.amount}" onchange="updateTotals()">
                 </div>
                 <div class="form-group m-rare">
-                    <label class="form-label" title="Opțional: suma la care se aplică procentul reducerii/taxei. Nu schimbă totalul; în XML se scriu baza și procentul.">Bază (pentru %)</label>
+                    <label class="form-label" title="Opțional: suma la care se aplică procentul reducerii/taxei. Nu schimbă totalul; în XML se scriu baza și procentul.">Bază (pentru %)<span class="iv"> cu TVA</span></label>
                     <input type="text" inputmode="decimal" class="form-input num" name="chargeBaseAmount${index}"
                            value="${charge.baseAmount}" onchange="updateTotals()">
                 </div>
@@ -940,12 +943,12 @@ function createLineItemHTML(index, description = '', quantity = '1', price = '0'
                     </select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Preț</label>
+                    <label class="form-label">Preț<span class="iv"> cu TVA</span></label>
                     <input type="text" inputmode="decimal" class="form-input num" name="price${index}"
                         value="${price}" onchange="updateTotals()">
                 </div>
                 <div class="form-group m-rare l-disc">
-                    <label class="form-label">Discount</label>
+                    <label class="form-label">Discount<span class="iv"> cu TVA</span></label>
                     <input type="text" inputmode="decimal" class="form-input num" name="lineDiscount${index}"
                         value="${lineDiscount}" onchange="updateTotals()">
                 </div>
@@ -981,6 +984,7 @@ function createLineItemHTML(index, description = '', quantity = '1', price = '0'
             <div class="line-total-row">
                 <span class="line-total-label">Total linie:</span>
                 <span class="line-total-value mono" data-line-total-index="${index}">0,00</span>
+                <span class="iv line-total-iv">cu TVA</span>
                 <span class="badge" data-line-badge-index="${index}"></span>
             </div>
 
@@ -1605,6 +1609,9 @@ function _wireIBANValidation(input, errorId) {
 }
 
 function initializeUI() {
+    document.getElementById('pricesInclVat')?.addEventListener('change', e => setPricesInclVat(e.target.checked));
+    _syncInclVatToggle();
+
     document.querySelectorAll('.form-input').forEach(input => {
         input.addEventListener('input', function() {
             this.classList.remove('invalid');
@@ -1745,6 +1752,7 @@ function saveSupplierProfile() {
         const el = document.querySelector(`[name="${f}"]`);
         if (el) profile[f] = el.value;
     });
+    profile.pricesInclVat = inclVat();
     setJSON(SUPPLIER_PROFILE_KEY, profile);
     _updateProfileButtons();
     showToast('Profil furnizor salvat.', 'success');
@@ -1763,6 +1771,7 @@ function useSupplierProfile() {
     });
     // ca la tastarea Codului TVA: articolele „Neplătitor” devin cota standard dacă furnizorul e RO
     updateAllVATTypes(); // include recalcularea erorilor BR
+    _applyProfileInclVat(profile);
     showToast('Profil furnizor aplicat.', 'success');
 }
 
@@ -1867,6 +1876,7 @@ function updateAllVATTypes() {
         }
     });
 
+    _syncInclVatToggle();
     // Actualizează breakdown-ul TVA
     updateVATBreakdown();
     refreshTotals();
@@ -2359,7 +2369,7 @@ function updatePaymentMeans(xmlDoc) {
 function populateLineItems(xmlDoc) {
     const lineItems = xmlDoc.querySelectorAll('cac\\:InvoiceLine, InvoiceLine');
     const lineItemsContainer = document.getElementById('lineItems');
-    lineItemsContainer.innerHTML = '<h2 class="section-title">Articole Factură <button type="button" class="button button-small" onclick="addLineItem()">Adaugă Articol</button></h2>';
+    lineItemsContainer.querySelectorAll('.line-item').forEach(el => el.remove());
 
     lineItems.forEach((item, index) => {
         const quantity = getXMLValue(item, 'cbc\\:InvoicedQuantity, InvoicedQuantity', '0');
@@ -2810,334 +2820,185 @@ function handleStorno() {
 }
 
 function updateTotals() {
-    // Calculăm totalurile liniilor (deja nete, după discount)
-    const lineItemTotals = calculateLineItemTotals();
-    const chargeTotals = calculateChargeTotals();
-
-    const subtotal = lineItemTotals.subtotal;
-    const allowances = chargeTotals.allowances;
-    const charges = chargeTotals.charges;
-    const netAmount = subtotal - allowances + charges;
-
-    // Calculate VAT breakdown
-    const { vatBreakdown } = calculateVATBreakdown();
-    let totalVat = 0;
-    
-    vatBreakdown.forEach((entry) => {
-        if (entry.type === 'S') {
-            totalVat += entry.vatAmount;
-        }
-    });
-
-    // Display totals with 2 decimal places
-    displayTotals({
-        subtotal: roundNumber(subtotal, 2),
-        allowances: roundNumber(allowances, 2),
-        charges: roundNumber(charges, 2),
-        netAmount: roundNumber(netAmount, 2),
-        totalVat: roundNumber(totalVat, 2),
-        total: roundNumber(netAmount + totalVat, 2),
-        vatBreakdown
-    });
-
+    displayTotals(computeInvoice());
     // PR-A11: refresh badge-uri math validation după displayTotals.
     if (typeof validateMath === 'function') validateMath();
-
     // PR-BR: actualizează panelul de validare BR live pe orice editare.
     _updateBRPanel();
 }
 
-function refreshTotals() {
-    // Calculate line items first
-    const lineItemTotals = calculateLineItemTotals();
-    const chargeTotals = calculateChargeTotals();
+const refreshTotals = updateTotals;
 
-    const subtotal = lineItemTotals.subtotal;
-    const allowances = chargeTotals.allowances;
-    const charges = chargeTotals.charges;
-    const netAmount = subtotal - allowances + charges;
+// ============================================================================
+// Calculul facturii: O SINGURĂ funcție pe linie (lineAmounts) și una pe reducere/taxă
+// (chargeAmounts), folosite de totaluri, defalcarea TVA, XML, A11 și BR.
+// Cu „Prețuri cu TVA inclus” prețul, discountul și valoarea reducerilor sunt cu TVA și se
+// calculează ca la bonul fiscal: G = round2(cant × preț − discount), TVA = round2(G × cotă / (100 + cotă)),
+// net = G − TVA. TVA-ul pe cotă = Σ TVA articole, deci baza + TVA = Σ valori cu TVA, exact.
+// ============================================================================
 
-    // Calculate VAT breakdown
-    const { vatBreakdown } = calculateVATBreakdown();
-    let totalVat = 0;
-    if (vatBreakdown) {
-        vatBreakdown.forEach(entry => {
-            totalVat += entry.vatAmount;
-        });
+/** Prețurile din formular sunt cu TVA inclus? */
+function inclVat() {
+    return !!document.getElementById('pricesInclVat')?.checked;
+}
+
+/** TVA-ul cuprins într-o valoare cu TVA: round2(g × cotă / (100 + cotă)). */
+function vatPart(gross, rate) {
+    return gross.times(rate).div(rate.plus(100)).round(2, 1);
+}
+
+/** Prețul fără TVA dintr-un preț cu TVA, cu 6 zecimale (drumul înapoi e exact până la 4 zecimale). */
+function netPrice(gross, rate) {
+    return gross.times(100).div(rate.plus(100)).round(6, 1);
+}
+
+/** Prețul cu TVA dintr-un preț fără TVA, rotunjit la `dp` zecimale. */
+function grossPrice(net, rate, dp = 2) {
+    return net.times(rate.plus(100)).div(100).round(dp, 1);
+}
+
+/** Valoarea fără TVA dintr-o valoare cu TVA (discount, reducere/taxă pe factură). */
+const netOfGross = (gross, rate) => gross.minus(vatPart(gross, rate));
+
+/** Cota liniei/reducerii: doar categoria S are cotă; restul (Z, E, AE, K, G, O) = 0. */
+function _rateOf(typeEl, rateEl) {
+    const type = typeEl?.value || 'S';
+    return { type, rate: type === 'S' ? getRaw(rateEl) : new Big('0') };
+}
+
+/**
+ * Valorile unei linii (Big): price/discount fără TVA (ce merge în XML), net = LineExtensionAmount,
+ * vat = TVA-ul liniei (doar cu TVA inclus; altfel null, TVA-ul se calculează pe cotă), gross = valoarea cu TVA.
+ */
+function lineAmounts(idx) {
+    const q = getRaw(document.querySelector(`[name="quantity${idx}"]`));
+    const p = getRaw(document.querySelector(`[name="price${idx}"]`));
+    const d = getRaw(document.querySelector(`[name="lineDiscount${idx}"]`));
+    const { type, rate } = _rateOf(document.querySelector(`[name="vatType${idx}"]`), document.querySelector(`[name="vatRate${idx}"]`));
+    if (!inclVat()) {
+        const net = q.times(p).minus(d).round(2, 1);
+        return { q, type, rate, price: p, discount: d, net, vat: null, gross: null };
     }
-
-    // Display totals
-    displayTotals({
-        subtotal,
-        allowances,
-        charges,
-        netAmount,
-        totalVat,
-        total: netAmount + totalVat,
-        vatBreakdown
-    });
-
-    // PR-A11: refresh badge-uri math validation după displayTotals.
-    if (typeof validateMath === 'function') validateMath();
-
-    // PR-BR: actualizează panelul de validare BR live.
-    _updateBRPanel();
+    const gross = q.times(p).minus(d).round(2, 1);
+    const vat = vatPart(gross, rate);
+    return { q, type, rate, price: netPrice(p, rate), priceGross: p, discount: netOfGross(d, rate), net: gross.minus(vat), vat, gross };
 }
 
-function calculateLineItemTotals() {
-    // PR-E E4: pipeline Big.js. Citește din dataset.raw (canonical), fallback
-    // la input.value via getRaw. Niciun parseFloat.
-    let subtotal = new Big('0');
-
-    document.querySelectorAll('.line-item').forEach((item, index) => {
-        const quantity = getRaw(document.querySelector(`[name="quantity${index}"]`));
-        const price = getRaw(document.querySelector(`[name="price${index}"]`));
-        const lineDiscount = getRaw(document.querySelector(`[name="lineDiscount${index}"]`));
-
-        // LineExtensionAmount = cantitate * preț - discount
-        const lineAmount = quantity.times(price).minus(lineDiscount);
-        subtotal = subtotal.plus(lineAmount);
-    });
-
-    return {
-        subtotal: Number(subtotal.round(2, 1).toFixed(2))
-    };
+/** Valorile unei reduceri/taxe pe factură (Big); cu TVA inclus, suma și baza sunt cu TVA. */
+function chargeAmounts(idx) {
+    const amount = getRaw(document.querySelector(`[name="chargeAmount${idx}"]`));
+    const base = getRaw(document.querySelector(`[name="chargeBaseAmount${idx}"]`));
+    const isCharge = document.querySelector(`[name="chargeType${idx}"]`)?.value === 'true';
+    const { type, rate } = _rateOf(document.querySelector(`[name="chargeVatType${idx}"]`), document.querySelector(`[name="chargeVatRate${idx}"]`));
+    if (!inclVat()) return { isCharge, type, rate, net: amount, base, vat: null };
+    const vat = vatPart(amount, rate);
+    return { isCharge, type, rate, net: amount.minus(vat), base: netOfGross(base, rate), vat };
 }
 
-function calculateChargeTotals() {
-    // PR-E E4: pipeline Big.js.
-    let allowances = new Big('0');
-    let charges = new Big('0');
-
-    document.querySelectorAll('.allowance-charge').forEach((item, index) => {
-        const isCharge = document.querySelector(`[name="chargeType${index}"]`).value === 'true';
-        const amount = getRaw(document.querySelector(`[name="chargeAmount${index}"]`));
-        if (isCharge) {
-            charges = charges.plus(amount);
-        } else {
-            allowances = allowances.plus(amount);
-        }
-    });
-
-    return {
-        allowances: Number(allowances.round(2, 1).toFixed(2)),
-        charges: Number(charges.round(2, 1).toFixed(2))
-    };
-}
-
-function calculateTotals() {
-    // PR-E E4: pipeline Big.js end-to-end. Toate citirile via getRaw → Big.
-    let subtotalBig = new Big('0');
-    let vatBreakdown = new Map();
-
-    // Calculăm totalurile liniilor
-    document.querySelectorAll('.line-item').forEach((item, index) => {
-        const quantity = getRaw(document.querySelector(`[name="quantity${index}"]`));
-        const price = getRaw(document.querySelector(`[name="price${index}"]`));
-        const lineDiscount = getRaw(document.querySelector(`[name="lineDiscount${index}"]`));
-        const vatType = document.querySelector(`[name="vatType${index}"]`).value;
-        const vatRate = vatType === 'S' ? getRaw(document.querySelector(`[name="vatRate${index}"]`)) : new Big('0');
-
-        // LineExtensionAmount = (cantitate * preț) - discount linie
-        const lineNet = quantity.times(price).minus(lineDiscount);
-        subtotalBig = subtotalBig.plus(lineNet);
-
-        const rateKey = vatRate.toFixed(2);
-        const key = `${rateKey}-${vatType}`;
+/** Totalurile și defalcarea TVA pe cote (Number, 2 zecimale), din lineAmounts + chargeAmounts. */
+function computeInvoice() {
+    const vatBreakdown = new Map();
+    const add = (type, rate, net, vat) => {
+        const key = `${rate.toFixed(2)}-${type}`;
         if (!vatBreakdown.has(key)) {
-            vatBreakdown.set(key, {
-                baseAmount: 0,
-                vatAmount: 0,
-                rate: Number(vatRate.toString()),
-                type: vatType,
-                _baseBig: new Big('0')
-            });
+            vatBreakdown.set(key, { baseAmount: 0, vatAmount: 0, rate: Number(rate.toString()), type, _base: new Big('0'), _vat: new Big('0') });
         }
-        const entry = vatBreakdown.get(key);
-        entry._baseBig = entry._baseBig.plus(lineNet);
+        const e = vatBreakdown.get(key);
+        e._base = e._base.plus(net);
+        if (vat) e._vat = e._vat.plus(vat);
+    };
+
+    let subtotal = new Big('0'), allowances = new Big('0'), charges = new Big('0');
+    document.querySelectorAll('.line-item').forEach((item, index) => {
+        const a = lineAmounts(index);
+        subtotal = subtotal.plus(a.net);
+        add(a.type, a.rate, a.net, a.vat);
     });
-
-    // Calculăm discounturile și taxele globale (returnate ca Number — convertim la Big intern)
-    const { allowances, charges } = calculateChargeTotals();
-    const allowancesBig = new Big(String(allowances));
-    const chargesBig = new Big(String(charges));
-
-    // Net = subtotal - allowances + charges
-    const netAmountBig = subtotalBig.minus(allowancesBig).plus(chargesBig);
-
-    // Ajustăm baza de TVA cu discount/taxe globale
     document.querySelectorAll('.allowance-charge').forEach((item, index) => {
-        const amount = getRaw(document.querySelector(`[name="chargeAmount${index}"]`));
-        const vatType = document.querySelector(`[name="chargeVatType${index}"]`).value;
-        const vatRate = vatType === 'S' ? getRaw(document.querySelector(`[name="chargeVatRate${index}"]`)) : new Big('0');
-        const isCharge = document.querySelector(`[name="chargeType${index}"]`).value === 'true';
-
-        const rateKey = vatRate.toFixed(2);
-        const key = `${rateKey}-${vatType}`;
-        if (!vatBreakdown.has(key)) {
-            vatBreakdown.set(key, {
-                baseAmount: 0,
-                vatAmount: 0,
-                rate: Number(vatRate.toString()),
-                type: vatType,
-                _baseBig: new Big('0')
-            });
-        }
-        const entry = vatBreakdown.get(key);
-        entry._baseBig = isCharge ? entry._baseBig.plus(amount) : entry._baseBig.minus(amount);
+        const c = chargeAmounts(index);
+        if (c.net.eq(0) && !c.vat) return;
+        if (c.isCharge) charges = charges.plus(c.net); else allowances = allowances.plus(c.net);
+        const sign = c.isCharge ? 1 : -1;
+        add(c.type, c.rate, c.net.times(sign), c.vat && c.vat.times(sign));
     });
 
-    // VAT pe rată — round HALF_UP la 2 zecimale
-    let totalVatBig = new Big('0');
-    vatBreakdown.forEach((entry) => {
-        const baseRounded = entry._baseBig.round(2, 1);
-        entry.baseAmount = Number(baseRounded.toFixed(2));
-        if (entry.type === 'S') {
-            const vatBig = entry._baseBig.times(entry.rate).div(100).round(2, 1);
-            entry.vatAmount = Number(vatBig.toFixed(2));
-            totalVatBig = totalVatBig.plus(vatBig);
-        } else {
-            entry.vatAmount = 0;
-        }
-        delete entry._baseBig;
+    const incl = inclVat();
+    let totalVat = new Big('0');
+    vatBreakdown.forEach(e => {
+        const base = e._base.round(2, 1);
+        const vat = e.type !== 'S' ? new Big('0')
+            : incl ? e._vat : base.times(e.rate).div(100).round(2, 1);
+        e.baseAmount = Number(base.toFixed(2));
+        e.vatAmount = Number(vat.toFixed(2));
+        totalVat = totalVat.plus(vat);
+        delete e._base; delete e._vat;
     });
 
-    const subtotal = Number(subtotalBig.round(2, 1).toFixed(2));
-    const netAmount = Number(netAmountBig.round(2, 1).toFixed(2));
-    const totalVat = Number(totalVatBig.round(2, 1).toFixed(2));
-
+    const netAmount = subtotal.minus(allowances).plus(charges).round(2, 1);
+    const num = (b) => Number(b.round(2, 1).toFixed(2));
     return {
-        subtotal,
-        allowances,
-        charges,
-        netAmount,
-        totalVat,
-        total: Number(netAmountBig.plus(totalVatBig).round(2, 1).toFixed(2)),
+        subtotal: num(subtotal),
+        allowances: num(allowances),
+        charges: num(charges),
+        netAmount: num(netAmount),
+        totalVat: num(totalVat),
+        total: num(netAmount.plus(totalVat)),
         vatBreakdown
     };
 }
 
-function calculateVATBases(lines, globalAllowances, globalCharges) {
-    // Initialize VAT bases
-    const vatBases = {};
-    
-    // First pass: calculate base amounts per VAT rate from lines
-    lines.forEach(line => {
-        const vatRate = line.vatRate;
-        if (!vatBases[vatRate]) {
-            vatBases[vatRate] = {
-                base: 0,
-                allowances: 0,
-                charges: 0
-            };
-        }
-        
-        const lineTotal = line.quantity * line.price;
-        const lineAfterDiscount = lineTotal - line.lineDiscount;
-        vatBases[vatRate].base += lineAfterDiscount;
-    });
-    
-    // Second pass: apply global allowances and charges per VAT rate
-    globalAllowances.forEach(allowance => {
-        const vatRate = allowance.vatRate;
-        if (vatBases[vatRate]) {
-            vatBases[vatRate].allowances += allowance.amount;
-        }
-    });
-    
-    globalCharges.forEach(charge => {
-        const vatRate = charge.vatRate;
-        if (vatBases[vatRate]) {
-            vatBases[vatRate].charges += charge.amount;
-        }
-    });
-    
-    // Calculate final VAT amounts
-    Object.keys(vatBases).forEach(rate => {
-        const rateData = vatBases[rate];
-        const netBase = rateData.base - rateData.allowances + rateData.charges;
-        rateData.vatAmount = netBase * (parseFloat(rate) / 100);
-    });
-    
-    return vatBases;
-}
-
-function calculateTotalVAT() {
-    let totalVat = Array.from(document.querySelectorAll('.vat-amount'))
-        .reduce((sum, input) => sum + formatter.parseCurrency(input.value), 0);
-    return roundNumber(totalVat, 2);
-}
+const calculateTotals = computeInvoice;
 
 function calculateVATBreakdown() {
-    // PR-E E4: pipeline Big.js. Aceeași semantică ca calculateTotals dar
-    // doar partea de breakdown (folosit de displayVATBreakdown).
-    let vatBreakdown = new Map();
-    let totalVatBig = new Big('0');
+    const { vatBreakdown, totalVat } = computeInvoice();
+    return { vatBreakdown, totalVat };
+}
 
-    // Process line items
-    document.querySelectorAll('.line-item').forEach((item, index) => {
-        const quantity = getRaw(document.querySelector(`[name="quantity${index}"]`));
-        const price = getRaw(document.querySelector(`[name="price${index}"]`));
-        const lineDiscount = getRaw(document.querySelector(`[name="lineDiscount${index}"]`));
-        const vatType = document.querySelector(`[name="vatType${index}"]`).value;
-        const vatRate = vatType === 'S' ? getRaw(document.querySelector(`[name="vatRate${index}"]`)) : new Big('0');
+function _setInclVatState(on) {
+    const box = document.getElementById('pricesInclVat');
+    if (box) box.checked = on;
+    document.body.classList.toggle('incl-vat', on);
+}
 
-        const lineAmount = quantity.times(price).minus(lineDiscount);
-        const rateKey = vatRate.toFixed(2);
-        const key = `${rateKey}-${vatType}`;
+/**
+ * Pornește/oprește „Prețuri cu TVA inclus”. Cu convert, prețurile, discounturile și reducerile/taxele
+ * se rescriu în noul mod (pornit: round2(net × (1 + cotă)); oprit: prețul fără TVA cu 6 zecimale).
+ */
+function setPricesInclVat(on, convert = true) {
+    const was = document.body.classList.contains('incl-vat');
+    if (convert && was !== on) {
+        const conv = (el, rate, dp) => {
+            if (!el) return;
+            const v = getRaw(el);
+            setRaw(el, on ? grossPrice(v, rate) : dp === 2 ? netOfGross(v, rate) : netPrice(v, rate), dp);
+        };
+        document.querySelectorAll('.line-item').forEach((item, i) => {
+            const { rate } = _rateOf(document.querySelector(`[name="vatType${i}"]`), document.querySelector(`[name="vatRate${i}"]`));
+            conv(document.querySelector(`[name="price${i}"]`), rate, DP_PRICE);
+            conv(document.querySelector(`[name="lineDiscount${i}"]`), rate, 2);
+        });
+        document.querySelectorAll('.allowance-charge').forEach((item, i) => {
+            const { rate } = _rateOf(document.querySelector(`[name="chargeVatType${i}"]`), document.querySelector(`[name="chargeVatRate${i}"]`));
+            conv(document.querySelector(`[name="chargeAmount${i}"]`), rate, 2);
+            conv(document.querySelector(`[name="chargeBaseAmount${i}"]`), rate, 2);
+        });
+    }
+    _setInclVatState(on);
+    manuallyEditedVatRows.clear();
+    updateTotals();
+}
 
-        if (!vatBreakdown.has(key)) {
-            vatBreakdown.set(key, {
-                baseAmount: 0,
-                vatAmount: 0,
-                rate: Number(vatRate.toString()),
-                type: vatType,
-                _baseBig: new Big('0')
-            });
-        }
-        const entry = vatBreakdown.get(key);
-        entry._baseBig = entry._baseBig.plus(lineAmount);
-    });
+/** Comutatorul apare doar la furnizorul plătitor de TVA; la neplătitor se oprește. */
+function _syncInclVatToggle() {
+    const label = document.getElementById('inclVatToggle');
+    if (label) label.hidden = !isVATRegistered();
+    if (!isVATRegistered() && inclVat()) setPricesInclVat(false);
+}
 
-    // Process allowances and charges
-    document.querySelectorAll('.allowance-charge').forEach((charge, index) => {
-        const amount = getRaw(document.querySelector(`[name="chargeAmount${index}"]`));
-        const vatType = document.querySelector(`[name="chargeVatType${index}"]`).value;
-        const vatRate = vatType === 'S' ? getRaw(document.querySelector(`[name="chargeVatRate${index}"]`)) : new Big('0');
-        const isCharge = document.querySelector(`[name="chargeType${index}"]`).value === 'true';
-
-        if (amount.eq(0)) return;
-
-        const rateKey = vatRate.toFixed(2);
-        const key = `${rateKey}-${vatType}`;
-
-        if (!vatBreakdown.has(key)) {
-            vatBreakdown.set(key, {
-                baseAmount: 0,
-                vatAmount: 0,
-                rate: Number(vatRate.toString()),
-                type: vatType,
-                _baseBig: new Big('0')
-            });
-        }
-        const entry = vatBreakdown.get(key);
-        entry._baseBig = isCharge ? entry._baseBig.plus(amount) : entry._baseBig.minus(amount);
-    });
-
-    // Calculate VAT for each rate
-    vatBreakdown.forEach((entry) => {
-        entry.baseAmount = Number(entry._baseBig.round(2, 1).toFixed(2));
-        if (entry.type === 'S') {
-            const vatBig = entry._baseBig.times(entry.rate).div(100).round(2, 1);
-            entry.vatAmount = Number(vatBig.toFixed(2));
-            totalVatBig = totalVatBig.plus(vatBig);
-        } else {
-            entry.vatAmount = 0;
-        }
-        delete entry._baseBig;
-    });
-
-    return { vatBreakdown, totalVat: Number(totalVatBig.round(2, 1).toFixed(2)) };
+/** Starea implicită a comutatorului, din profilul furnizorului. */
+function _applyProfileInclVat(profile) {
+    _syncInclVatToggle();
+    if (isVATRegistered()) setPricesInclVat(!!profile?.pricesInclVat);
 }
 
 window.updateVATRow = function(rowId, source) {
@@ -3660,21 +3521,6 @@ function updatePartyXML(xmlDoc, isSupplier, partyData) {
     parentElement.appendChild(partyElement);
 }
 
-function getAllowanceCharges() {
-    const charges = [];
-    document.querySelectorAll('.allowance-charge').forEach((item, index) => {
-        charges.push({
-            isCharge: document.querySelector(`[name="chargeType${index}"]`).value === 'true',
-            reasonCode: document.querySelector(`[name="chargeReasonCode${index}"]`).value,
-            reason: document.querySelector(`[name="chargeReason${index}"]`).value,
-            amount: Number(getRaw(document.querySelector(`[name="chargeAmount${index}"]`)).toString()),
-            vatRate: Number(getRaw(document.querySelector(`[name="chargeVatRate${index}"]`)).toString()),
-            vatTypeId: document.querySelector(`[name="chargeVatType${index}"]`).value || 'S'
-        });
-    });
-    return charges;
-}
-
 function updateAllowanceCharges(xmlDoc) {
     const currencyID = document.querySelector('[name="documentCurrencyCode"]').value.toUpperCase() || 'RON';
     
@@ -3687,8 +3533,9 @@ function updateAllowanceCharges(xmlDoc) {
         const allowanceElement = createXMLElement(xmlDoc, XML_NAMESPACES.cac, "cac:AllowanceCharge");
         
         const isCharge = document.querySelector(`[name="chargeType${index}"]`).value === 'true';
-        const amount = Number(getRaw(document.querySelector(`[name="chargeAmount${index}"]`)).toString());
-        const baseAmount = Number(getRaw(document.querySelector(`[name="chargeBaseAmount${index}"]`)).toString());
+        const ca = chargeAmounts(index);
+        const amount = Number(ca.net.toString());
+        const baseAmount = Number(ca.base.toString());
         const reasonCode = document.querySelector(`[name="chargeReasonCode${index}"]`).value;
         const reason = document.querySelector(`[name="chargeReason${index}"]`).value;
         const vatTypeId = document.querySelector(`[name="chargeVatType${index}"]`).value;
@@ -3758,17 +3605,18 @@ function updateLineItems(xmlDoc) {
         // XML: canonic cu punct, cantitate cu 3 zecimale (ca înainte), cota cu 2
         const quantity = formatRaw(getRaw(document.querySelector(`[name="quantity${index}"]`)), 3);
         const unitCode = document.querySelector(`[name="unit${index}"]`)?.value || 'EA';
-        const price = formatRaw(getRaw(document.querySelector(`[name="price${index}"]`)), DP_PRICE);
+        const amounts = lineAmounts(index);
+        const price = formatRaw(amounts.price, DP_PRICE);
         const description = document.querySelector(`[name="description${index}"]`)?.value || '';
         const itemDescription = document.querySelector(`[name="itemDescription${index}"]`)?.value || '';
         const vatType = document.querySelector(`[name="vatType${index}"]`)?.value || 'S';
         const vatRate = vatType === 'AE' ? '0.00' : 
             formatRaw(getRaw(document.querySelector(`[name="vatRate${index}"]`)), 2);
-        const lineDiscount = Number(getRaw(document.querySelector(`[name="lineDiscount${index}"]`)).toString());
-        
-        // Calculează valorile liniei
-        const baseLineAmount = quantity * price;
-        const lineAmount = roundNumber(baseLineAmount - lineDiscount);
+        const lineDiscount = Number(amounts.discount.toString());
+
+        // Valorile liniei (fără TVA), din același calcul ca totalurile
+        const baseLineAmount = Number(amounts.q.times(amounts.price).toString());
+        const lineAmount = Number(amounts.net.toString());
 
         // Adaugă elementele liniei
         invoiceLine.appendChild(createXMLElement(xmlDoc, XML_NAMESPACES.cbc, "cbc:ID", (index + 1).toString()));
@@ -4448,19 +4296,13 @@ function validateMath() {
     // Per-line: computed line net vs XML loaded LineExtensionAmount.
     document.querySelectorAll('.line-item').forEach(item => {
         const idx = item.dataset.index;
-        const qtyInput = document.querySelector(`[name="quantity${idx}"]`);
-        const priceInput = document.querySelector(`[name="price${idx}"]`);
-        const discountInput = document.querySelector(`[name="lineDiscount${idx}"]`);
-        if (!qtyInput || !priceInput) return;
+        if (!document.querySelector(`[name="quantity${idx}"]`) || !document.querySelector(`[name="price${idx}"]`)) return;
+        const a = lineAmounts(idx);
+        const computed = a.net;
 
-        const qty = getRaw(qtyInput);
-        const price = getRaw(priceInput);
-        const discount = discountInput ? getRaw(discountInput) : new Big('0');
-        const computed = qty.times(price).minus(discount);
-
-        // Update vizibilul "Total linie" la valoarea recalculată.
+        // „Total linie”: valoarea fără TVA sau, cu prețuri cu TVA inclus, cea cu TVA
         const totalEl = item.querySelector(`[data-line-total-index="${idx}"]`);
-        if (totalEl) totalEl.textContent = format2(computed.round(2, 1));
+        if (totalEl) totalEl.textContent = format2(a.gross ?? a.net);
 
         const badgeEl = item.querySelector(`[data-line-badge-index="${idx}"]`);
         if (!badgeEl) return;
@@ -4474,10 +4316,11 @@ function validateMath() {
         }
         const displayed = parseStrictOr(xmlAmt, '0');
         const eps = _a11Tolerance(item);
-        _a11SetBadge(badgeEl, computed.round(2, 1), displayed, eps);
+        _a11SetBadge(badgeEl, computed, displayed, eps);
     });
 
-    // Per-VAT-row: computed (base*rate/100) vs vat-amount input.
+    // Per-VAT-row: computed (base*rate/100; cu TVA inclus, Σ TVA articole) vs vat-amount input.
+    const inclBreakdown = inclVat() ? computeInvoice().vatBreakdown : null;
     document.querySelectorAll('.vat-row').forEach(row => {
         const typeSelect = row.querySelector('.vat-type');
         const baseInput = row.querySelector('.vat-base');
@@ -4491,9 +4334,10 @@ function validateMath() {
         const rate = getRaw(rateInput);
         const displayed = getRaw(amountInput);
 
-        const computed = (type === 'S')
-            ? base.times(rate).div(100).round(2, 1)
-            : new Big('0');
+        const inclEntry = inclBreakdown?.get(`${rate.toFixed(2)}-${type}`);
+        const computed = (type !== 'S') ? new Big('0')
+            : inclEntry ? new Big(String(inclEntry.vatAmount))
+            : base.times(rate).div(100).round(2, 1);
         const eps = _a11Tolerance(row);
         _a11SetBadge(badgeEl, computed, displayed, eps);
     });
@@ -4593,8 +4437,11 @@ window.showToast = showToast;
 function collectInvoiceDataForBR() {
     const lineItemEls = Array.from(document.querySelectorAll('.line-item')).filter(el => !isEmptyLineItem(el));
 
+    const incl = inclVat();
     const lineItems = lineItemEls.map(el => {
         const idx = el.dataset.index;
+        // cu TVA inclus regulile văd valorile fără TVA din XML (prețul și totalul liniei)
+        const a = incl ? lineAmounts(idx) : null;
         const qEl = document.querySelector(`[name="quantity${idx}"]`);
         const pEl = document.querySelector(`[name="price${idx}"]`);
         const dEl = document.querySelector(`[name="lineDiscount${idx}"]`);
@@ -4603,11 +4450,11 @@ function collectInvoiceDataForBR() {
             index: parseInt(idx, 10),
             description: (document.querySelector(`[name="description${idx}"]`)?.value || '').trim(),
             quantity: qEl ? (qEl.dataset.raw || qEl.value) : '',
-            unitPrice: pEl ? (pEl.dataset.raw || pEl.value) : '',
-            discount: dEl ? (dEl.dataset.raw || dEl.value || '0') : '0',
+            unitPrice: a ? a.price.toString() : pEl ? (pEl.dataset.raw || pEl.value) : '',
+            discount: a ? a.discount.toString() : dEl ? (dEl.dataset.raw || dEl.value || '0') : '0',
             vatType: (document.querySelector(`[name="vatType${idx}"]`)?.value || ''),
             vatRate: getRaw(document.querySelector(`[name="vatRate${idx}"]`)).toString(),
-            lineTotal: tEl ? tEl.textContent.replace(/[^\d,.-]/g, '') : '0',
+            lineTotal: a ? a.net.toFixed(2) : tEl ? tEl.textContent.replace(/[^\d,.-]/g, '') : '0',
         };
     });
 
@@ -5056,8 +4903,8 @@ window.lookupCif = async function(party) {
 // ============================================================================
 // Descarcă PDF: PDF cu text real (jsPDF + font DejaVu cu diacritice), vezi js/pdf.js.
 // ============================================================================
-import { buildInvoicePdf } from './pdf.js?v=0.9-beta-52';
-import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-52';
+import { buildInvoicePdf } from './pdf.js?v=0.9-beta-53';
+import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-53';
 
 window.downloadPDF = async function() {
     if (!currentInvoice) {
@@ -5075,7 +4922,7 @@ window.downloadPDF = async function() {
                 const idx = el.dataset.index;
                 if (!d.items[i]) return;
                 const pEl = document.querySelector(`[name="price${idx}"]`);
-                if (pEl) d.items[i].price = formatDp(getRaw(pEl), DP_PRICE);
+                if (pEl && !d.pricesInclVat) d.items[i].price = formatDp(getRaw(pEl), DP_PRICE);
                 const t = document.querySelector(`[name="vatType${idx}"]`)?.value;
                 d.items[i].vatRate = t && t !== 'S' ? t : formatDp(getRaw(document.querySelector(`[name="vatRate${idx}"]`)), DP_RATE);
             });
@@ -5301,6 +5148,10 @@ window.generateNewInvoice = function() {
     const oldDue = ro(document.querySelector('[name="dueDate"]')?.value);
     const dueDays = oldIssue && oldDue ? Math.round((oldDue - oldIssue) / 86400000) : null;
 
+    // Cu prețuri cu TVA inclus, valorile tastate (cu TVA) se pun la loc exact după drumul prin XML
+    const inclKept = keep && inclVat() && ['price', 'lineDiscount', 'chargeAmount', 'chargeBaseAmount']
+        .map(n => [...document.querySelectorAll(`[name^="${n}"]`)].map(el => el.dataset.raw ?? el.value));
+
     // Creează o factură goală (sau din formularul curent) și populează formularul
     currentInvoice = createEmptyInvoice();
     if (keep) fillXmlFromForm(currentInvoice);
@@ -5338,6 +5189,17 @@ window.generateNewInvoice = function() {
             const el = document.querySelector(`[name="${f}"]`);
             if (el && profil[f] !== undefined) el.value = profil[f];
         });
+    }
+    if (inclKept) {
+        ['price', 'lineDiscount', 'chargeAmount', 'chargeBaseAmount'].forEach((n, k) =>
+            document.querySelectorAll(`[name^="${n}"]`).forEach((el, i) => { if (inclKept[k][i] !== undefined) setRaw(el, inclKept[k][i], n === 'price' ? DP_PRICE : 2); }));
+        _setInclVatState(true);
+        _syncInclVatToggle();
+        updateTotals();
+    } else if (!keep) {
+        _applyProfileInclVat(profil);
+    } else {
+        _syncInclVatToggle();
     }
 
     if (!keep) addLineItem();
@@ -5488,16 +5350,18 @@ function _applyCatalogItem(item, lineIndex) {
     set('description', item.name);
     set('unit', item.unit);
 
-    const priceEl = document.querySelector(`[name="price${lineIndex}"]`);
-    if (priceEl && item.price) {
-        setRaw(priceEl, item.price, DP_PRICE);
-    }
-
     const vatTypeEl = document.querySelector(`[name="vatType${lineIndex}"]`);
     if (vatTypeEl && item.vatType) vatTypeEl.value = item.vatType;
 
     const vatRateEl = document.querySelector(`[name="vatRate${lineIndex}"]`);
     if (vatRateEl && item.vatRate !== undefined) setRaw(vatRateEl, item.vatRate, DP_RATE);
+
+    // catalogul ține prețul fără TVA; cu TVA inclus se reface prețul cu TVA (exact până la 4 zecimale)
+    const priceEl = document.querySelector(`[name="price${lineIndex}"]`);
+    if (priceEl && item.price) {
+        const net = parseStrictOr(item.price, '0');
+        setRaw(priceEl, inclVat() ? grossPrice(net, _rateOf(vatTypeEl, vatRateEl).rate, 4) : net, DP_PRICE);
+    }
 
     if (item.description) {
         const descEl = document.querySelector(`[name="itemDescription${lineIndex}"]`);
@@ -5573,7 +5437,8 @@ window.saveLineToLocalCatalog = async function(lineIndex) {
     const product = {
         name,
         unit:        unitEl?.value         || 'EA',
-        price:       priceEl?.dataset?.raw || priceEl?.value || '0',
+        // prețul fără TVA (cu TVA inclus: 6 zecimale), structura catalogului rămâne aceeași
+        price:       inclVat() ? lineAmounts(lineIndex).price.toString() : (priceEl?.dataset?.raw || priceEl?.value || '0'),
         vatType:     vatTypeEl?.value      || 'S',
         vatRate:     vatRateEl ? getRaw(vatRateEl).toString() : '21',
         description: descEl?.value        || '',
@@ -5615,10 +5480,31 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-52';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-53';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();
+
+// Cu prețuri cu TVA inclus, factura tipărită (standard, compact, PDF) arată prețul fără TVA cu 4 zecimale
+// (obligatoriu, Codul fiscal art. 319), coloana „Preț cu TVA”, reducerea și valoarea liniei fără TVA.
+{
+    const collect = printHandler.collectInvoiceData.bind(printHandler);
+    printHandler.collectInvoiceData = () => {
+        const d = collect();
+        if (!inclVat()) return d;
+        d.pricesInclVat = true;
+        document.querySelectorAll('.line-item').forEach((el, i) => {
+            const it = d.items[i];
+            if (!it) return;
+            const a = lineAmounts(el.dataset.index);
+            it.price = formatDp(a.price, 4);
+            it.priceGross = formatDp(a.priceGross, [2, 4]);
+            it.discount = a.discount.eq(0) ? '' : format2(a.discount);
+            it.totalAmount = format2(a.net);
+        });
+        return d;
+    };
+}
 
 // Initialize when the document is ready
 document.addEventListener('DOMContentLoaded', () => {

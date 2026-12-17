@@ -147,6 +147,7 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 109 | Stergerea unui articol se poate anula din toast: revine pe pozitie cu valori, totaluri si XML identice | line-items: stergerea se poate anula |
 | 110 | Confirmare la inchiderea paginii doar cu modificari nesalvate (nu dupa deschidere, nu dupa Salveaza XML) | unsaved-changes (3 teste) |
 | 111 | Logo si certificari (branding.spec.ts): meniul Tipareste / PDF (tiparire, Descarca PDF, model Clasic implicit, alegerea se pastreaza); fereastra: logo BMP taiat la continut si salvat PNG, fisier care nu e imagine = eroare, max. 6 certificari (a 7-a refuzata, + Adauga inactiv), ✕ sterge, Sterge profil nu le atinge; PDF: fara imagini cand lipsesc, titlul la locul lui pe fiecare model, logo doar pe pagina 1, certificarile pe fiecare pagina fara text dedesubt (45 articole), Antet lat cu certificarile sub antet; tiparire Standard/Compact: logo deasupra titlului, subsol cu loc rezervat (tfoot), Antet lat si Centrat; Antet lat: certificarile in antet, deasupra liniei albastre (pica pe beta-51); titlul/numarul/datele nu intra sub QR (Standard, Compact; Compact pica pe beta-51). 13 din 16 pica pe beta-50 (cele 3 care trec verifica ca fara logo nu se schimba nimic) | branding (18 teste) |
+| 112 | Preturi cu TVA inclus (docs/plan-pret-cu-tva-inclus.md): cele 3 exemple din plan (valori pe articol, totaluri, PriceAmount cu 6 zecimale, discount fara TVA, TaxExclusive + TVA = TaxInclusive = Payable = suma valorilor cu TVA, BR-CO-10); schimbarea cotei pastreaza pretul cu TVA; cote Z/E; reduceri pe factura cu TVA; comutator ascuns la neplatitor; pornit/oprit converteste preturile; incarcare XML = oprit, pornit = 121,00/55,50 cu acelasi total; Factura Noua cu Pastreaza (preturi exacte) si fara (din profil); catalog: salveaza fara TVA 6 zecimale, aplica cu TVA; BR-CO-17 (TVA scris de mana, diferenta de cel putin 1 leu); tiparire standard/compact si PDF cu coloana Pret cu TVA, fara ea cand e oprit; ANAF real accepta Ex3; erori BR proaspete; asezare la 1280, 390, 412. 16 din 17 pica pe beta-52 (cel care trece: tiparirea fara coloana) | pret-cu-tva-inclus (17 teste); br-fresh: Preturi cu TVA inclus; anaf-validare-reala: Ex3; visual: 5 stari |
 
 ## Verificare de asezare (visual/visual.spec.ts)
 
@@ -157,9 +158,9 @@ Dovedit pe bug-urile vechi: ✕ lipit de sageata (cf01479), „Salvează profil�
 
 Stari: formular gol; factura incarcata; factura noua completata; calendar; detalii+identificari; reduceri/taxe; eroare IBAN;
 defalcare cu scutiri; defalcare K/G; sectiune livrare completata; modal Factura Noua; meniul Tipareste; articol extins cu discount;
-banner an nou; toast; panou BR extins; sidebar multi-fisier; print standard/compact (si cu livrare);
-mobil 390x844 (formular gol, factura incarcata, totaluri + Tipareste, acordeon, pasul Furnizor);
-mobil 412x915 (antet + totaluri, articole, erori Furnizor, titlu fix, dupa Cauta ANAF, Livrare fara tara, pasul 5 derulat).
+banner an nou; toast; panou BR extins; sidebar multi-fisier; print standard/compact (si cu livrare, si cu pret cu TVA); preturi cu TVA inclus (articole + totaluri);
+mobil 390x844 (preturi cu TVA inclus, formular gol, factura incarcata, totaluri + Tipareste, acordeon, pasul Furnizor);
+mobil 412x915 (preturi cu TVA inclus, antet + totaluri, articole, erori Furnizor, titlu fix, dupa Cauta ANAF, Livrare fara tara, pasul 5 derulat).
 
 ## Neacoperit
 

@@ -161,10 +161,11 @@ export async function buildInvoicePdf(d) {
         { key: 'description', label: 'Denumire', w: 0 },
         { key: 'unit', label: 'UM', w: 12 },
         { key: 'quantity', label: 'Cant.', w: 18, right: true },
-        { key: 'price', label: 'Preț unit.', w: 24, right: true },
+        { key: 'price', label: d.pricesInclVat ? 'Preț fără TVA' : 'Preț unit.', w: 24, right: true },
+        ...(d.pricesInclVat ? [{ key: 'priceGross', label: 'Preț cu TVA', w: 22, right: true }] : []),
         ...(hasDiscount ? [{ key: 'discount', label: 'Reducere', w: 20, right: true }] : []),
         { key: 'vatRate', label: 'TVA %', w: 13, right: true },
-        { key: 'totalAmount', label: 'Valoare', w: 25, right: true },
+        { key: 'totalAmount', label: d.pricesInclVat ? 'Val. fără TVA' : 'Valoare', w: 25, right: true },
     ];
     cols[1].w = (R - M) - cols.reduce((s, c) => s + c.w, 0);
     let x = M; cols.forEach(c => { c.x = x; x += c.w; });

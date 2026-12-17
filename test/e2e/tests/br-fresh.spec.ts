@@ -123,6 +123,29 @@ test.describe('erorile BR nu raman vechi dupa nicio actiune (desktop)', () => {
     await expectFresh(page, 'stergere articol');
   });
 
+  test('Preturi cu TVA inclus: comutator, produs din catalog, Factura Noua cu „Pastreaza”', async ({ page }) => {
+    await openWithFixture(page);
+    await page.evaluate(async () => {
+      const m = await import('/js/catalog.js');
+      await m.catalogAdd({ name: 'Servicii consultanta', unit: 'EA', price: '150', vatType: 'S', vatRate: '21' });
+    });
+    await page.locator('#pricesInclVat').check();
+    await expectFresh(page, 'comutator pornit');
+    await page.getByRole('button', { name: 'Adaugă Articol' }).click();
+    const desc = page.locator('[name="description2"]');
+    await desc.pressSequentially('Serv');
+    await page.locator('.catalog-dropdown .catalog-dropdown-item').first().dispatchEvent('mousedown');
+    await expect(page.locator('[name="price2"]')).toHaveValue('181,50');
+    await expectFresh(page, 'catalog cu TVA inclus');
+    await page.getByRole('button', { name: 'Factură Nouă' }).click();
+    await page.locator('#seq-keep').check();
+    await page.locator('#btnGenerateInvoice').click();
+    await expect(page.locator('#pricesInclVat')).toBeChecked();
+    await expectFresh(page, 'factura noua + pastreaza, cu TVA inclus');
+    await page.locator('#pricesInclVat').uncheck();
+    await expectFresh(page, 'comutator oprit');
+  });
+
   test('judet, tip factura, livrare, reducere', async ({ page }) => {
     await openWithFixture(page);
     await page.locator('[name="customerCountrySubentity"]').selectOption('RO-CT');

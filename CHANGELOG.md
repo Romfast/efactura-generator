@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9-beta-53 - 17.12.2026
+
+### Added
+- „Prețuri cu TVA inclus” (B2C): comutator în capul secțiunii Articole, pentru toată factura; starea implicită se salvează în profilul furnizorului. Prețul, discountul și reducerile/taxele pe factură se scriu cu TVA, ca pe bonul fiscal. TVA-ul se calculează pe fiecare articol (TVA = valoare × cotă / (100 + cotă), rotunjit la ban); totalul facturii este exact suma valorilor cu TVA. Prețul fără TVA intră în XML cu 6 zecimale.
+- Comutatorul e ascuns la furnizorul neplătitor de TVA. La încărcarea unui XML pornește oprit; pornit, prețurile se reafișează cu TVA. Factură Nouă cu „Păstrează” păstrează comutatorul și prețurile exacte. Catalogul salvează în continuare prețul fără TVA.
+- Tipărire (standard, compactă) și PDF: coloana „Preț cu TVA”, doar când comutatorul e pornit; prețul fără TVA rămâne, cu 4 zecimale.
+- Regula BR-CO-17: TVA-ul unei cote, scris de mână, care diferă cu cel puțin 1 leu de bază × cotă e eroare (ANAF tolerează sub 1 leu).
+
+### Changes
+- Valoarea fiecărui articol se rotunjește la ban înainte de însumare (și fără comutator), ca suma liniilor din XML să fie egală cu totalul.
+
 ## 0.9-beta-52 - 16.12.2026
 
 ### Fixed

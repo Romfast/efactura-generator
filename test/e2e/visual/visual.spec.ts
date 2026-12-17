@@ -133,6 +133,16 @@ test.describe('modale, meniuri, panouri', () => {
     await shot(page.locator('.line-items'), 'articol-extins-discount');
   });
 
+  test('Preturi cu TVA inclus: comutator pornit, etichete „cu TVA”, total linie cu TVA', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('#pricesInclVat').check();
+    await page.getByRole('button', { name: /Detalii Suplimentare/ }).first().click();
+    await page.locator('[name="lineDiscount0"]').fill('5');
+    await page.locator('h1').click();
+    await shot(page.locator('.line-items'), 'pret-cu-tva-articole');
+    await shot(page.locator('.totals'), 'pret-cu-tva-totaluri');
+  });
+
   test('articol cu detaliile inchise: Salveaza in catalog langa Detalii Suplimentare', async ({ page, context }) => {
     await openStableWithFixture(page, context);
     await shot(page.locator('.line-item').first(), 'articol-catalog-detalii-inchise');
@@ -229,6 +239,22 @@ test.describe('previzualizare tiparire', () => {
   }
 
   for (const label of ['standard', 'compact']) {
+    test(`print ${label} cu preturi cu TVA inclus (coloana Pret cu TVA)`, async ({ page, context }) => {
+      await openStableWithFixture(page, context);
+      await page.locator('#pricesInclVat').check();
+      await page.getByRole('button', { name: /Detalii Suplimentare/ }).first().click();
+      await page.locator('[name="lineDiscount0"]').fill('5');
+      await page.locator('h1').click();
+      await page.locator('#btnPrintMenu').click();
+      const popupP = context.waitForEvent('page');
+      await page.locator(`[data-action="print"][data-template="${label}"]`).click();
+      const popup = await popupP;
+      await popup.waitForLoadState('load');
+      await expect(popup.locator('.items-table thead')).toContainText('Preț cu TVA');
+      await waitFonts(popup);
+      await shot(popup, `print-${label}-pret-cu-tva`, { fullPage: true });
+    });
+
     test(`print ${label} cu livrare`, async ({ page, context }) => {
       await openStableWithFixture(page, context, 'factura-k-livrare.xml');
       await page.locator('#btnPrintMenu').click();
@@ -261,6 +287,15 @@ test.describe('mobil 390x844', () => {
     await expect(page.locator('.line-item').first().getByRole('button', { name: 'Salvează în catalog' })).toBeVisible();
     await page.locator('.line-item').first().evaluate(el => el.scrollIntoView({ block: 'center' }));
     await shot(page.locator('.line-item').first(), 'mobil-articol-catalog');
+  });
+
+  test('Preturi cu TVA inclus: comutator si articol deschis (mobil 390)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('[data-m-sec="lines"] > .section-title').tap();
+    await page.locator('#inclVatToggle').tap();
+    await expect(page.locator('#pricesInclVat')).toBeChecked();
+    await page.locator('#lineItems .m-line-head').first().tap();
+    await shot(page.locator('[data-m-sec="lines"]'), 'mobil-pret-cu-tva');
   });
 
   test('fereastra Logo si certificari (mobil 390)', async ({ page, context }) => {
@@ -357,6 +392,16 @@ test.describe('mobil 412x915', () => {
     await shot(page.locator('.header'), 'mobil412-antet');
     await page.locator('.totals').scrollIntoViewIfNeeded();
     await shot(page.locator('.totals'), 'mobil412-totaluri');
+  });
+
+  test('Preturi cu TVA inclus: comutator in capul Articole, prima linie deschisa, a doua pliata (mobil 412)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('[data-m-sec="lines"] > .section-title').tap();
+    await page.locator('#inclVatToggle').tap();
+    await expect(page.locator('#pricesInclVat')).toBeChecked();
+    await page.locator('#lineItems .m-line-head').first().tap();
+    await expect(page.locator('#lineItems .m-line-head').nth(1)).toContainText('cu TVA');
+    await shot(page.locator('[data-m-sec="lines"]'), 'mobil412-pret-cu-tva');
   });
 
   test('articole: prima linie deschisa, a doua pliata (✕ langa sageata)', async ({ page, context }) => {

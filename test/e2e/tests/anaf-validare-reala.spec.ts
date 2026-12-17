@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {
   localOnly, openApp, openWithFixture, loadXmlFile, saveXml, setField, setLineVat, recalc, DOCS_DIR,
-  newInvoiceFilled, addLine,
+  newInvoiceFilled, addLine, fillLine,
 } from '../helpers/ui';
 
 localOnly(test);
@@ -205,6 +205,18 @@ test.describe('validare XML la ANAF real (FACT1)', () => {
     const xml = await saveClean(page);
     expect(xml.match(/<cac:InvoiceLine>/g)).toHaveLength(1);
     await expectAnafOk(request, xml, 'factura noua cu rand gol');
+  });
+
+  test('preturi cu TVA inclus, Ex3 din plan (11% + 21%, discount pe linie, total 148,53)', async ({ page, request }) => {
+    await newInvoiceFilled(page);
+    await page.locator('#pricesInclVat').check();
+    await fillLine(page, 0, { description: 'Pizza', quantity: '2', price: '45,50', vatRate: '11' });
+    await addLine(page, { description: 'Bere', quantity: '3', price: '12,99', vatRate: '21' });
+    await addLine(page, { description: 'Desert', quantity: '1', price: '17,90', vatRate: '11', discount: '1,79' });
+    await addLine(page, { description: 'Ambalaj', quantity: '5', price: '0,49', vatRate: '21' });
+    const xml = await saveClean(page);
+    expect(xml).toContain('<cbc:PayableAmount currencyID="RON">148.53</cbc:PayableAmount>');
+    await expectAnafOk(request, xml, 'preturi cu TVA inclus Ex3');
   });
 
   test('factura noua cu mai multe linii si cote diferite', async ({ page, request }) => {

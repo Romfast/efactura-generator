@@ -1,13 +1,13 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-52';
-import { getBranding } from './branding.js?v=0.9-beta-52';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-53';
+import { getBranding } from './branding.js?v=0.9-beta-53';
 
 export class InvoicePrintHandler {
     constructor() {
         this.printWindow = null;
         this.formatter = new InvoiceFormatter();
         this.templates = {
-            standard: './templates/print.html?v=0.9-beta-52',
-            compact: './templates/print-compact.html?v=0.9-beta-52'
+            standard: './templates/print.html?v=0.9-beta-53',
+            compact: './templates/print-compact.html?v=0.9-beta-53'
         };
         this.currentTemplate = 'standard';
     }
@@ -303,8 +303,15 @@ export class InvoicePrintHandler {
 
         // Line items - use formatted values from data
         const hasDiscount = data.items.some(i => i.discount);
-        if (hasDiscount) doc.querySelector('.items-table thead th:nth-child(5)')
-            .insertAdjacentHTML('afterend', '<th>Reducere</th>');
+        const priceTh = doc.querySelector('.items-table thead th:nth-child(5)');
+        if (hasDiscount) priceTh.insertAdjacentHTML('afterend', '<th>Reducere</th>');
+        // Prețuri cu TVA inclus: prețul fără TVA rămâne, plus coloana „Preț cu TVA”
+        const incl = !!data.pricesInclVat;
+        if (incl) {
+            priceTh.textContent = 'Preț fără TVA';
+            priceTh.insertAdjacentHTML('afterend', '<th>Preț cu TVA</th>');
+            doc.querySelector('.items-table thead th:last-child').textContent = 'Total fără TVA';
+        }
         doc.getElementById('print-items').innerHTML = data.items.map(item => `
             <tr>
                 <td>${item.number}</td>
@@ -312,6 +319,7 @@ export class InvoicePrintHandler {
                 <td>${item.unit}</td>
                 <td class="number-cell">${item.quantity}</td>
                 <td class="number-cell">${item.price}</td>
+                ${incl ? `<td class="number-cell">${item.priceGross}</td>` : ''}
                 ${hasDiscount ? `<td class="number-cell">${item.discount ? '-' + item.discount : ''}</td>` : ''}
                 <td class="number-cell">${item.vatRate}%</td>
                 <td class="number-cell">${item.totalAmount}</td>

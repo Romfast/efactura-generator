@@ -1,7 +1,7 @@
 // Ergonomie: bară jos, foaie de erori, „Mai multe” (mobil ≤720px), plus comun cu desktopul:
 // lista TVA combinată (tip + cotă) a articolului și secțiunile opționale goale afișate ca cipuri.
 // Modulul doar comută clase/atribute; nu păstrează referințe la elemente (formularul se reconstruiește).
-import { getRaw, setRaw, format2, formatDp, DP_RATE } from './numeric.js?v=0.9-beta-52';
+import { getRaw, setRaw, format2, formatDp, DP_RATE } from './numeric.js?v=0.9-beta-53';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -66,7 +66,7 @@ function refreshLines(violations) {
         const vt = f('vatType')?.value;
         const vat = vt && vt !== 'S' ? `TVA ${vt}` : `TVA ${getRaw(f('vatRate')).toString()}%`;
         head.firstElementChild.textContent = f('description')?.value.trim() || 'Articol nou';
-        head.lastElementChild.textContent = `${formatDp(getRaw(f('quantity')), [0, 3])} ${um} × ${format2(getRaw(f('price')))} · ${vat}`;
+        head.lastElementChild.textContent = `${formatDp(getRaw(f('quantity')), [0, 3])} ${um} × ${format2(getRaw(f('price')))}${document.body.classList.contains('incl-vat') ? ' cu TVA' : ''} · ${vat}`;
         head.setAttribute('aria-expanded', line.classList.contains('m-line-open'));
         line.classList.toggle('m-err', bad.has(line));
     });
@@ -368,7 +368,7 @@ document.addEventListener('click', (e) => {
     if (e.target.closest('.m-bar-back')) { setStep(Math.max(1, curStep() - 1)); return; }
     if (e.target.closest('.m-bar-next')) { setStep(Math.min(5, curStep() + 1)); return; }
     const title = e.target.closest('[data-m-sec] > .section-title');
-    if (title && !e.target.closest('button') && document.body.classList.contains('m-acc')) {
+    if (title && !e.target.closest('button, label') && document.body.classList.contains('m-acc')) {
         const sec = title.parentElement;
         openSection(sec.classList.contains('m-open') ? null : sec);
         mobileRefresh(lastViolations);
