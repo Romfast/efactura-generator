@@ -267,3 +267,19 @@ test.describe('round-trip fixture -> aplicatie -> ANAF real', () => {
     });
   }
 });
+
+test.describe('pagina Facturi (E2) -> ANAF real', () => {
+  test('factura duplicata din lista (numar nou, data de azi) trece la ANAF', async ({ page, request }) => {
+    await openWithFixture(page);
+    await saveClean(page);
+    await page.locator('#btnAppMenu').click();
+    await page.locator('#app-menu-list').click();
+    await page.locator('#list-period').selectOption('all');
+    await page.locator('#list-body .list-row .list-more').first().click();
+    await page.locator('#list-menu [data-act="dup"]').click();
+    await expect(page.locator('#invoiceForm')).toBeVisible();
+    const xml = await saveClean(page);
+    expect(xml).not.toContain('TST 0001');
+    await expectAnafOk(request, xml, 'duplicata din lista');
+  });
+});

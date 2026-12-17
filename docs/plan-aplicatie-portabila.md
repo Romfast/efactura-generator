@@ -39,6 +39,12 @@ Am ales eu (nu au fost întrebări; se pot schimba la cerere):
 - (E1, 17.12.2026) `window.efacturaApi` are, pe lângă funcțiile din listă, `currentInvoiceCopy`, `keepInclVatRaw` și `restoreInclVatRaw`, scoase din `generateNewInvoice` (același cod, folosit și de ciornă). `collectFormSummary` nu s-a adăugat: în E1 ciorna își ia numărul, clientul și totalul direct din câmpuri și din XML; se adaugă când îl cere o etapă.
 - (E1, 17.12.2026) Raportul restaurării: „Restaurare gata: adăugate N · identice M · diferite, păstrate cele din browser: K” (fără acordul la plural), cu lista numerelor dedesubt.
 - (E1, 17.12.2026) Fixturile de format `fixtures/backup/backup-v1.zip` și `fixtures/db/v2.json` se generează din aplicație cu `MAKE_FIXTURES=1` (teste sărite altfel, în `app-backup.spec.ts` și `migrare.spec.ts`).
+- (E2, 17.12.2026) Pagina Facturi stă în aceeași pagină cu editorul: ☰ → Facturi pune `body.app-view-list`, care ascunde formularul, pașii și bara de jos de pe telefon, și butonul „Stornează” din antet. „Alege Fișier” și „Factură Nouă” rămân în antet și întorc la editor (orice factură pusă în editor, prin `efactura:invoice-loaded`).
+- (E2, 17.12.2026) Stornează din listă pune pe storno **numărul următor din serie și data de azi** (ca „Factură Nouă”), cu referința la factura stornată. Altfel stornoul ar avea numărul facturii stornate, iar „Salvează XML” ar înlocui factura în memorie. Pentru asta, `window.efacturaApi` are `nextInvoiceNumber()` (numărul din serie, fără să consume contorul) și `isUnsaved()`.
+- (E2, 17.12.2026) Factura cu modificări nesalvate: confirmarea dinaintea deschiderii alteia din listă e `confirm()` din browser („Factura din editor are modificări nesalvate. Le pierzi și deschizi alta?”), ca la Șterge.
+- (E2, 17.12.2026) O factură salvată cu „Prețuri cu TVA inclus” se deschide din listă ca la încărcarea XML-ului: comutatorul pornește oprit, prețurile fără TVA.
+- (E2, 17.12.2026) Tip „Storno” = tip 381 sau total de plată negativ; cipul arată și numărul facturii stornate, dacă există. Totalul de sus se face pe monede („… RON + … EUR”). Ciorna apare doar fără căutare și fără filtru de client, indiferent de perioadă.
+- (E2, 17.12.2026) Ordinea: data, apoi numărul, cea mai nouă sus. Căutarea ignoră diacriticele și literele mari.
 
 ## Arhitectura comună
 

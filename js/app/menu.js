@@ -1,5 +1,5 @@
 // js/app/menu.js — butonul ☰ din antet și sertarul cu secțiunile aplicației.
-// E1: Factură și Backup / Restaurare. Facturi, Clienți, Produse, Rapoarte apar în etapele lor.
+// E1: Factură și Backup / Restaurare; E2: Facturi. Facturi, Clienți, Produse, Rapoarte apar în etapele lor.
 // Se închide la alegere, la ✕ / ☰, la Esc și la clic în afara lui.
 
 let _btn, _nav, _backdrop;
@@ -73,4 +73,11 @@ export function setHint(id, text, warn = false) {
 /** Punctul de pe ☰: ceva cere atenție (backup vechi), vizibil și cu meniul închis. */
 export function setDot(on) {
     _btn?.classList.toggle('has-dot', !!on);
+}
+
+/** Secțiunea afișată acum (aria-current). */
+export function setCurrent(id) {
+    _nav?.querySelectorAll('.app-menu__item').forEach(b => {
+        if (b.id === `app-menu-${id}`) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
 }

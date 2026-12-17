@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9-beta-57 - 17.12.2026
+
+### Added
+- Pagina Facturi (etapa E2 din `docs/plan-aplicatie-portabila.md`): ☰ → Facturi arată facturile din memoria browserului. Pe desktop e un tabel (Număr, Data, Client, CUI, Total, Tip), pe telefon carduri. Are căutare după număr, client sau CUI (fără diacritice), perioadă (luna asta implicit, luna trecută, trimestrul, anul, tot, interval) și client. Sus apare „N facturi · total X RON”.
+- Ciorna nesalvată e primul rând; clic pe ea o pune în editor.
+- Clic pe o factură o deschide în editor. Meniul ⋯ (pe telefon se deschide de jos) are Deschide, Duplică (numărul următor din serie, data de azi, fără referințe), Stornează (număr nou, data de azi, referința la factura stornată), Descarcă XML și Șterge (cu confirmare și „Anulează”; se șterg și încasările ei).
+- Dacă factura din editor are modificări nesalvate, deschiderea alteia din listă cere confirmare.
+
 ## 0.9-beta-56 - 17.12.2026
 
 ### Changes

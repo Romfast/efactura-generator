@@ -43,7 +43,7 @@ Plan: `docs/plan-aplicatie-portabila.md`, machete: https://claude.ai/artifact/N5
 ### Etape
 - [x] **E0 Fără CDN:** gata în v0.9-beta-55 (17.12.2026) — Pikaday, fonturile Geist și biblioteca QR din tipărire aduse local (`js/vendor/`).
 - [x] **E1 Memorie + backup:** gata în v0.9-beta-56 (17.12.2026) — ciornă automată restaurată la redeschidere; la „Salvează XML” factura intră în memorie; Salvează backup (.zip) / Restaurează; amintire backup.
-- [ ] **E2 Listă facturi:** căutare, filtru perioadă/client/stare, redeschidere, duplicare, storno din listă.
+- [x] **E2 Listă facturi** (0.9-beta-57, 17.12.2026; stările vin în E4): căutare, filtru perioadă/client/stare, redeschidere, duplicare, storno din listă.
 - [ ] **E3 Adresar clienți + produse:** reținute automat la emitere, completare la tastare; istoric prețuri produse.
 - [ ] **E4 Stare factură + încasări:** ciornă → emisă → trimisă ANAF (bifă) → încasată total/parțial; restanțe și scadențe.
 - [ ] **E5 Recurente:** marcare „lunară”, propunere la deschidere.

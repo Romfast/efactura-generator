@@ -16,7 +16,7 @@
  *   cpvCode:     string — cod CPV (opțional, indexed)
  */
 
-import { openCatalog } from './storage.js?v=0.9-beta-56';
+import { openCatalog } from './storage.js?v=0.9-beta-57';
 
 /**
  * Adaugă sau actualizează un produs în catalog.

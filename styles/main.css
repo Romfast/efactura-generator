@@ -3274,3 +3274,87 @@ body.has-xml-sidebar .container {
     }
     .app-dialog__wide { min-height: 44px; }
 }
+
+/* ----------------------------------------------------------------------------
+   Pagina Facturi (E2, js/app/list.js): aceeași pagină, lista ascunde formularul.
+   ---------------------------------------------------------------------------- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+body.app-view-list #invoiceForm,
+body.app-view-list .m-steps,
+body.app-view-list .m-bar,
+body.app-view-list .header .button-danger { display: none !important; }
+.app-list[hidden] { display: none; }
+.app-list { display: flex; flex-direction: column; gap: var(--space-3); }
+.list-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.list-bar .form-input { width: auto; }
+#list-q { width: 340px; max-width: 100%; }
+.list-range { display: inline-flex; gap: var(--space-2); }
+.list-range[hidden] { display: none; }
+.list-sum { margin-left: auto; font-size: 13px; color: var(--text-muted); }
+.list-sum b { color: var(--text); }
+.list-table {
+    width: 100%; border-collapse: separate; border-spacing: 0; overflow: clip;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); font-size: 14px;
+}
+.list-table[hidden] { display: none; }
+.list-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-muted); padding: 10px 12px; background: var(--surface-muted); border-bottom: 1px solid var(--border); }
+.list-table td { padding: 10px 12px; border-bottom: 1px solid var(--surface-muted); vertical-align: middle; }
+.list-table tbody tr:last-child td { border-bottom: 0; }
+.list-row { cursor: pointer; }
+.list-row:hover td { background: var(--surface-muted); }
+.list-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.list-row.is-draft td { background: var(--primary-soft); }
+.list-table .list-total { text-align: right; white-space: nowrap; }
+.list-total.is-neg { color: var(--danger); }
+.list-num, .list-date, .list-cui { white-space: nowrap; }
+.list-act { width: 1%; text-align: right; }
+.list-chip { display: inline-block; border-radius: 12px; padding: 2px 9px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--border); color: var(--text); }
+.list-chip.is-storno { background: var(--danger-soft); color: #991b1b; }
+.list-more {
+    width: 36px; height: 32px; background: var(--surface); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md); cursor: pointer; font-size: 16px; line-height: 1; color: var(--text);
+}
+.list-more:hover { background: var(--surface-muted); }
+.list-empty { padding: var(--space-6) var(--space-4); text-align: center; color: var(--text-muted); background: var(--surface); border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); }
+.list-empty[hidden] { display: none; }
+.list-menu {
+    position: absolute; z-index: 950; width: 220px; padding: 6px; display: flex; flex-direction: column;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-modal);
+}
+.list-menu__item { min-height: 40px; padding: 8px 12px; text-align: left; background: none; border: 0; border-radius: var(--radius-md); font: 500 14px 'Geist', system-ui, sans-serif; color: var(--text); cursor: pointer; }
+.list-menu__item:hover, .list-menu__item:focus-visible { background: var(--surface-muted); outline: none; }
+.list-menu__item.is-danger { color: var(--danger); }
+.list-menu-backdrop { position: fixed; inset: 0; z-index: 940; }
+
+@media (max-width: 720px) {
+    .list-bar { display: grid; grid-template-columns: 1fr 1fr; }
+    #list-q { width: 100%; grid-column: 1 / -1; }
+    .list-bar .form-input { width: 100%; min-width: 0; }
+    .list-range { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; }
+    .list-range[hidden] { display: none; }
+    .list-sum { grid-column: 1 / -1; margin-left: 0; }
+    /* carduri: client + total sus, număr · dată + tip jos, ⋯ în dreapta */
+    .list-table, .list-table tbody { display: block; background: none; border: 0; border-radius: 0; overflow: visible; }
+    .list-table thead { display: none; }
+    .list-table tbody { display: flex; flex-direction: column; gap: var(--space-2); }
+    .list-row {
+        display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; column-gap: 6px; row-gap: 4px;
+        grid-template-areas: "client client total act" "num date type act";
+        background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px;
+    }
+    .list-row.is-draft { background: var(--primary-soft); }
+    .list-table td { padding: 0; border: 0; background: none !important; }
+    .list-client { grid-area: client; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .list-table .list-total { grid-area: total; font-weight: 600; }
+    .list-num { grid-area: num; font-size: 13px; color: var(--text-muted); }
+    .list-date { grid-area: date; font-size: 13px; color: var(--text-muted); }
+    .list-date::before { content: '· '; }
+    .list-cui { display: none; }
+    .list-type { grid-area: type; font-size: 13px; color: var(--text-muted); text-align: right; }
+    .list-act { grid-area: act; width: auto; padding-left: 6px; }
+    .list-more { width: 44px; height: 44px; }
+    /* meniul ⋯ se deschide de jos */
+    .list-menu { position: fixed; left: 0 !important; right: 0; bottom: 0; top: auto !important; width: auto; border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: var(--space-3); }
+    .list-menu__item { min-height: 48px; font-size: 16px; }
+    .list-menu-backdrop { background: rgba(15, 23, 42, 0.35); }
+}

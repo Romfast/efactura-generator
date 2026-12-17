@@ -180,6 +180,24 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | M17 | Erori BR actuale dupa „Continuă” ciorna | br-fresh: dupa Continuă |
 | M18 | Reducere noua: Baza goala, nu „undefined” | allowances-charges: campul Baza |
 
+## Pagina Facturi (E2, `app-lista.spec.ts`)
+
+| # | Ce | Unde |
+|---|----|------|
+| L1 | Lista goala: mesaj, formularul ascuns, ☰ → Factură il aduce inapoi | app-lista: goală |
+| L2 | Perioada (luna asta, luna trecuta, tot, interval), total cu Big, ordinea, storno cu total negativ | app-lista: perioadă |
+| L3 | Cautare numar / client fara diacritice / CUI, filtru client | app-lista: căutare |
+| L4 | Clic pe rand = deschide; „Salvează XML” din nou = acelasi XML, aceeasi inregistrare | app-lista: clic pe rând |
+| L5 | Duplică: numarul urmator, data de azi, fara referinte; XML trece la ANAF real | app-lista: Duplică; anaf-validare-reala: duplicata din lista |
+| L6 | Stornează din lista: numar nou, data de azi, cantitati negative, referinta; originalul ramane | app-lista: Stornează |
+| L7 | Descarcă XML = XML-ul din memorie | app-lista: Descarcă XML |
+| L8 | Șterge: confirmare, incasarile sterse, „Anulează” le pune la loc | app-lista: Șterge |
+| L9 | Ciorna primul rand, clic = ciorna in editor | app-lista: ciorna |
+| L10 | Modificari nesalvate: confirmare inainte de a deschide alta | app-lista: editor cu modificări |
+| L11 | Factură Nouă intoarce la editor; lista se actualizeaza dupa salvare in alt tab | app-lista |
+| L12 | Erori BR actuale dupa Deschide / Duplică / Stornează din lista | br-fresh: pagina Facturi (E2) |
+| L13 | Asezare: lista goala, plina (ciorna, storno), meniul ⋯, la 1280 / 390 / 412 | visual: pagina Facturi |
+
 ## Verificare de asezare (visual/visual.spec.ts)
 
 Fara capturi de referinta (ruleaza pe orice calculator). In fiecare stare, `shot()` verifica: fara derulare orizontala;

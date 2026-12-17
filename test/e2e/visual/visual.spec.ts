@@ -500,6 +500,33 @@ for (const [label, vp, pre] of [
       await shot(page, `${pre}banda-ciorna`);
     });
 
+    test('pagina Facturi: goală, plină (ciornă, storno), meniul ⋯', async ({ page, context }) => {
+      const base = fs.readFileSync(fx('factura-baza.xml'), 'utf8');
+      await openStable(page, context);
+      await page.evaluate(() => localStorage.setItem('efactura.profil.v1', JSON.stringify({ supplierVAT: 'RO76543210' })));
+      const go = async () => { await page.locator('#btnAppMenu').click(); await page.locator('#app-menu-list').click(); await expect(page.locator('#app-list')).toBeVisible(); };
+      await go();
+      await shot(page, `${pre}facturi-goala`);
+      const named = (n: string, name: string, cui: string, pay?: string) =>
+        xmlWithNumber(base, n, pay).replaceAll('CLIENT TEST SRL', name).replace('RO12345674', cui);
+      await seedDb(page, [
+        base,
+        named('TST 0002', 'ȘTEFĂNESCU SERVICE SRL CU UN NUME FOARTE LUNG DE FIRMĂ', 'RO11111110', '1785.00'),
+        named('TST 0003', 'GAMA COM SRL', 'RO22222229', '-119.00'),
+        named('TST 0004', 'Persoană fizică test', '', '632.80'),
+      ]);
+      await page.locator('#btnAppMenu').click();
+      await page.locator('#app-menu-invoice').click();
+      await setField(page, 'invoiceNumber', 'TST 0005');
+      await waitDraft(page);
+      await go();
+      await expect(page.locator('#list-body .list-row.is-draft')).toBeVisible();
+      await shot(page, `${pre}facturi-plina`);
+      await page.locator('#list-body .list-row:not(.is-draft) .list-more').first().click();
+      await expect(page.locator('#list-menu')).toBeVisible();
+      await shot(page, `${pre}facturi-meniu-rand`);
+    });
+
     test('banda de backup și fereastra Backup cu raportul restaurării', async ({ page, context }) => {
       const base = fs.readFileSync(fx('factura-baza.xml'), 'utf8');
       await openStable(page, context);

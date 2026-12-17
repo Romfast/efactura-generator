@@ -2,11 +2,12 @@
 // Încărcat de script.js cu import(); orice eroare aici lasă editorul să meargă ca înainte.
 // Legătura cu editorul: evenimentele efactura:xml-saved / efactura:invoice-loaded și window.efacturaApi.
 
-import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast, count } from './db.js?v=0.9-beta-56';
-import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-56';
-import { saveBackup, buildBackup, readBackup, previewRestore, restore, storageInfo, supplierCui } from './backup.js?v=0.9-beta-56';
-import { initMenu, setHint, setDot } from './menu.js?v=0.9-beta-56';
-import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-56';
+import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast, count } from './db.js?v=0.9-beta-57';
+import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-57';
+import { saveBackup, buildBackup, readBackup, previewRestore, restore, storageInfo, supplierCui } from './backup.js?v=0.9-beta-57';
+import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-57';
+import { initList, showList, hideList, refreshList } from './list.js?v=0.9-beta-57';
+import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-57';
 
 const BACKUP_DAYS = 7;
 const SNOOZE_MS = 24 * 3600 * 1000;
@@ -47,6 +48,7 @@ async function remember({ xml, number }) {
             return req(s.invoices.count());
         });
         broadcast('invoices');
+        refreshList();
         toast(`XML descărcat · factura ${number || data.number} e în memorie (${facturi(total)})`, 'success');
         if (!(await getMeta('noticeSeen'))) firstNotice();
         refreshBackup();
@@ -250,12 +252,32 @@ async function doRestore() {
         rep.innerHTML = lines.join('<br>');
         await fillBackupStats();
         refreshBackup();
+        refreshList();
     } catch (e) {
         rep.hidden = false;
         rep.className = 'app-dialog__report is-error';
         rep.textContent = e.message || String(e);
         btn.disabled = false;
     }
+}
+
+// ---------------------------------------------------------------------------
+// Editor ↔ pagina Facturi (aceeași pagină: lista ascunde formularul)
+// ---------------------------------------------------------------------------
+
+function showEditor() {
+    if (!document.body.classList.contains('app-view-list')) return;
+    document.body.classList.remove('app-view-list');
+    hideList();
+    setCurrent('invoice');
+    window.scrollTo(0, 0);
+}
+
+async function showListView() {
+    document.body.classList.add('app-view-list');
+    setCurrent('list');
+    window.scrollTo(0, 0);
+    await showList();
 }
 
 // ---------------------------------------------------------------------------
@@ -272,10 +294,14 @@ function acquire(opts) {
 
 async function start() {
     initMenu([
-        { id: 'invoice', label: 'Factură', current: true, onClick: () => document.getElementById('invoiceForm')?.scrollIntoView({ block: 'start' }) },
+        { id: 'invoice', label: 'Factură', current: true, onClick: showEditor },
+        { id: 'list', label: 'Facturi', onClick: showListView },
         { id: 'backup', label: 'Backup / Restaurare', sep: true, onClick: openBackupDialog },
     ]);
+    initList(showEditor);
     document.addEventListener('efactura:xml-saved', e => remember(e.detail || {}));
+    // orice factură pusă în editor (fișier, Factură Nouă, din listă) întoarce la editor
+    document.addEventListener('efactura:invoice-loaded', showEditor);
 
     try {
         await openDb();
@@ -297,7 +323,7 @@ async function start() {
         band('version', { kind: 'warn', title: 'Aplicația s-a actualizat în alt tab.', text: 'Reîncărcați pagina ca să continuați cu memoria.',
             actions: [{ label: 'Reîncarcă', primary: true, id: 'btnReloadVersion', onClick: () => location.reload() }] });
     });
-    onBroadcast(() => refreshBackup());
+    onBroadcast(() => { refreshBackup(); refreshList(); });
 
     const owner = navigator.locks ? await acquire({ ifAvailable: true }) : true;
     startDraft(owner);
@@ -313,4 +339,4 @@ async function start() {
 start().catch(e => console.warn('[app] pornire:', e));
 
 // pentru teste și pentru etapele următoare
-window.efacturaApp = { openBackupDialog, buildBackup, refreshBackup };
+window.efacturaApp = { openBackupDialog, buildBackup, refreshBackup, showListView, showEditor };

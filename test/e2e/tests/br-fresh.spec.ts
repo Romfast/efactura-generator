@@ -378,3 +378,29 @@ test.describe('erorile BR dupa „Continuă” ciorna (E1)', () => {
     await expectFresh(page, 'continua ciorna');
   });
 });
+
+test.describe('erorile BR dupa actiunile din pagina Facturi (E2)', () => {
+  for (const act of ['open', 'dup', 'storno'] as const) {
+    test(`Facturi → ⋯ → ${act}`, async ({ page }) => {
+      await openWithFixture(page);
+      await setField(page, 'customerName', '');
+      // factura cu o eroare intră în memorie direct (Salvează XML refuză facturile cu erori)
+      const xml = await page.evaluate(() => { const d = (window as any).efacturaApi.currentInvoiceCopy(); (window as any).efacturaApi.fillXmlFromForm(d); return new XMLSerializer().serializeToString(d); });
+      await page.evaluate(async (xml) => {
+        const db = await import('/js/app/db.js');
+        const rec = db.newInvoiceRecord(db.invoiceFromXml(xml), 'restore');
+        await db.tx(['invoices'], 'readwrite', (s: any) => db.req(s.invoices.put(rec)));
+      }, xml);
+      await page.getByRole('button', { name: 'Factură Nouă' }).click();
+      await page.locator('#btnGenerateInvoice').click();
+      await page.locator('#btnAppMenu').click();
+      await page.locator('#app-menu-list').click();
+      await page.locator('#list-period').selectOption('all');
+      await page.locator('#list-body .list-row .list-more').first().click();
+      await page.locator(`#list-menu [data-act="${act}"]`).click();
+      await expect(page.locator('#invoiceForm')).toBeVisible();
+      expect((await codes(page)).length).toBeGreaterThan(0);
+      await expectFresh(page, act);
+    });
+  }
+});
