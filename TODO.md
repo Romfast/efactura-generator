@@ -24,6 +24,9 @@ Istoricul a ce s-a făcut e în `CHANGELOG.md`; aici stă doar ce urmează.
 - [ ] **Pikaday local** → mutat în planul aplicației portabile ca **E0 Fără CDN** (Pikaday + fonturi + QR).
 - [ ] **Erorile JavaScript ale utilizatorilor** (`window.onerror`, `unhandledrejection`) trimise la `receiver.php` → `error_log`, cu limită de rată.
 - [ ] **Limite upload în `receiver.php`:** mărime maximă XML, număr maxim de fișiere în `temp/`.
+- [ ] **Subsol „Date și confidențialitate”** (decis 17.12.2026, `docs/analiza-server-spv.md`): ce rămâne în browser, ce trimite fiecare buton (Caută CIF, Validare/PDF ANAF), prin ce adresă `receiver.php` și că nu se rețin date; pe GitHub Pages: indisponibile, pagina nu are `receiver.php`.
+- [ ] **Curs BNR automat** prin `receiver.php` (`?action=bnr&data=`, cache o zi) pentru facturile în valută (era A3 în „amânate”).
+- [ ] **La „Caută” (CIF):** avertisment client inactiv / TVA la încasare (câmpurile vin deja în răspunsul ANAF v9).
 
 ## Aplicație de facturare portabilă
 
@@ -46,14 +49,23 @@ Plan: `docs/plan-aplicatie-portabila.md`, machete: https://claude.ai/artifact/N5
 - [x] **E2 Listă facturi** (0.9-beta-57, 17.12.2026; stările vin în E4): căutare, filtru perioadă/client/stare, redeschidere, duplicare, storno din listă.
 - [x] **Salvează + Generează XML** (beta-60; decis 17.12.2026, `docs/plan-salveaza-genereaza-xml.md`, macheta https://claude.ai/artifact/Ump7kFatxVVffLFt7U4g4g): varianta A, salvare și cu erori (cip „Cu erori”), contorul la prima salvare, cip „Fără XML” în listă.
 - [ ] **E3 Adresar clienți + produse:** reținute automat la emitere, completare la tastare; istoric prețuri produse.
-- [ ] **E4 Stare factură + încasări:** ciornă → emisă → trimisă ANAF (bifă) → încasată total/parțial; restanțe și scadențe.
+- [ ] **E2b Arhiva SPV** (propus 17.12.2026): import zip-uri SPV (unul, mai multe, folder), Emise / Primite după CUI, zip-ul original păstrat, dubluri o singură dată; sertar separat `received` (migrare); vezi orice factură, cu atașamente. Înainte: escaparea din „Calitate”.
+- [ ] **Memorie sigură + sincronizare între dispozitive** (înainte de E4; detalii în `docs/analiza-server-spv.md`). Fără server, nimic prin Romfast.
+  - `navigator.storage.persist()` + stare în meniu („Memorie protejată”, „Ultima sincronizare: acum 2 min”).
+  - **Calculator (Chrome/Edge/Opera):** folder ales o dată (`showDirectoryPicker`), în alt loc pe fiecare dispozitiv, legat de OneDrive/Drive/Dropbox/Syncthing; automat: scrie `efactura-sync/<CUI>/<dispozitiv>/<dată-oră>.zip` la câteva secunde după o modificare (ultimele 30 pe dispozitiv), citește la deschidere, la revenirea în fereastră și la câteva minute. Permisiunea poate cere un clic după repornirea browserului.
+  - **Telefon (manual):** „Adu din sincronizare” = alegi `.zip`-ul din OneDrive/Drive/iCloud; „Trimite” = butonul Partajează (Web Share) spre Drive/OneDrive/Fișiere; dacă browserul refuză `.zip` (posibil Chrome Android, de verificat cu `canShare`) → descărcare + „Salvează în”. Firefox/Safari pe calculator: tot manual.
+  - **Îmbinare** pe înregistrare (id + data modificării): nou → se adaugă; schimbat pe un singur dispozitiv → se ia; încasările se adună; șters vs. schimbat → rămâne cel schimbat; schimbat pe ambele → ciorne/clienți/produse: cea mai nouă (cealaltă în versiuni), **facturi emise: ambele păstrate, cip „Conflict”, alege utilizatorul**. Anunț „3 facturi aduse de pe PC birou”. De verificat: id stabil + data modificării în baza de azi (altfel migrare + fixtură).
+  - **Versiuni:** meniu „Versiuni” → previzualizare → restaurare doar la cerere.
+  - **Serii (decis 17.12.2026):** fiecare dispozitiv / utilizator emite pe seria lui (`TST-L`, `TST-P`, `TST-ANA`); ceilalți îi văd facturile, dar nu emit pe ea; număr dublat la îmbinare → avertisment.
+  - **Mai mulți utilizatori ai firmei:** folder partajat în serviciul lor de cloud; accesul îl dă firma.
+  - Nu: WebRTC (cere server de semnalizare), login Google/Microsoft în aplicație. Opțional mai târziu: parolă de criptare a backup-urilor.
+- [ ] **E4 Stare factură + încasări:** ciornă → emisă → trimisă ANAF (bifă) → încasată total/parțial; restanțe și scadențe; scadențe și „Plătită” și la facturile primite (după E2b).
 - [ ] **E5 Recurente:** marcare „lunară”, propunere la deschidere.
-- [ ] **E6 Rapoarte + export:** total lunar, TVA colectată pe perioadă, top clienți; export ZIP cu XML-uri pe perioadă; CSV.
+- [ ] **E6 Rapoarte + export:** total lunar, TVA colectată pe perioadă, top clienți; export ZIP cu XML-uri pe perioadă; CSV; pachet pentru contabil (ZIP pe luni, Emise/Primite, `facturi.csv` + `linii.csv`).
 - [ ] **E7 Instalabilă, merge fără internet (PWA):** pictogramă pe desktop/telefon, se deschide și emite facturi fără internet (nu merg doar funcțiile ANAF).
 
 ## Idei amânate (fără cerere reală)
 
-- [ ] Multi-monedă cu curs BNR automat (A3)
 - [ ] Diferențe XML original vs editat (A15)
 - [ ] Tipărire în engleză pentru clienți străini (A17)
 - [ ] Import din CSV / SmartBill / Saga (A21)
@@ -61,6 +73,7 @@ Plan: `docs/plan-aplicatie-portabila.md`, machete: https://claude.ai/artifact/N5
 
 ## Calitate
 
+- [ ] **Escapare** în `js/print.js` (părți, articole, defalcare TVA) și peste tot unde textul din XML ajunge în HTML + Content-Security-Policy + test cu XML care conține cod. Înainte de E2b (facturi primite de la alții).
 - [ ] Restul de 16 `parseFloat` din `js/script.js` (citire XML, cote TVA, curs) → `numeric.js`/`Big`; apoi un pas în `.github/workflows/teste.yml` care pică dacă `parseFloat` reapare.
 - [ ] Buget `js/vendor/`: azi ≈185 KB gzip (big.js + JSZip + jsPDF + Pikaday + qrcodejs) + fontul DejaVu; fonturile Geist ≈135 KB separat în `styles/fonts/`; pas în CI care pică peste 256 KB, sau ridicăm pragul conștient.
 - [ ] `js/script.js` (~5.600 linii): la fiecare atingere a unei zone, mutare într-un modul separat (ca `anaf.js`, `mobile.js`, `pdf.js`). Fără rescriere mare.
