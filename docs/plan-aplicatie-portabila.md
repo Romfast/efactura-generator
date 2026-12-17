@@ -1,0 +1,324 @@
+# Plan: Aplicație de facturare portabilă (E1–E7)
+
+Decis cu Marius: principiile pe 16.12.2026 (în `TODO.md`), ecranele pe 17.12.2026. Machete: https://claude.ai/artifact/N5ukVdECWXnvB5Y6yfsB7d (navigare, E1–E7; desktop 1280 și telefon 412).
+
+## Decizii
+
+Din 16.12.2026 (nu se mai discută): fără backend; memoria în IndexedDB, fără bibliotecă nouă; backup și restaurare dintr-un `.zip`; o singură firmă furnizor per browser; recurente lunare propuse la deschidere; export ZIP cu XML-uri; SPV rămâne în afara aplicației (bifă manuală); bifa „Funcții noi (beta)” în aceeași pagină, editorul de azi rămâne mereu funcțional; fiecare etapă iese ca beta pe romfast.ro.
+
+Din 17.12.2026 (pe machete):
+
+1. **Navigare: meniu ☰** în stânga antetului (varianta C). Se deschide un sertar cu Factură, Facturi, Clienți, Produse, Rapoarte, apoi Backup / Restaurare. Antetul rămâne ca azi. Pe telefon e același sertar, peste pagină. Meniul există doar cu bifa pornită.
+2. **Bifa „Funcții noi (beta)” stă în subsol**, lângă versiune. Antetul nu se schimbă.
+3. **Ciorna la redeschidere: întreabă.** O bandă „Ai o factură nesalvată · TST 20260043 · CLIENT TEST SRL · 297,50 · ieri 16:42” cu Continuă / Renunță. Formularul pornește gol până alegi. „Renunță” șterge ciorna, cu Anulează câteva secunde.
+4. **Amintirea de backup: bandă după 7 zile**, doar dacă au apărut facturi noi de la ultimul backup (sau dacă n-a existat niciun backup). Bandă: „Ultimul backup: acum 9 zile. 12 facturi noi de atunci.” cu Salvează backup / Mai târziu. „Mai târziu” o ascunde 24 de ore.
+5. **Restaurarea are implicit „Adaugă la ce am”.** La aceeași factură (același număr) cu alt conținut rămâne cea din browser. La final apare raportul: N adăugate, M identice, K diferite păstrate din browser (lista lor). „Înlocuiește tot” rămâne opțiunea a doua; înainte de ea se descarcă automat un backup al datelor de acum.
+6. **Lista de facturi pe telefon: carduri** (client, total, număr, dată, stare).
+7. **Starea și încasările se văd în listă și într-o bandă în editor** (varianta B): Ciornă → Emisă → Trimisă ANAF → Încasată, cu „+ Încasare”.
+8. **Recurentele se emit una câte una prin editor** (varianta B): „Recurente: 1 din 2 · Sari peste · Salvează XML și următoarea →”.
+9. **O singură pagină „Facturi”** (Marius, 17.12.2026): nu există o pagină separată de încasări. E4 adaugă coloanele și filtrele de încasare în lista din E2.
+
+Am ales eu (nu au fost întrebări; se pot schimba la cerere):
+
+- Cu bifa oprită nu se scrie și nu se citește nimic din memorie: editorul e cel de azi. Datele rămân în browser și reapar când bifa e pornită din nou.
+- Un nou „Salvează XML” pe o factură care există deja în memorie (același număr) actualizează aceeași înregistrare. Starea și încasările ei rămân. Dacă factura e marcată „Trimisă ANAF”, întâi se cere confirmare.
+
+## Arhitectura comună
+
+### Separarea de editorul stabil
+
+- `efactura.beta.v1` în localStorage (`true`/lipsă). Se citește la încărcare. Bifa din subsol îl schimbă și reîncarcă pagina.
+- Codul nou stă în `js/app/` (`db.js`, `draft.js`, `backup.js`, `list.js`, `clients.js`, `payments.js`, `recurring.js`, `reports.js`, `menu.js`). `script.js` îl încarcă cu `import('./app/index.js')` **doar** când bifa e pornită. Cu bifa oprită niciun fișier nou nu se descarcă.
+- Legătura cu editorul trece prin evenimente și un obiect mic, nu prin cod amestecat în `script.js`:
+  - `saveXMLCore()` emite `efactura:xml-saved` cu `{ xml, number }`, după `downloadXML`, care va întoarce șirul XML descărcat (azi nu întoarce nimic).
+  - `parseXML()` emite `efactura:invoice-loaded`.
+  - `window.efacturaApi = { parseXML, fillXmlFromForm, createEmptyInvoice, generateNewInvoice, handleStorno, collectFormSummary }`: funcții care există deja; se expun doar.
+  - Fără ascultători (bifa oprită), comportamentul e identic cu azi. Testele existente trebuie să rămână verzi fără nicio modificare.
+- **Singura atingere obligatorie a codului stabil:** `openCatalog()` din `storage.js` deschide azi `indexedDB.open('efactura', 1)`. După ce modul beta urcă baza la v2, deschiderea cu versiunea 1 dă `VersionError`, iar catalogul din modul stabil s-ar strica. Deschiderea se mută într-o singură funcție, `openDb()`, cu `DB_VERSION` și migrarea, folosită în ambele moduri. Modul stabil citește doar `products`, ca azi.
+
+### Schema IndexedDB (baza `efactura`, v2)
+
+| Store | Cheie | Indexuri | Conținut |
+|---|---|---|---|
+| `products` (există din v1) | `id` | `name`, `sellerItemID`, `cpvCode` | ca azi + `useCount`, `lastUsed` (opționale, v1 rămâne valid) |
+| `invoices` | `id` (UUID) | `number` (unic), `issueDate`, `customerKey`, `savedAt` | vezi mai jos |
+| `clients` | `key` | `name` | câmpurile clientului din formular (`CUSTOMER_FIELDS`) + `firstSeen`, `lastInvoice`, `count` |
+| `payments` | `id` (UUID) | `invoiceId` | `{ invoiceId, date, amount, method, doc }` |
+| `meta` | `k` | — | `{ k: 'schema', v: 2 }`, `lastBackupAt`, `lastBackupInvoiceCount`, `draft`, `recurringSnooze`, `backupSnooze` |
+
+Factura din memorie:
+
+```js
+{
+  id, number, typeCode,              // 380 / 381; storno = 380 cu total negativ
+  issueDate, dueDate,                // ISO yyyy-mm-dd
+  customerKey, customerName, customerCui,
+  currency, totals: { net, vat, total, payable },   // șiruri zecimale (Big), ca în numeric.js
+  vatByRate: [{ rate, type, base, vat }],
+  lines: [{ name, qty, unit, price, vatRate, sellerItemID }],  // pentru istoricul de prețuri (E3)
+  billingRef,                        // numărul facturii stornate, dacă e cazul
+  xml,                               // exact șirul descărcat
+  inclVat,                           // starea comutatorului „Prețuri cu TVA inclus”
+  anaf: { sent: false, index: '', at: null },       // E4
+  recurring: null | { monthly: true, since: '2026-12' }, // E5
+  savedAt, updatedAt, origin: 'editor' | 'restore'
+}
+```
+
+- `customerKey` = CUI fără „RO” (`12345674`). Pentru persoane fizice fără CUI: `pf:` + numele în litere mici.
+- Sumele sunt șiruri zecimale și se adună cu `Big`. Fără `parseFloat` în codul nou.
+- Câmpurile E3–E5 (`lines`, `anaf`, `recurring`) intră în schemă de la E1, ca să nu fie nevoie de o migrare la fiecare etapă. Ele sunt doar citite mai târziu. Store-urile `clients` și `payments` se creează tot în v2, goale până la E3/E4.
+- **Versiuni și migrare:** `openDb()` are `onupgradeneeded` cu `switch (oldVersion)` în cascadă (`case 0` creează `products`, `case 1` creează restul). Fiecare schimbare viitoare = versiune nouă + un `case`; nu se șterge nimic. `meta.schema` dublează versiunea pentru backup.
+- **Profilul, seria, logo-ul și certificările rămân în localStorage** (`efactura.profil.v1`, `efactura.sequence.v1`, `efactura.branding.v1`), cum sunt azi. Intră în backup.
+
+### Ce se scrie la „Salvează XML” (bifa pornită)
+
+1. Editorul face exact ce face azi: validare, `downloadXML`, `_unsaved = false`, contorul seriei. **Memoria nu blochează niciodată descărcarea.**
+2. Apoi, la `efactura:xml-saved`, într-o singură tranzacție `readwrite` pe `invoices` + `clients` + `products` + `meta`:
+   - `invoices`: înregistrare nouă, sau actualizarea celei cu același număr (cu confirmare dacă e trimisă la ANAF).
+   - de la E3: clientul (după `customerKey`), produsele de pe linii (după `sellerItemID`, altfel după denumirea în litere mici; prețul fără TVA cu 6 zecimale, ca la catalog).
+   - ciorna se șterge.
+3. Toast: „XML descărcat · factura TST 20260043 e în memorie (43 facturi)”. Dacă scrierea eșuează (cotă, mod privat): toast de eroare „XML-ul s-a descărcat, dar factura nu a intrat în memorie”, cu motivul.
+
+### Legătura cu catalogul și profilul de azi
+
+- Catalogul (`products`, `catalog.js`) devine fila Produse. Structura rămâne, căutarea și „Salvează în catalog” rămân. Modul stabil continuă să-l folosească la fel.
+- Profilul furnizorului rămâne singura sursă pentru datele firmei. „O firmă per browser”: CUI-ul din profil intră în numele backup-ului și se verifică la restaurare.
+
+### Mai multe tab-uri
+
+- `navigator.locks.request('efactura-editor', { ifAvailable: true })`: doar tab-ul care ține lock-ul scrie ciorna. Celelalte afișează „Aplicația e deschisă și în alt tab; ciorna se salvează acolo.”
+- `BroadcastChannel('efactura')`: după fiecare scriere, celelalte tab-uri își reîncarcă lista sau rapoartele.
+- `db.onversionchange` → `db.close()` + bandă „Aplicația s-a actualizat în alt tab — Reîncarcă”, ca un tab vechi să nu blocheze migrarea.
+
+### Riscuri comune
+
+| Risc | Ce facem |
+|---|---|
+| Browserul șterge datele (curățare, Safari șterge după 7 zile fără vizită la site-urile neinstalate) | `navigator.storage.persist()` la prima pornire a bifei; amintirea de backup (decizia 4); E7 (instalată = nu se mai aplică regula Safari). Fereastra de pornire spune clar: „Facturile stau în acest browser. Faceți backup.” |
+| Cotă de stocare | Un XML are 10–40 KB, deci ~1.000 facturi ≈ 30 MB, sub cotele obișnuite. `navigator.storage.estimate()` se afișează în fereastra Backup; peste 80% apare avertisment. `QuotaExceededError` → toast, XML-ul e deja descărcat. |
+| Mod privat / IndexedDB lipsă | Bandă „Mod privat: facturile nu se păstrează după închidere”; editorul merge ca azi. |
+| Ciornă coruptă sau dintr-o versiune mai veche | Se citește cu `try`; la eroare e ignorată și ștearsă, fără să blocheze pornirea. |
+
+## E1 — Memorie + backup
+
+**Ce vede utilizatorul**
+- Subsol: bifa „Funcții noi (beta)”. La prima pornire: fereastra „Facturile stau în acest browser…” cu „Am înțeles”.
+- Antet: butonul ☰. Meniul are deocamdată Factură și Backup / Restaurare. Facturi, Clienți, Produse și Rapoarte apar în etapele lor.
+- Banda de ciornă (decizia 3) și banda de backup (decizia 4), deasupra formularului; pe telefon cu butoanele pe un rând, sub text.
+- Toast-ul de la „Salvează XML”.
+- Fereastra Backup și restaurare (macheta E1, secțiunea 3); pe telefon se deschide de jos.
+
+**Date:** scrie `invoices`, `meta.draft`, `meta.lastBackupAt`. Citește tot (pentru backup).
+
+**Ciorna:** la `input`/`change` în `#invoiceForm`, după 1 s fără tastare, formularul se scrie într-un XML (`fillXmlFromForm` pe o copie a `currentInvoice`, ca la Factură Nouă cu „Păstrează”), plus valorile tastate cu TVA, dacă e cazul. Se salvează în `meta.draft = { xml, inclRaw, number, customerName, total, at }`. La pornire, dacă există ciornă → banda. „Continuă” = `parseXML(draft.xml)` + valorile cu TVA puse la loc + recalculare (regula din `br-fresh`). Modul multi-fișier (bulk) nu are ciornă.
+
+**În afara etapei:** lista facturilor (E2), adresarul (E3), stările (E4).
+
+**Teste**
+- `tests/app-memorie.spec.ts`:
+  - bifa oprită: nu se creează `invoices` (`indexedDB.databases()` și store-urile) și nu se descarcă niciun fișier din `js/app/`;
+  - bifa pornită: Salvează XML → înregistrarea există, `xml` = fișierul descărcat (byte cu byte);
+  - a doua salvare cu același număr = actualizare, nu dublură;
+  - eroare IndexedDB simulată → XML descărcat + toast.
+- `tests/app-ciorna.spec.ts`: tastare → reîncărcare → bandă → Continuă reface formularul (inclusiv prețuri cu TVA inclus, reduceri, livrare); Renunță + Anulează; două tab-uri (al doilea nu scrie ciorna).
+- `tests/app-backup.spec.ts`:
+  - drum dus-întors: backup → bază goală → restaurare → aceleași facturi, XML identic;
+  - unire cu conflicte (decizia 5) și raportul;
+  - Înlocuiește tot descarcă întâi backup-ul de acum;
+  - backup de la alt CUI → refuz la unire;
+  - `backup.json` cu `format` mai nou → refuz cu mesaj;
+  - zip doar cu XML-uri (fără `backup.json`) → se încarcă facturile;
+  - banda de backup apare după 7 zile (ceas mutat cu `page.clock`) și doar cu facturi noi.
+- `br-fresh.spec.ts`: „Continuă” din ciornă.
+- `migrare-db.spec.ts`: bază v1 cu catalog (creată ca azi) → pornire beta → v2, catalogul intact; apoi bifa oprită → catalogul merge (prinde `VersionError`, pică pe codul vechi).
+- Așezare (`visual.spec.ts`), la 1280, 390×844 și 412×915: subsol cu bifa, meniul ☰ deschis, banda de ciornă, banda de backup, fereastra Backup (cu raportul de restaurare).
+- ANAF real: nu e nevoie (XML-ul nu se schimbă; testul byte cu byte acoperă).
+
+## E2 — Lista facturilor
+
+**Ce vede:** ☰ → Facturi. Desktop: tabel Număr / Data / Client / CUI / Total / Tip (macheta E2). Telefon: carduri (decizia 6). Căutare (număr, client, CUI), perioadă (luna asta implicit, luna trecută, trimestrul, anul, tot, interval), client. Sus: „N facturi · total X RON”. Ciorna, dacă există, e primul rând („Ciornă nesalvată”). Clic pe rând = se deschide în editor. Meniul ⋯ (pe telefon de jos): Deschide, Duplică, Stornează, Descarcă XML, Șterge.
+
+**Date:** citește `invoices`. Ștergerea scoate factura și încasările ei, cu confirmare și Anulează.
+- Duplică = `parseXML(xml)` + drumul „Factură Nouă cu Păstrează” (număr nou, data de azi).
+- Stornează = deschide + `handleStorno()`.
+- Lista citește tot cu `getAll()` și filtrează în memorie: sub ~5.000 de facturi e instant (ponytail: pentru mai multe, cursor pe indexul `issueDate`).
+
+**În afara etapei:** stările și încasările (E4), exportul (E6), sortarea pe coloane (doar implicit, cea mai nouă sus).
+
+**Riscuri:** factura deschisă din listă și modificată fără salvare → banda „modificări nesalvate” existentă (`_unsaved`) cere confirmare înainte de a deschide alta.
+
+**Teste:** `tests/app-lista.spec.ts`: căutare, filtre, deschidere (formular == XML), Duplică (număr următor, data de azi, fără referințe), Stornează din listă, Șterge + Anulează, rândul de ciornă. ANAF real (`anaf-validare-reala.spec.ts`): o factură duplicată din listă. Așezare: lista plină, lista goală, meniul ⋯, la toate cele 3 lățimi.
+
+## E3 — Adresar clienți + produse
+
+**Ce vede:**
+- La tastare în Nume și Cod TVA client: sugestii din adresar (nume, CUI, localitate, număr de facturi). Alegerea completează tot clientul și reface validările.
+- La Denumire articol: sugestiile catalogului, plus produsele reținute din facturi, cu prețul propus (ultimul preț la acest client, altfel ultimul preț).
+- ☰ → Clienți: tabel / carduri. Clic pe client = fișa: date editabile, facturile lui, „Factură nouă pentru client”.
+- ☰ → Produse: catalogul + numărul de folosiri + istoricul prețului (din `invoices.lines`, fără store separat).
+
+**Date:** la Salvează XML scrie `clients` și `products` (tranzacția comună). Citește `invoices.lines` pentru istoric.
+- Dropdown-ul catalogului de azi (`_showCatalogDropdown`) se reutilizează pentru clienți, nu se scrie unul nou.
+- Facturile din memorie dinainte de E3 umplu adresarul o singură dată, la prima pornire a E3 (migrare de date, nu de schemă).
+
+**În afara etapei:** import de clienți din CSV (idee amânată A21), unirea a doi clienți dubluri.
+
+**Riscuri:** același client cu nume scrise diferit → cheia e CUI-ul, numele se actualizează la ultima factură. Persoane fizice → cheie după nume (pot apărea dubluri; acceptat).
+
+**Teste:** `tests/app-adresar.spec.ts`: client reținut după emitere, sugestie după nume și după CUI, completare + validări proaspete, preț propus din ultima factură către client, istoric preț, fișa clientului, migrarea facturilor vechi în adresar. `br-fresh.spec.ts`: alegerea clientului și a produsului din adresar. Așezare: sugestii client (desktop + telefon cu tastatura), filele Clienți și Produse, fișa clientului.
+
+## E4 — Stare + încasări (în pagina Facturi)
+
+**Ce vede** (decizia 9: aceeași pagină Facturi, nu una nouă):
+- Sus, carduri „De încasat”, „Restant (scadența trecută)” și „Netrimise la ANAF”.
+- Filtre de stare: Toate, Netrimise ANAF, Neîncasate, Restante.
+- Coloane noi: Rest, Scadență (roșu + „N zile” când a trecut), ANAF (☐ / ✓ index), Încasare (+ Încasare / Parțial X / Încasată dd.mm / Restantă).
+- În editor, pentru o factură din memorie: banda Ciornă → Emisă → Trimisă ANAF → Încasată, cu „+ Încasare” (decizia 7).
+- Fereastra „Încasare”: data, suma (propusă = restul), modalitate, document. Lista încasărilor facturii, cu ștergere.
+- Pe telefon: carduri cu chip-uri și fereastra de jos.
+
+**Date:** scrie `invoices.anaf`, `payments`. „Restantă” și „rest” se calculează, nu se scriu.
+- Un storno cu `billingRef` scade din restul facturii stornate.
+- Stornarea totală → factura apare „Stornată” și iese din „De încasat”.
+
+**În afara etapei:** citirea stării din SPV, compensări, încasări în valută cu curs.
+
+**Riscuri:** factură trimisă la ANAF modificată local → confirmare (decizia „am ales eu” 2). Suma încasată peste total → avertisment, nu blocare.
+
+**Teste:** `tests/app-incasari.spec.ts`:
+- bifa ANAF + index;
+- încasare parțială, apoi totală (Big, fără erori de rotunjire: 3 × 33,33 pe 99,99);
+- restanță cu `page.clock`;
+- storno parțial/total față de rest;
+- filtrele și cardurile de sus;
+- banda din editor;
+- încasările intră în backup și se restaurează legate de factură.
+
+Așezare: lista cu toate stările, fereastra Încasare, banda din editor (1280, 390, 412).
+
+## E5 — Recurente
+
+**Ce vede:**
+- Bifa „Factură lunară” în fereastra Factură Nouă (lângă „Păstrează clientul și articolele”) și „Lunară ✓” în meniul ⋯ din listă.
+- În luna nouă, la deschidere: banda „N facturi recurente de emis pentru ianuarie 2027 · Vezi și emite · Mai târziu”.
+- Fereastra cu lista bifabilă: client, ultima factură, total. Cele cu ultima factură neîncasată sunt nebifate și marcate.
+- „Emite” = una câte una prin editor (decizia 8): banda „Recurente: 1 din 2 · Sari peste · Salvează XML și următoarea →”.
+
+**Date:** `invoices.recurring`. Factura nouă emisă preia marcajul, iar cea veche îl pierde (lanț), ca o recurentă să nu fie propusă de două ori. „Mai târziu” → `meta.recurringSnooze` până mâine.
+
+**Drum:** fiecare factură trece prin `generateNewInvoice` cu „Păstrează” (aceleași articole și prețuri, data de azi, scadența cu același număr de zile, număr din serie). Prețuri cu TVA inclus păstrate exact (regula din plan-pret-cu-tva-inclus, decizia 7).
+
+**În afara etapei:** alte perioade (trimestrial, anual), zi fixă din lună, emitere fără verificare.
+
+**Teste:** `tests/app-recurente.spec.ts`:
+- marcare, banda în luna următoare (`page.clock`), nebifată cea neîncasată;
+- emitere 1 din 2 + Sari peste;
+- numerele consecutive, fără găuri;
+- lanțul (nu mai apare după emitere);
+- „Mai târziu”.
+
+ANAF real: o factură recurentă emisă. Așezare: banda, fereastra, banda „1 din 2” (3 lățimi).
+
+## E6 — Rapoarte + export
+
+**Ce vede:** ☰ → Rapoarte.
+- Perioadă (luna, trimestrul, anul, interval).
+- Carduri: Facturat (cu TVA), TVA colectată (pe cote), Încasat.
+- Tabel pe luni (Facturi, Bază, TVA, Total, cu rând de total). Top clienți cu bare.
+- „Export XML (.zip) pentru contabilitate”: `facturi-RO76543210-2026-T4.zip`, cu foldere pe luni. „Export CSV”: lista facturilor pe perioadă.
+- Exportul e și în lista Facturi, pe filtrul curent.
+
+**Date:** doar citire din `invoices` + `payments`. Storno cu minus.
+- CSV: separator `;`, zecimale cu virgulă, UTF-8 cu BOM (se deschide corect în Excel românesc). Coloane: număr, dată, scadență, client, CUI, bază, TVA, total, monedă, încasat, rest, ANAF.
+
+**În afara etapei:** formatele Saga/WinMentor (doar la cerere, decizia din 16.12), grafice, rapoarte în valută convertite.
+
+**Teste:** `tests/app-rapoarte.spec.ts`: sume pe exemple cunoscute (inclusiv storno și 2 cote), Big exact; ZIP-ul are exact XML-urile perioadei (citit cu JSZip în test); CSV parsat cu separatorii corecți. Așezare: Rapoarte la 3 lățimi, perioadă goală.
+
+## E7 — Instalabilă, merge fără internet (PWA)
+
+**Precondiție:** „Pikaday local” din `TODO.md` (Următoarele), fiindcă fără internet CDN-ul nu răspunde.
+
+**Ce vede:**
+- „Instalează aplicația” în meniul ☰ (doar unde browserul oferă `beforeinstallprompt`: Chrome, Edge, Android). Pe iPhone: textul „Partajare → Adaugă pe ecranul principal”.
+- Fără internet: bandă „Fără internet. Facturile, tipărirea, PDF-ul și backup-ul merg. „Caută” ANAF, Validare ANAF și PDF ANAF revin când apare conexiunea.”
+- Versiune nouă: „Versiune nouă — Reîncarcă”.
+
+**Fișiere noi:** `manifest.webmanifest`, `sw.js`, iconițe. Cache cu numele = versiunea aplicației. Fișierele aplicației se iau întâi din cache; `receiver.php` și apelurile ANAF merg mereu prin rețea.
+- Service worker-ul se înregistrează **doar cu bifa pornită** și se dezînregistrează când bifa e oprită, ca editorul stabil să rămână exact ca azi.
+- `sync-to-website.sh`: verificat că noile fișiere nu sunt în lista de excluderi.
+- Trebuie să meargă pe toate trei adresele: `romfast.ro/efactura-generator/`, `efactura.roa.romfast.ro`, GitHub Pages. Scope-ul se ia relativ.
+
+**În afara etapei:** sincronizare între dispozitive, notificări.
+
+**Riscuri:** un service worker vechi servește o versiune veche după deploy → cache pe versiune + banda „Reîncarcă” + `no-cache` pe `sw.js` în `.htaccess`.
+
+**Teste:** `tests/app-pwa.spec.ts`:
+- manifest valid;
+- SW înregistrat doar cu bifa pornită;
+- `context.setOffline(true)` → pagina se încarcă, se emite și se descarcă o factură, iar butoanele ANAF arată mesajul;
+- versiune nouă → banda Reîncarcă;
+- bifa oprită → SW dezînregistrat.
+
+`smoke:live` după deploy: `manifest.webmanifest` și `sw.js` răspund 200. Așezare: banda offline, „Instalează” în meniu.
+
+## Backup și restaurare (detaliu)
+
+**Fișierul:** `efactura-backup-<CUI furnizor>-<aaaa-ll-zz>.zip`, făcut cu JSZip (există deja în `js/vendor/`):
+
+```
+backup.json        { format: "efactura-backup", version: 1, schema: 2, createdAt, appVersion,
+                     supplier: { cui, name }, counts: {...},
+                     invoices: [ ...fără xml, cu "file": "facturi/2026-12/TST 20260043.xml" ],
+                     clients: [...], products: [...], payments: [...],
+                     settings: { profil, sequence, branding, beta } }
+facturi/<aaaa-ll>/<număr>.xml   exact XML-ul salvat
+CITESTE.txt        ce e fiecare fișier și cum se restaurează
+```
+
+**Restaurarea** (decizia 5):
+1. Se citește `backup.json`:
+   - `format` greșit → refuz;
+   - `version` mai mare decât știe aplicația → „backup făcut cu o versiune mai nouă; actualizați pagina”;
+   - lipsește → se încarcă doar XML-urile, ca facturi `origin: 'restore'` (fără stări).
+2. Previzualizare: „Backup din 01.12.2026 · 38 facturi (5 sunt deja aici, identice) · 16 clienți · 22 produse”.
+3. Dacă CUI-ul din backup ≠ CUI-ul din profil și există facturi: unirea e refuzată („backup-ul e al altei firme”); se poate doar „Înlocuiește tot”.
+4. **Adaugă la ce am** (implicit):
+   - facturi după `number`: lipsă → adăugate; identice (`xml` egal) → sărite; diferite → rămâne cea din browser și intră în raport;
+   - clienți după `key` și produse după `id`/denumire: se adaugă doar cele lipsă;
+   - încasări după `id`: doar pentru facturile adăugate;
+   - setările (profil, serie, logo) nu se ating dacă există; contorul seriei ia maximul dintre cele două.
+5. **Înlocuiește tot:** întâi se descarcă automat backup-ul de acum, apoi într-o singură tranzacție se golesc store-urile și se scrie backup-ul, inclusiv setările.
+6. Totul într-o tranzacție: la eroare nu rămâne o restaurare pe jumătate.
+
+**Amintirea** (decizia 4): `meta.lastBackupAt` și numărul facturilor la acel moment. Banda apare la pornire și după fiecare Salvează XML, dacă au trecut ≥ 7 zile și există facturi salvate după ultimul backup. Fereastra Backup arată „Ultimul backup: …” și spațiul folosit.
+
+## Ordinea și versiunile beta pe romfast.ro
+
+Fiecare etapă = un release normal (`bash test/run.sh` 100%, capturi privite, skill-ul `deploy-efactura`), cu numărul următor de beta (azi v0.9-beta-54). Funcțiile noi se văd doar cu bifa pornită; editorul stabil se verifică de fiecare dată cu toată suita existentă, nemodificată.
+
+| Ordine | Etapă | Ce primește cine pornește bifa | Notă |
+|---|---|---|---|
+| 1 | E1 | memorie, ciornă, backup, meniul ☰ | include mutarea `openCatalog` → `openDb` (singura schimbare a codului stabil) |
+| 2 | E2 | pagina Facturi | |
+| 3 | E3 | adresar + produse | |
+| 4 | E4 | stări + încasări în pagina Facturi | |
+| 5 | E5 | recurente | are nevoie de E2 (lista) și e mai util după E4 (neîncasate) |
+| 6 | E6 | rapoarte + export | |
+| 7 | E7 | PWA | după „Pikaday local” |
+
+La fiecare release:
+- `CHANGELOG.md` și `COVERAGE.md` (rânduri noi);
+- bifă în `TODO.md` și în `/workspace/claude-agent/TODO.md`;
+- verificarea `#app-version` pe romfast.ro și efactura.roa.romfast.ro, cu bifa pornită și oprită.
+
+Bifa iese din „beta” (devine implicită) doar la cererea lui Marius, după E7.
+
+## Reguli de test comune
+
+- Fixturi anonimizate: furnizor `FURNIZOR TEST SRL` RO76543210, client `CLIENT TEST SRL` RO12345674, serie `TST`.
+- Fiecare context Playwright pornește cu IndexedDB gol. Datele de pornire se pun cu un helper `seedDb(page, {...})` în `test/e2e/helpers/`, printr-un backup `.zip` restaurat (testează și restaurarea).
+- Test nou = dovedit că pică pe codul de dinainte (`git show HEAD:<fișier>`, apoi restaurare). La funcții noi pică trivial; pentru `openDb` și „bifa oprită = nimic nou” testul se rulează explicit pe codul vechi.
+- ANAF real doar unde apare un XML pe un drum nou: Duplică (E2) și recurente (E5). Restul nu schimbă XML-ul; testele byte cu byte acoperă.
+- Nu se rulează două suite în paralel; capturile din `test/e2e/visual-shots/` se privesc înainte de commit.

@@ -36,6 +36,10 @@ Istoricul a ce s-a făcut e în `CHANGELOG.md`; aici stă doar ce urmează.
 - **SPV ANAF:** trimiterea rămâne în afara aplicației; „trimisă la ANAF” = bifă manuală (opțional indexul de încărcare).
 - **Lansare:** în aceeași pagină, cu o bifă „Funcții noi (beta)” ↔ „Versiunea stabilă”; editorul de azi rămâne mereu funcțional. Fiecare etapă iese ca versiune beta pe romfast.ro.
 
+### Ecrane (Marius, 17.12.2026)
+Plan: `docs/plan-aplicatie-portabila.md`, machete: https://claude.ai/artifact/N5ukVdECWXnvB5Y6yfsB7d
+- Meniu ☰ în antet; bifa beta în subsol; ciorna întreabă (Continuă/Renunță); bandă de backup după 7 zile cu facturi noi; restaurare implicit „Adaugă”, la conflict rămâne cea din browser; listă pe telefon cu carduri; stare + încasări în listă și bandă în editor; recurente una câte una prin editor; **o singură pagină Facturi** (încasările nu au pagină separată).
+
 ### Etape
 - [ ] **E1 Memorie + backup:** bifa „Funcții noi”; ciornă automată restaurată la redeschidere; la „Salvează XML” factura intră în memorie; Salvează backup (.zip) / Restaurează; amintire backup.
 - [ ] **E2 Listă facturi:** căutare, filtru perioadă/client/stare, redeschidere, duplicare, storno din listă.
