@@ -187,9 +187,9 @@ Previzualizare număr factură (`.modal-preview`): `font-family: Geist Mono; fon
 Cerută de Marius după machetele E2b/E4 („date multe, înghesuite, stiluri prea multe”). Se aplică la orice ecran nou și la orice machetă, înainte de a o arăta.
 
 - **Același aspect ca ecranele existente.** Machetele se desenează cu tokenii, fonturile și componentele de mai sus (antet slate, Geist, cardul de listă `.list-row`, `.app-band`, `.app-sheet`, `.list-chip`), pornind de la capturile din `test/e2e/visual-shots/`. Nicio culoare, umbră sau formă nouă fără motiv scris aici.
-- **Lista e un singur rând pe factură:** pe telefon dată (zz.ll) · client · sumă · ⋯; pe calculator Număr · Data · Client · Total · ⋯. Fără cipuri, fără butoane pe rând, fără grupe.
+- **Lista e simplă, fără casete în casete:** pe telefon un rând de 2 linii, despărțit doar de o linie subțire: client · sold (roșu = restant, verde = 0); dedesubt număr · zz.ll · SPV ✓/— · achitat. Pe calculator: Număr · Data · Client · Total · Achitat · Sold · SPV · ⋯. Fără cipuri, fără butoane pe rând, fără grupe.
 - **Starea se alege din filtre** (pastile deasupra listei: Toate / Neîncasate / Restante / Netrimise SPV), iar pe rând se vede doar prin culoarea sumei (roșu = restantă, gri = încasată).
-- **Acțiunile stau în ⋯.** Stările simple sunt bife acolo (Trimisă în SPV, Încasată), fără ferestre separate; aceleași bife sunt și în editor, deasupra secțiunilor.
+- **Acțiunile stau în ⋯.** „Trimisă în SPV” e bifă acolo; „Încasare…” deschide o fereastră mică doar cu Suma (propusă = soldul) și Data. Aceleași în editor, deasupra secțiunilor.
 - **Data facturii se vede mereu** în listă, lângă număr.
 - **Fără text explicativ în ecran.** Explicațiile stau în plan sau în răspuns, nu în machete.
 - **Cel mult o acțiune principală pe ecran**; restul în ⋯ sau butoane secundare.
