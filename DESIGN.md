@@ -173,6 +173,12 @@ Previzualizare număr factură (`.modal-preview`): `font-family: Geist Mono; fon
 
 `.year-rollover-banner`: `background: --warning-soft; border-left: 3px solid --warning; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 16px; font-size: 13px;`. Banner injectat dinamic sub header. Text stânga + `div.banner-actions` cu butoane dreapta. Dispare după acțiunea utilizatorului (remove din DOM).
 
+### Aplicația din jurul editorului (E1, `js/app/`)
+
+- **Meniul ☰** (`.app-menu-btn` în stânga `.header-brand`, desenat din trei linii, ✕ când e deschis; punct `--warning` = backup restant). Panoul `.app-menu` cade sub antet (280px pe desktop; pe telefon pe toată lățimea, cu fundal întunecat `.app-menu-backdrop`). Articol curent: `--primary-soft`. Se închide la alegere, Esc, clic în afară.
+- **Benzi** `.app-band` în `#app-bands`, între antet și formular: ca bannerul de an nou (border-left 3px, 13px). `--info` = `--primary-soft`, `--warn` = `--warning-soft`. Pe telefon butoanele stau pe un rând sub text, fiecare jumătate de lățime, 44px.
+- **Fereastra Backup** pe `.modal-overlay` / `.modal-box` (`.app-dialog`, 560px); pe telefon (`.app-sheet`) se deschide de jos, colțuri rotunjite doar sus. Opțiunile de restaurare sunt carduri `.app-opt` cu radio; raportul `.app-dialog__report` verde, eroarea roșie.
+
 ### Sidebar (A14 bulk only)
 
 `background: --surface-muted; border-right: 1px solid --border; padding: 16px 14px; width: 240px;`. Items: 8px 10px padding, `--radius-sm`, hover `--bg`, active `--primary-soft` (text `--primary`).

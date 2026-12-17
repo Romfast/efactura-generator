@@ -157,6 +157,29 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | C2 | Fonturile Geist / Geist Mono locale | fara-cdn: fontul calculat e Geist |
 | C3 | QR in tiparirea standard si compacta (qrcodejs local) | fara-cdn: tiparirea standard / compact deseneaza codul QR |
 
+## Memorie, ciorna, backup (E1, `app-*.spec.ts`, `migrare.spec.ts`)
+
+| # | Element / actiune | Test |
+|---|---|---|
+| M1 | Modulul `js/app/` blocat: editorul merge, XML descarcat | app-memorie: modulul nou blocat |
+| M2 | Salvează XML → factura in IndexedDB, xml = fisierul descarcat | app-memorie: inregistrarea exista, byte cu byte |
+| M3 | Acelasi numar salvat din nou = actualizare | app-memorie: a doua salvare |
+| M4 | Eroare IndexedDB (cota plina) → XML descarcat + toast | app-memorie: eroare IndexedDB simulata |
+| M5 | Banda de la prima factura + „Am înțeles” | app-memorie: prima factura in memorie |
+| M6 | Meniul ☰ (Esc, clic in afara, alegere) | app-memorie: meniul ☰ |
+| M7 | Ciorna: dus-intors cu TVA inclus, discount, reducere, livrare | app-ciorna: dus-intors |
+| M8 | Ciorna: Salvează XML o sterge; Renunță + Anulează; banda o opreste; ciorna corupta | app-ciorna |
+| M9 | Doua taburi: doar primul scrie ciorna, al doilea preia la inchidere | app-ciorna: doua taburi |
+| M10 | Backup dus-intors (alt browser), nume fisier, continut zip | app-backup: dus-intors |
+| M11 | „Adaugă la ce am”: adaugate / identice / diferite + raport | app-backup |
+| M12 | „Înlocuiește tot” descarca intai backup-ul | app-backup |
+| M13 | Alta firma, versiune mai noua, fisier gresit, zip doar cu XML | app-backup |
+| M14 | Fixtura `backup-v1.zip` (format inghetat) | app-backup |
+| M15 | Amintirea de backup: 7 zile, doar cu facturi noi, „Mai târziu” 24h | app-backup: amintirea de backup (page.clock) |
+| M16 | Migrare v1 → v2, fixtura `v2.json`, baza mai noua (v3), versionchange din alt tab | migrare.spec |
+| M17 | Erori BR actuale dupa „Continuă” ciorna | br-fresh: dupa Continuă |
+| M18 | Reducere noua: Baza goala, nu „undefined” | allowances-charges: campul Baza |
+
 ## Verificare de asezare (visual/visual.spec.ts)
 
 Fara capturi de referinta (ruleaza pe orice calculator). In fiecare stare, `shot()` verifica: fara derulare orizontala;
@@ -168,6 +191,7 @@ Stari: formular gol; factura incarcata; factura noua completata; calendar; detal
 defalcare cu scutiri; defalcare K/G; sectiune livrare completata; modal Factura Noua; meniul Tipareste; articol extins cu discount;
 banner an nou; toast; panou BR extins; sidebar multi-fisier; print standard/compact (si cu livrare, si cu pret cu TVA); preturi cu TVA inclus (articole + totaluri);
 mobil 390x844 (preturi cu TVA inclus, formular gol, factura incarcata, totaluri + Tipareste, acordeon, pasul Furnizor);
+E1 la 1280/390/412 (meniul ☰, banda ciornei, banda de backup, fereastra Backup: deschisa, restaurare, raport);
 mobil 412x915 (preturi cu TVA inclus, antet + totaluri, articole, erori Furnizor, titlu fix, dupa Cauta ANAF, Livrare fara tara, pasul 5 derulat).
 
 ## Neacoperit

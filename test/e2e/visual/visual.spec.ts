@@ -3,6 +3,9 @@ import { openApp, fx, loadXmlFile, setField } from '../helpers/app';
 import { addLine, fillParty, fillHeader, newInvoiceFilled, mockReceiver } from '../helpers/ui';
 import { openStable, openStableWithFixture, shot, waitFonts } from '../helpers/visual';
 import { logoBmp, certBmp } from '../helpers/images';
+import { makeZip } from '../helpers/ui';
+import { seedDb, waitDraft, openBackupDialog, pickBackup, xmlWithNumber } from '../helpers/appdb';
+import * as fs from 'fs';
 
 /** Logo + certificări încărcate prin fereastra din meniul „Tipărește / PDF”; fereastra rămâne deschisă. */
 async function uploadBranding(page: any, certs = 4) {
@@ -476,3 +479,51 @@ test.describe('mobil 412x915', () => {
     await shot(page, 'mobil412-verificare-derulat');
   });
 });
+
+// E1: meniul ☰, benzile (ciornă, backup) și fereastra Backup, la desktop și pe telefon.
+for (const [label, vp, pre] of [
+  ['desktop 1280', null, ''], ['mobil 390x844', { width: 390, height: 844 }, 'mobil-'], ['mobil 412x915', { width: 412, height: 915 }, 'mobil412-'],
+] as const) {
+  test.describe(`aplicatia (E1): ${label}`, () => {
+    if (vp) test.use({ viewport: vp, hasTouch: true, isMobile: true });
+
+    test('meniul ☰ deschis, banda ciornei', async ({ page, context }) => {
+      await openStable(page, context);
+      await page.locator('#btnAppMenu').click();
+      await expect(page.locator('#app-menu')).toBeVisible();
+      await shot(page, `${pre}meniu-aplicatie`);
+      await page.keyboard.press('Escape');
+      await setField(page, 'invoiceNumber', 'TST 0099');
+      await waitDraft(page);
+      await page.reload();
+      await expect(page.locator('.app-band[data-band="draft"]')).toBeVisible();
+      await shot(page, `${pre}banda-ciorna`);
+    });
+
+    test('banda de backup și fereastra Backup cu raportul restaurării', async ({ page, context }) => {
+      const base = fs.readFileSync(fx('factura-baza.xml'), 'utf8');
+      await openStable(page, context);
+      await seedDb(page, [base, xmlWithNumber(base, 'TST 0002', '100.00')]);
+      await page.evaluate(() => new Promise<void>(res => {
+        const r = indexedDB.open('efactura');
+        r.onsuccess = () => {
+          const t = r.result.transaction('meta', 'readwrite');
+          t.objectStore('meta').put({ k: 'lastBackupAt', v: new Date(Date.now() - 12 * 86400000).toISOString() });
+          t.objectStore('meta').put({ k: 'noticeSeen', v: true });
+          t.oncomplete = () => { r.result.close(); res(); };
+        };
+      }));
+      await page.reload();
+      await expect(page.locator('.app-band[data-band="backup"]')).toBeVisible();
+      await shot(page, `${pre}banda-backup`);
+      await openBackupDialog(page);
+      await shot(page, `${pre}dialog-backup`);
+      const zip = await makeZip({ 'a.xml': xmlWithNumber(base, 'TST 0002', '999.00'), 'b.xml': xmlWithNumber(base, 'TST 0003') });
+      await pickBackup(page, zip);
+      await shot(page, `${pre}dialog-backup-restaurare`);
+      await page.locator('#btnRestore').click();
+      await expect(page.locator('#backup-report')).toBeVisible();
+      await shot(page, `${pre}dialog-backup-raport`);
+    });
+  });
+}

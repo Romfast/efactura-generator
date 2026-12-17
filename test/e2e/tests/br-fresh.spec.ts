@@ -361,3 +361,20 @@ test.describe('titlul sectiunii deschise pe mobil: butoane pe randul doi, necres
     });
   }
 });
+
+test.describe('erorile BR dupa „Continuă” ciorna (E1)', () => {
+  test('ciorna cu un camp gresit: dupa Continuă erorile sunt cele actuale', async ({ page }) => {
+    await openWithFixture(page);
+    await setField(page, 'customerName', '');
+    await setField(page, 'invoiceNote', 'ciorna br');
+    await expect.poll(() => page.evaluate(() => new Promise<string>(res => {
+      const r = indexedDB.open('efactura');
+      r.onsuccess = () => { const q = r.result.transaction('meta').objectStore('meta').get('draft'); q.onsuccess = () => { r.result.close(); res(q.result?.v?.xml || ''); }; };
+    }))).toContain('ciorna br');
+    await page.reload();
+    await page.locator('#btnDraftContinue').click();
+    await expect(page.locator('[name="invoiceNote"]')).toHaveValue('ciorna br');
+    expect((await codes(page)).length).toBeGreaterThan(0);
+    await expectFresh(page, 'continua ciorna');
+  });
+});

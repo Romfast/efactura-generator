@@ -3095,3 +3095,182 @@ body.has-xml-sidebar .container {
         margin-bottom: 0;
     }
 }
+
+/* ----------------------------------------------------------------------------
+   Aplicația din jurul editorului (js/app/, din v0.9-beta-56): meniul ☰, benzi, fereastra Backup.
+   Fără js/app/ (modul blocat) nimic de aici nu apare.
+   ---------------------------------------------------------------------------- */
+
+.header.has-app-menu { position: relative; }
+
+.app-menu-btn {
+    position: relative;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: var(--radius-md);
+    color: var(--header-text);
+    cursor: pointer;
+}
+.app-menu-btn:hover { background: rgba(255, 255, 255, 0.08); }
+.app-menu-btn:focus-visible { outline: 2px solid var(--primary-soft); outline-offset: 2px; }
+/* ☰ desenat (fără emoji): trei linii; deschis = ✕ */
+.app-menu-icon,
+.app-menu-icon::before,
+.app-menu-icon::after {
+    display: block;
+    width: 18px;
+    height: 2px;
+    background: currentColor;
+    border-radius: 1px;
+    transition: transform var(--duration-short) var(--easing-out), opacity var(--duration-short);
+}
+.app-menu-icon { position: relative; }
+.app-menu-icon::before,
+.app-menu-icon::after { content: ''; position: absolute; left: 0; }
+.app-menu-icon::before { top: -6px; }
+.app-menu-icon::after { top: 6px; }
+.app-menu-btn.is-open .app-menu-icon { background: transparent; }
+.app-menu-btn.is-open .app-menu-icon::before { transform: translateY(6px) rotate(45deg); }
+.app-menu-btn.is-open .app-menu-icon::after { transform: translateY(-6px) rotate(-45deg); }
+.app-menu-btn.has-dot::after {
+    content: '';
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--warning);
+}
+
+.app-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 900;
+    width: 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-2);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-modal);
+    text-align: left;
+}
+.app-menu[hidden], .app-menu-backdrop[hidden] { display: none; }
+.app-menu__item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 44px;
+    padding: 10px 12px;
+    background: none;
+    border: 0;
+    border-radius: var(--radius-md);
+    font: 500 15px 'Geist', system-ui, sans-serif;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+}
+.app-menu__item:hover { background: var(--surface-muted); }
+.app-menu__item[aria-current="page"] { background: var(--primary-soft); color: var(--primary-hover); font-weight: 600; }
+.app-menu__hint {
+    margin-left: auto;
+    font: 500 12px 'Geist Mono', ui-monospace, monospace;
+    color: var(--text-muted);
+}
+.app-menu__hint.is-warn { color: #92400e; }
+.app-menu__sep { border: 0; border-top: 1px solid var(--border); margin: 6px 4px; }
+.app-menu-backdrop { display: none; }
+
+/* Benzile de deasupra formularului (ciornă, backup, prima salvare, alt tab, mod privat) */
+.app-bands { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3); }
+.app-bands:empty { display: none; }
+.app-band {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    border-left: 3px solid var(--primary);
+    background: var(--primary-soft);
+    font-size: 13px;
+    color: var(--text);
+}
+.app-band--warn { border-left-color: var(--warning); background: var(--warning-soft); }
+.app-band__msg { flex: 1; min-width: 220px; }
+.app-band__actions { display: flex; gap: var(--space-2); flex-shrink: 0; }
+
+/* Fereastra Backup și restaurare (pe .modal-overlay / .modal-box) */
+.app-dialog { max-width: 560px; display: flex; flex-direction: column; gap: var(--space-3); max-height: calc(100vh - 32px); overflow-y: auto; }
+.app-dialog .modal-sub { margin-bottom: 0; line-height: 1.6; }
+.app-dialog .modal-actions { margin-top: var(--space-2); }
+.app-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.app-dialog__head .modal-title { margin: 0; font-size: 18px; }
+.app-dialog__x {
+    width: 36px; height: 36px; flex: none;
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+    color: var(--text-muted); cursor: pointer; font-size: 14px;
+}
+.app-dialog__x:hover { color: var(--text); }
+.app-dialog__wide { width: 100%; justify-content: center; padding-top: 10px; padding-bottom: 10px; }
+.app-dialog__file { font-size: 12px; color: var(--text-muted); margin-top: calc(-1 * var(--space-2)); word-break: break-all; }
+.app-dialog__sep { border: 0; border-top: 1px solid var(--border); margin: var(--space-1) 0; }
+.app-dialog__h { font-size: 14px; font-weight: 600; }
+.app-dialog__warn, .app-dialog__preview, .app-dialog__report {
+    padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); font-size: 13px;
+    border-left: 3px solid var(--primary); background: var(--primary-soft);
+}
+.app-dialog__warn, .app-dialog__preview.is-warn { border-left-color: var(--warning); background: var(--warning-soft); }
+.app-dialog__report { border-left-color: var(--success); background: var(--success-soft); }
+.app-dialog__report.is-error { border-left-color: var(--danger); background: var(--danger-soft); }
+.app-dialog__list { display: block; margin-top: var(--space-1); font-size: 12px; word-break: break-word; }
+#backup-restore { display: flex; flex-direction: column; gap: var(--space-2); }
+#backup-restore[hidden] { display: none; }
+.app-opt {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
+    font-size: 14px; cursor: pointer;
+}
+.app-opt:has(input:checked) { border-color: var(--primary); background: #eff6ff; }
+.app-opt input { margin-top: 3px; }
+.app-opt__sub { display: block; font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+@media (max-width: 720px) {
+    .header.has-app-menu .header-brand { justify-content: flex-start; }
+    .app-menu-btn { width: 44px; height: 44px; }
+    .app-menu {
+        left: 0;
+        right: 48px;
+        width: auto;
+        z-index: 960;
+    }
+    .app-menu-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 955;
+        background: rgba(15, 23, 42, 0.35);
+    }
+    .app-band { flex-direction: column; align-items: stretch; gap: var(--space-2); }
+    .app-band__msg { min-width: 0; }
+    .app-band__actions > .button { flex: 1; justify-content: center; min-height: 44px; }
+    /* fereastra se deschide de jos */
+    .modal-overlay.app-sheet { align-items: flex-end; }
+    .app-sheet .modal-box {
+        max-width: none;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        padding: var(--space-4);
+        max-height: 92vh;
+    }
+    .app-dialog__wide { min-height: 44px; }
+}

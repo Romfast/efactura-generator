@@ -1,0 +1,316 @@
+// js/app/index.js — pornirea aplicației din jurul editorului (E1: memorie, ciornă, backup, meniul ☰).
+// Încărcat de script.js cu import(); orice eroare aici lasă editorul să meargă ca înainte.
+// Legătura cu editorul: evenimentele efactura:xml-saved / efactura:invoice-loaded și window.efacturaApi.
+
+import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast, count } from './db.js?v=0.9-beta-56';
+import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-56';
+import { saveBackup, buildBackup, readBackup, previewRestore, restore, storageInfo, supplierCui } from './backup.js?v=0.9-beta-56';
+import { initMenu, setHint, setDot } from './menu.js?v=0.9-beta-56';
+import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-56';
+
+const BACKUP_DAYS = 7;
+const SNOOZE_MS = 24 * 3600 * 1000;
+
+let dbOk = false;
+let dbError = null;
+
+const facturi = (n) => (n === 1 ? '1 factură' : `${n} facturi`);
+const zile = (n) => (n <= 0 ? 'azi' : n === 1 ? 'acum o zi' : `acum ${n} zile`);
+const toast = (...a) => window.showToast?.(...a);
+
+function reason(err) {
+    if (err?.name === 'QuotaExceededError') return 'spațiul de stocare al browserului e plin';
+    if (err?.message === 'indexeddb-unavailable') return 'memoria browserului nu e disponibilă (mod privat?)';
+    if (err?.name === 'VersionError') return 'datele sunt de la o versiune mai nouă a aplicației; reîncărcați pagina';
+    return err?.message || String(err);
+}
+
+// ---------------------------------------------------------------------------
+// Salvează XML → factura intră în memorie
+// ---------------------------------------------------------------------------
+
+async function remember({ xml, number }) {
+    try {
+        if (!dbOk) throw dbError || new Error('indexeddb-unavailable');
+        const data = invoiceFromXml(xml);
+        if (!data.number) throw new Error('factura nu are număr');
+        data.inclVat = !!document.getElementById('pricesInclVat')?.checked;
+        const old = await tx(['invoices'], 'readonly', s => req(s.invoices.index('number').get(data.number)));
+        if (old?.anaf?.sent && !window.confirm(`Factura ${data.number} e marcată „Trimisă ANAF”. Înlocuiești în memorie factura trimisă cu XML-ul nou?`)) return;
+        cancelDraftTimer();
+        const now = new Date().toISOString();
+        const total = await tx(['invoices', 'meta'], 'readwrite', async s => {
+            const cur = await req(s.invoices.index('number').get(data.number));
+            // aceeași factură (același număr) = actualizare; starea, încasările și data primei salvări rămân
+            await req(s.invoices.put(cur ? { ...cur, ...data, updatedAt: now } : newInvoiceRecord(data, 'editor', now)));
+            await req(s.meta.delete('draft'));
+            return req(s.invoices.count());
+        });
+        broadcast('invoices');
+        toast(`XML descărcat · factura ${number || data.number} e în memorie (${facturi(total)})`, 'success');
+        if (!(await getMeta('noticeSeen'))) firstNotice();
+        refreshBackup();
+    } catch (err) {
+        console.warn('[memorie]', err);
+        toast('XML-ul s-a descărcat, dar factura nu a intrat în memorie', 'error', reason(err));
+    }
+}
+
+/** La prima factură din memorie: unde stau facturile + cererea de păstrare a datelor. */
+function firstNotice() {
+    navigator.storage?.persist?.().catch(() => {});
+    band('notice', {
+        kind: 'info',
+        title: 'Facturile stau în acest browser.',
+        text: 'Le găsiți aici și după închidere, dar curățarea browserului le șterge. Faceți backup (☰ → Backup / Restaurare).',
+        actions: [{ label: 'Am înțeles', primary: true, id: 'btnNoticeOk', onClick: async () => { removeBand('notice'); await setMeta('noticeSeen', true).catch(() => {}); } }],
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Amintirea de backup (decizia 4): după 7 zile, doar cu facturi noi de la ultimul backup
+// ---------------------------------------------------------------------------
+
+async function refreshBackup() {
+    if (!dbOk) return;
+    try {
+        const [last, snooze] = await Promise.all([getMeta('lastBackupAt'), getMeta('backupSnooze')]);
+        const { fresh, oldest } = await invoicesSince(last);
+        const ref = last || oldest;
+        const days = ref ? daysSince(ref) : 0;
+        const due = fresh > 0 && !!ref && days >= BACKUP_DAYS;
+        setHint('backup', last ? zile(daysSince(last)) : (fresh ? 'niciodată' : ''), due);
+        setDot(due);
+        if (!due || (snooze && Date.now() < Date.parse(snooze))) { removeBand('backup'); return; }
+        band('backup', {
+            kind: 'warn',
+            title: last ? `Ultimul backup: ${zile(days)}.` : 'Niciun backup până acum.',
+            text: last ? `${fresh === 1 ? '1 factură nouă' : `${fresh} facturi noi`} de atunci.` : `${facturi(fresh)} doar în acest browser.`,
+            actions: [
+                { label: 'Salvează backup', primary: true, id: 'btnBandBackup', onClick: () => doBackup() },
+                { label: 'Mai târziu', id: 'btnBandLater', onClick: async () => {
+                    removeBand('backup');
+                    await setMeta('backupSnooze', new Date(Date.now() + SNOOZE_MS).toISOString());
+                } },
+            ],
+        });
+    } catch (e) { console.warn('[backup]', e); }
+}
+
+async function doBackup() {
+    try {
+        const b = await saveBackup();
+        toast(`Backup salvat: ${b.name}`, 'success', `${facturi(b.counts.invoices)}`);
+        await refreshBackup();
+        if (document.getElementById('modal-backup')?.classList.contains('is-open')) fillBackupStats();
+    } catch (e) {
+        toast('Backup-ul nu s-a putut face', 'error', reason(e));
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Fereastra Backup și restaurare
+// ---------------------------------------------------------------------------
+
+let _pending = null; // backup citit, gata de restaurat
+
+function ensureBackupDialog() {
+    let m = document.getElementById('modal-backup');
+    if (m) return m;
+    m = document.createElement('div');
+    m.id = 'modal-backup';
+    m.className = 'modal-overlay app-sheet';
+    m.setAttribute('role', 'dialog');
+    m.setAttribute('aria-modal', 'true');
+    m.setAttribute('aria-labelledby', 'modal-backup-title');
+    m.innerHTML = `
+<div class="modal-box app-dialog">
+    <div class="app-dialog__head">
+        <h2 class="modal-title" id="modal-backup-title">Backup și restaurare</h2>
+        <button type="button" class="app-dialog__x" id="btnBackupClose" aria-label="Închide">✕</button>
+    </div>
+    <p class="modal-sub" id="backup-stats"></p>
+    <p class="app-dialog__warn" id="backup-quota" hidden></p>
+    <button type="button" class="button app-dialog__wide" id="btnBackupSave">Salvează backup (.zip)</button>
+    <div class="app-dialog__file mono" id="backup-filename"></div>
+    <hr class="app-dialog__sep">
+    <h3 class="app-dialog__h">Restaurează din backup</h3>
+    <input type="file" id="backup-file" accept=".zip,application/zip,application/x-zip-compressed" hidden>
+    <button type="button" class="button button-secondary app-dialog__wide" id="btnBackupPick">Alege fișierul .zip…</button>
+    <div id="backup-restore" hidden>
+        <p class="app-dialog__preview" id="backup-preview"></p>
+        <label class="app-opt"><input type="radio" name="backup-mode" value="merge" checked>
+            <span><strong>Adaugă la ce am</strong><span class="app-opt__sub">Facturile lipsă intră; cele cu același număr rămân cum sunt aici.</span></span></label>
+        <label class="app-opt"><input type="radio" name="backup-mode" value="replace">
+            <span><strong>Înlocuiește tot</strong><span class="app-opt__sub">Șterge datele din browser și pune backup-ul. Întâi se descarcă automat un backup al datelor de acum.</span></span></label>
+        <div class="modal-actions">
+            <button type="button" class="button button-secondary" id="btnRestoreCancel">Renunță</button>
+            <button type="button" class="button" id="btnRestore">Restaurează</button>
+        </div>
+    </div>
+    <div class="app-dialog__report" id="backup-report" role="status" hidden></div>
+</div>`;
+    document.body.appendChild(m);
+    const close = () => m.classList.remove('is-open');
+    m.addEventListener('click', e => { if (e.target === m) close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && m.classList.contains('is-open')) close(); });
+    m.querySelector('#btnBackupClose').onclick = close;
+    m.querySelector('#btnBackupSave').onclick = doBackup;
+    m.querySelector('#btnBackupPick').onclick = () => m.querySelector('#backup-file').click();
+    m.querySelector('#backup-file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) pickBackup(f); };
+    m.querySelector('#btnRestoreCancel').onclick = resetRestore;
+    m.querySelector('#btnRestore').onclick = doRestore;
+    m.querySelectorAll('[name="backup-mode"]').forEach(r => { r.onchange = syncRestoreButton; });
+    return m;
+}
+
+function resetRestore() {
+    _pending = null;
+    document.getElementById('backup-restore').hidden = true;
+}
+
+function syncRestoreButton() {
+    const merge = document.querySelector('[name="backup-mode"]:checked')?.value === 'merge';
+    document.getElementById('btnRestore').disabled = !!(merge && _pending?.preview.otherFirm);
+}
+
+const mb = (n) => `${(n / 1048576).toFixed(1).replace('.', ',')} MB`;
+
+async function fillBackupStats() {
+    const stats = document.getElementById('backup-stats');
+    try {
+        const [inv, prod, cli, pay, last, est] = await Promise.all([count('invoices'), count('products'), count('clients'), count('payments'), getMeta('lastBackupAt'), storageInfo()]);
+        const parts = [facturi(inv), `${prod} ${prod === 1 ? 'produs' : 'produse'}`];
+        if (cli) parts.splice(1, 0, `${cli} ${cli === 1 ? 'client' : 'clienți'}`);
+        if (pay) parts.push(`${pay} ${pay === 1 ? 'încasare' : 'încasări'}`);
+        stats.innerHTML = `În acest browser: <strong>${esc(parts.join(' · '))}</strong><br>` +
+            `Ultimul backup: <strong>${last ? roDate(new Date(last)) : 'niciodată'}</strong>` +
+            (est?.usage != null ? ` · spațiu folosit ${mb(est.usage)}` : '');
+        const q = document.getElementById('backup-quota');
+        q.hidden = !(est?.quota && est.usage / est.quota > 0.8);
+        if (!q.hidden) q.textContent = `Spațiul browserului e folosit peste 80% (${mb(est.usage)} din ${mb(est.quota)}). Faceți backup.`;
+    } catch (e) {
+        stats.textContent = `Memoria browserului nu e disponibilă: ${reason(e)}.`;
+    }
+    const cui = supplierCui();
+    document.getElementById('backup-filename').textContent = `efactura-backup-${cui ? 'RO' + cui : 'fara-CUI'}-${new Date().toISOString().slice(0, 10)}.zip`;
+}
+
+export async function openBackupDialog() {
+    const m = ensureBackupDialog();
+    resetRestore();
+    document.getElementById('backup-report').hidden = true;
+    m.classList.add('is-open');
+    m.querySelector('#btnBackupSave').disabled = !dbOk;
+    m.querySelector('#btnBackupPick').disabled = !dbOk;
+    await fillBackupStats();
+}
+
+async function pickBackup(file) {
+    const rep = document.getElementById('backup-report');
+    rep.hidden = true;
+    try {
+        const b = await readBackup(file);
+        const p = await previewRestore(b);
+        _pending = { b, preview: p };
+        const head = b.xmlOnly ? `Arhivă cu ${facturi(p.invoices)} XML (fără backup.json)` : `Backup din ${b.createdAt ? roDate(new Date(b.createdAt)) : '?'} · ${facturi(p.invoices)}`;
+        const same = p.identical ? ` (${p.identical} ${p.identical === 1 ? 'e deja aici, identică' : 'sunt deja aici, identice'})` : '';
+        const diff = p.different ? ` · ${p.different} cu același număr, dar diferite` : '';
+        const rest = b.xmlOnly ? '' : ` · ${p.clients} clienți · ${p.products} produse`;
+        const prev = document.getElementById('backup-preview');
+        prev.textContent = head + same + diff + rest;
+        if (p.otherFirm) prev.textContent += ` — backup-ul e al altei firme (CUI ${b.supplier.cui}); se poate doar „Înlocuiește tot”.`;
+        prev.classList.toggle('is-warn', p.otherFirm);
+        document.querySelector(`[name="backup-mode"][value="${p.otherFirm ? 'replace' : 'merge'}"]`).checked = true;
+        document.getElementById('backup-restore').hidden = false;
+        syncRestoreButton();
+    } catch (e) {
+        resetRestore();
+        rep.hidden = false;
+        rep.className = 'app-dialog__report is-error';
+        rep.textContent = e.message || String(e);
+    }
+}
+
+async function doRestore() {
+    if (!_pending) return;
+    const mode = document.querySelector('[name="backup-mode"]:checked')?.value || 'merge';
+    const btn = document.getElementById('btnRestore');
+    btn.disabled = true;
+    const rep = document.getElementById('backup-report');
+    try {
+        const r = await restore(_pending.b, mode);
+        resetRestore();
+        rep.hidden = false;
+        rep.className = 'app-dialog__report';
+        const lines = [`<strong>Restaurare gata:</strong> adăugate ${r.added} · identice ${r.identical}` +
+            (r.differentKept.length ? ` · diferite, păstrate cele din browser: ${r.differentKept.length}` : '')];
+        if (r.differentKept.length) lines.push(`<span class="app-dialog__list mono">${r.differentKept.map(esc).join(', ')}</span>`);
+        if (mode === 'replace') lines.push('Datele de dinainte s-au descărcat ca backup.');
+        rep.innerHTML = lines.join('<br>');
+        await fillBackupStats();
+        refreshBackup();
+    } catch (e) {
+        rep.hidden = false;
+        rep.className = 'app-dialog__report is-error';
+        rep.textContent = e.message || String(e);
+        btn.disabled = false;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Pornire
+// ---------------------------------------------------------------------------
+
+/** Lock-ul editorului: true dacă acest tab scrie ciorna. */
+function acquire(opts) {
+    return new Promise(res => {
+        navigator.locks.request('efactura-editor', opts, lock => { res(!!lock); return lock ? new Promise(() => {}) : null; })
+            .catch(() => res(false));
+    });
+}
+
+async function start() {
+    initMenu([
+        { id: 'invoice', label: 'Factură', current: true, onClick: () => document.getElementById('invoiceForm')?.scrollIntoView({ block: 'start' }) },
+        { id: 'backup', label: 'Backup / Restaurare', sep: true, onClick: openBackupDialog },
+    ]);
+    document.addEventListener('efactura:xml-saved', e => remember(e.detail || {}));
+
+    try {
+        await openDb();
+        dbOk = true;
+    } catch (e) {
+        dbError = e;
+        if (e?.name === 'VersionError') {
+            band('db', { kind: 'warn', title: 'Aplicația e mai veche decât datele din acest browser.', text: 'Reîncărcați pagina (Ctrl+F5) ca să primiți versiunea nouă; până atunci nu se scrie nimic în memorie.',
+                actions: [{ label: 'Reîncarcă', primary: true, onClick: () => location.reload() }] });
+        } else {
+            band('db', { kind: 'warn', title: 'Mod privat sau memorie indisponibilă:', text: 'facturile nu se păstrează după închidere. Editorul merge ca de obicei.' });
+        }
+        return;
+    }
+
+    document.addEventListener('efactura:db-versionchange', () => {
+        dbOk = false;
+        dbError = new Error('aplicația s-a actualizat în alt tab; reîncărcați pagina');
+        band('version', { kind: 'warn', title: 'Aplicația s-a actualizat în alt tab.', text: 'Reîncărcați pagina ca să continuați cu memoria.',
+            actions: [{ label: 'Reîncarcă', primary: true, id: 'btnReloadVersion', onClick: () => location.reload() }] });
+    });
+    onBroadcast(() => refreshBackup());
+
+    const owner = navigator.locks ? await acquire({ ifAvailable: true }) : true;
+    startDraft(owner);
+    if (owner) {
+        await showDraftBand();
+    } else {
+        band('tab', { kind: 'info', title: 'Aplicația e deschisă și în alt tab;', text: 'ciorna se salvează acolo.' });
+        acquire({}).then(() => { removeBand('tab'); startDraft(true); });
+    }
+    await refreshBackup();
+}
+
+start().catch(e => console.warn('[app] pornire:', e));
+
+// pentru teste și pentru etapele următoare
+window.efacturaApp = { openBackupDialog, buildBackup, refreshBackup };

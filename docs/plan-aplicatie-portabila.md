@@ -32,6 +32,13 @@ Din 17.12.2026 (pe machete):
 Am ales eu (nu au fost întrebări; se pot schimba la cerere):
 
 - Un nou „Salvează XML” pe o factură care există deja în memorie (același număr) actualizează aceeași înregistrare. Starea și încasările ei rămân. Dacă factura e marcată „Trimisă ANAF”, întâi se cere confirmare.
+- (E1, 17.12.2026) Anunțul de la prima factură salvată („Facturile stau în acest browser…”, cu „Am înțeles”) e o **bandă** deasupra formularului, nu o fereastră peste pagină: nu blochează editorul și nu schimbă testele vechi care salvează XML.
+- (E1, 17.12.2026) Fără niciun backup, cele 7 zile ale amintirii se numără de la prima factură salvată în memorie. Textul benzii atunci: „Niciun backup până acum. N facturi doar în acest browser.”
+- (E1, 17.12.2026) Cât timp e afișată banda „Ai o factură nesalvată”, ciorna nu se rescrie (altfel prima tastare ar înlocui ciorna veche înainte de alegere).
+- (E1, 17.12.2026) Al doilea tab vede banda „Aplicația e deschisă și în alt tab; ciorna se salvează acolo.” și preia scrierea ciornei când primul tab se închide.
+- (E1, 17.12.2026) `window.efacturaApi` are, pe lângă funcțiile din listă, `currentInvoiceCopy`, `keepInclVatRaw` și `restoreInclVatRaw`, scoase din `generateNewInvoice` (același cod, folosit și de ciornă). `collectFormSummary` nu s-a adăugat: în E1 ciorna își ia numărul, clientul și totalul direct din câmpuri și din XML; se adaugă când îl cere o etapă.
+- (E1, 17.12.2026) Raportul restaurării: „Restaurare gata: adăugate N · identice M · diferite, păstrate cele din browser: K” (fără acordul la plural), cu lista numerelor dedesubt.
+- (E1, 17.12.2026) Fixturile de format `fixtures/backup/backup-v1.zip` și `fixtures/db/v2.json` se generează din aplicație cu `MAKE_FIXTURES=1` (teste sărite altfel, în `app-backup.spec.ts` și `migrare.spec.ts`).
 
 ## Arhitectura comună
 

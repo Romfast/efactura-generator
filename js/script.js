@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-55';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-56';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2, formatDp,
     setRaw, getRaw, markDirty, DP_QTY, DP_PRICE, DP_RATE, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-55';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-55';
+} from './numeric.js?v=0.9-beta-56';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-56';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-55';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-55';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-55';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-55';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-55';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-55';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-56';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-56';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-56';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-56';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-56';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-56';
 
 // Constants
 const XML_NAMESPACES = {
@@ -292,6 +292,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         document.getElementById('br-panel')?.classList.add('br-panel--hidden'); // panoul apare doar după prima editare
     }
 
+    // Memorie, ciornă, backup (js/app/). Dacă modulul nu pornește, editorul merge ca până acum.
+    import('./app/index.js?v=0.9-beta-56').catch(err => console.warn('[app] modulul nou nu a pornit:', err));
 });
 
 // Initialize event listeners for existing line items
@@ -834,6 +836,7 @@ function parseXML(xmlContent) {
         // PR-BR: inițializează panelul de validare după load XML.
         _updateBRPanel();
         mobileAfterLoad();
+        document.dispatchEvent(new CustomEvent('efactura:invoice-loaded'));
     } catch (error) {
         handleError(error, 'Eroare la parsarea fișierului XML');
     }
@@ -870,7 +873,7 @@ function createAllowanceChargeHTML(index, charge) {
                 <div class="form-group m-rare">
                     <label class="form-label" title="Opțional: suma la care se aplică procentul reducerii/taxei. Nu schimbă totalul; în XML se scriu baza și procentul.">Bază (pentru %)<span class="iv"> cu TVA</span></label>
                     <input type="text" inputmode="decimal" class="form-input num" name="chargeBaseAmount${index}"
-                           value="${charge.baseAmount}" onchange="updateTotals()">
+                           value="${charge.baseAmount ?? ''}" onchange="updateTotals()">
                 </div>
                 <div class="form-group">
                     <label class="form-label">Tip TVA</label>
@@ -3249,9 +3252,12 @@ function saveXMLCore() {
         const xmlDoc = currentInvoice;
         fillXmlFromForm(xmlDoc);
 
-        downloadXML(xmlDoc);
+        const xml = downloadXML(xmlDoc);
         _unsaved = false;
-        _seqAdvanceIfUsed(document.querySelector('[name="invoiceNumber"]')?.value);
+        const number = document.querySelector('[name="invoiceNumber"]')?.value;
+        _seqAdvanceIfUsed(number);
+        // memoria din browser (js/app/) ascultă; descărcarea e deja făcută, deci memoria nu o poate bloca
+        document.dispatchEvent(new CustomEvent('efactura:xml-saved', { detail: { xml, number } }));
     } catch (error) {
         handleError(error, 'Eroare la salvarea fișierului XML');
     }
@@ -4032,6 +4038,7 @@ function downloadXML(xmlDoc) {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    return xmlString;
 }
 
 function roundNumber(number, decimals = 2) {
@@ -4903,8 +4910,8 @@ window.lookupCif = async function(party) {
 // ============================================================================
 // Descarcă PDF: PDF cu text real (jsPDF + font DejaVu cu diacritice), vezi js/pdf.js.
 // ============================================================================
-import { buildInvoicePdf } from './pdf.js?v=0.9-beta-55';
-import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-55';
+import { buildInvoicePdf } from './pdf.js?v=0.9-beta-56';
+import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-56';
 
 window.downloadPDF = async function() {
     if (!currentInvoice) {
@@ -5149,8 +5156,7 @@ window.generateNewInvoice = function() {
     const dueDays = oldIssue && oldDue ? Math.round((oldDue - oldIssue) / 86400000) : null;
 
     // Cu prețuri cu TVA inclus, valorile tastate (cu TVA) se pun la loc exact după drumul prin XML
-    const inclKept = keep && inclVat() && ['price', 'lineDiscount', 'chargeAmount', 'chargeBaseAmount']
-        .map(n => [...document.querySelectorAll(`[name^="${n}"]`)].map(el => el.dataset.raw ?? el.value));
+    const inclKept = keep && _keepInclVatRaw();
 
     // Creează o factură goală (sau din formularul curent) și populează formularul
     currentInvoice = createEmptyInvoice();
@@ -5191,11 +5197,7 @@ window.generateNewInvoice = function() {
         });
     }
     if (inclKept) {
-        ['price', 'lineDiscount', 'chargeAmount', 'chargeBaseAmount'].forEach((n, k) =>
-            document.querySelectorAll(`[name^="${n}"]`).forEach((el, i) => { if (inclKept[k][i] !== undefined) setRaw(el, inclKept[k][i], n === 'price' ? DP_PRICE : 2); }));
-        _setInclVatState(true);
-        _syncInclVatToggle();
-        updateTotals();
+        _restoreInclVatRaw(inclKept);
     } else if (!keep) {
         _applyProfileInclVat(profil);
     } else {
@@ -5207,6 +5209,31 @@ window.generateNewInvoice = function() {
     window.closeNewInvoiceModal();
     _updateBRPanel();
     showToast(`Factură nouă creată: ${invoiceNumber}`, 'success', 'Contorul crește când salvezi XML-ul.');
+};
+
+/** Valorile tastate cu TVA (preț, discount, reduceri/taxe), dacă e pornit „Prețuri cu TVA inclus”; altfel null. */
+function _keepInclVatRaw() {
+    if (!inclVat()) return null;
+    return ['price', 'lineDiscount', 'chargeAmount', 'chargeBaseAmount']
+        .map(n => [...document.querySelectorAll(`[name^="${n}"]`)].map(el => el.dataset.raw ?? el.value));
+}
+
+/** Pune la loc valorile din _keepInclVatRaw după drumul prin XML, pornește comutatorul și recalculează tot. */
+function _restoreInclVatRaw(kept) {
+    ['price', 'lineDiscount', 'chargeAmount', 'chargeBaseAmount'].forEach((n, k) =>
+        document.querySelectorAll(`[name^="${n}"]`).forEach((el, i) => { if (kept[k][i] !== undefined && kept[k][i] !== '') setRaw(el, kept[k][i], n === 'price' ? DP_PRICE : 2); }));
+    _setInclVatState(true);
+    _syncInclVatToggle();
+    updateTotals();
+}
+
+// Legătura cu modulul nou (js/app/): doar funcții care există deja, expuse.
+window.efacturaApi = {
+    parseXML, fillXmlFromForm, createEmptyInvoice, handleStorno,
+    generateNewInvoice: (...a) => window.generateNewInvoice(...a),
+    currentInvoiceCopy: () => (currentInvoice ? currentInvoice.cloneNode(true) : createEmptyInvoice()),
+    keepInclVatRaw: _keepInclVatRaw,
+    restoreInclVatRaw: _restoreInclVatRaw,
 };
 
 /**
@@ -5480,7 +5507,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-55';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-56';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

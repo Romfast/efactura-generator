@@ -66,7 +66,7 @@ export async function layoutProblems(page: Page, scope?: Locator): Promise<strin
       for (let a: Element | null = e; a; a = a.parentElement) {
         const p = getComputedStyle(a).position;
         if (p === 'fixed' || p === 'sticky') return a;
-        if (a.matches('.pika-single, .actions-menu, .modal, .toast-container, .catalog-dropdown, [role="menu"], [role="listbox"]')) return a;
+        if (a.matches('.pika-single, .actions-menu, .app-menu, .modal, .toast-container, .catalog-dropdown, [role="menu"], [role="listbox"]')) return a;
       }
       return document.body;
     };

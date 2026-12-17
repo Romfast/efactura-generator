@@ -139,3 +139,11 @@ test.describe('reduceri/taxe: valori implicite si renumerotare', () => {
     expect(parseFloat(await page.locator('[name="chargeVatRate0"]').inputValue())).toBe(21);
   });
 });
+
+test.describe('reducere/taxa noua: campul Baza', () => {
+  test('„Adaugă Reducere/Taxă” lasă Baza (pentru %) goală, nu „undefined”', async ({ page }) => {
+    await openWithFixture(page);
+    await page.getByRole('button', { name: 'Adaugă Reducere/Taxă' }).click();
+    await expect(page.locator('[name="chargeBaseAmount0"]')).toHaveValue('');
+  });
+});

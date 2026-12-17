@@ -1,0 +1,147 @@
+{
+ "clients": [],
+ "invoices": [
+  {
+   "id": "15a4355e-e1bc-4f34-b3b2-95652f6e84e0",
+   "inclVat": false,
+   "number": "TST 0002",
+   "typeCode": "380",
+   "issueDate": "2026-03-10",
+   "dueDate": "2026-04-09",
+   "customerKey": "12345674",
+   "customerName": "CLIENT TEST SRL",
+   "customerCui": "RO12345674",
+   "currency": "RON",
+   "totals": {
+    "net": "250.00",
+    "vat": "47.50",
+    "total": "297.50",
+    "payable": "100.00"
+   },
+   "vatByRate": [
+    {
+     "rate": "21.00",
+     "type": "S",
+     "base": "200.00",
+     "vat": "42.00"
+    },
+    {
+     "rate": "11.00",
+     "type": "S",
+     "base": "50.00",
+     "vat": "5.50"
+    }
+   ],
+   "lines": [
+    {
+     "name": "Produs Alfa",
+     "qty": "2.000",
+     "unit": "H87",
+     "price": "100.00",
+     "vatRate": "21.00",
+     "sellerItemID": "ALFA-01"
+    },
+    {
+     "name": "Produs Beta",
+     "qty": "1.000",
+     "unit": "H87",
+     "price": "50.00",
+     "vatRate": "11.00",
+     "sellerItemID": ""
+    }
+   ],
+   "billingRef": "",
+   "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\">\n    <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:1.0.1</cbc:CustomizationID>\n    <cbc:ID>TST 0002</cbc:ID>\n    <cbc:IssueDate>2026-03-10</cbc:IssueDate>\n    <cbc:DueDate>2026-04-09</cbc:DueDate>\n    <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>\n    <cbc:DocumentCurrencyCode>RON</cbc:DocumentCurrencyCode>\n    <cac:AccountingSupplierParty>\n        <cac:Party>\n            <cac:PartyName><cbc:Name>FURNIZOR TEST SRL</cbc:Name></cac:PartyName>\n            <cac:PostalAddress>\n                <cbc:StreetName>Str. Exemplu 1</cbc:StreetName>\n                <cbc:CityName>SECTOR1</cbc:CityName>\n                <cbc:CountrySubentity>RO-B</cbc:CountrySubentity>\n                <cac:Country><cbc:IdentificationCode>RO</cbc:IdentificationCode></cac:Country>\n            </cac:PostalAddress>\n            <cac:PartyTaxScheme>\n                <cbc:CompanyID>RO76543210</cbc:CompanyID>\n                <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>\n            </cac:PartyTaxScheme>\n            <cac:PartyLegalEntity>\n                <cbc:RegistrationName>FURNIZOR TEST SRL</cbc:RegistrationName>\n                <cbc:CompanyID>J40/1/2020</cbc:CompanyID>\n            </cac:PartyLegalEntity>\n            <cac:Contact><cbc:Telephone>0700000001</cbc:Telephone></cac:Contact>\n        </cac:Party>\n    </cac:AccountingSupplierParty>\n    <cac:AccountingCustomerParty>\n        <cac:Party>\n            <cac:PartyName><cbc:Name>CLIENT TEST SRL</cbc:Name></cac:PartyName>\n            <cac:PostalAddress>\n                <cbc:StreetName>Str. Client 2</cbc:StreetName>\n                <cbc:CityName>Cluj-Napoca</cbc:CityName>\n                <cbc:CountrySubentity>RO-CJ</cbc:CountrySubentity>\n                <cac:Country><cbc:IdentificationCode>RO</cbc:IdentificationCode></cac:Country>\n            </cac:PostalAddress>\n            <cac:PartyTaxScheme>\n                <cbc:CompanyID>RO12345674</cbc:CompanyID>\n                <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>\n            </cac:PartyTaxScheme>\n            <cac:PartyLegalEntity>\n                <cbc:RegistrationName>CLIENT TEST SRL</cbc:RegistrationName>\n                <cbc:CompanyID>J12/2/2021</cbc:CompanyID>\n            </cac:PartyLegalEntity>\n            <cac:Contact><cbc:Telephone>0700000002</cbc:Telephone></cac:Contact>\n        </cac:Party>\n    </cac:AccountingCustomerParty>\n    <cac:PaymentMeans>\n        <cbc:PaymentMeansCode>42</cbc:PaymentMeansCode>\n        <cac:PayeeFinancialAccount><cbc:ID>RO08TEST0000000000000001</cbc:ID></cac:PayeeFinancialAccount>\n    </cac:PaymentMeans>\n    <cac:TaxTotal>\n        <cbc:TaxAmount currencyID=\"RON\">47.50</cbc:TaxAmount>\n        <cac:TaxSubtotal>\n            <cbc:TaxableAmount currencyID=\"RON\">200.00</cbc:TaxableAmount>\n            <cbc:TaxAmount currencyID=\"RON\">42.00</cbc:TaxAmount>\n            <cac:TaxCategory>\n                <cbc:ID>S</cbc:ID>\n                <cbc:Percent>21.00</cbc:Percent>\n                <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>\n            </cac:TaxCategory>\n        </cac:TaxSubtotal>\n        <cac:TaxSubtotal>\n            <cbc:TaxableAmount currencyID=\"RON\">50.00</cbc:TaxableAmount>\n            <cbc:TaxAmount currencyID=\"RON\">5.50</cbc:TaxAmount>\n            <cac:TaxCategory>\n                <cbc:ID>S</cbc:ID>\n                <cbc:Percent>11.00</cbc:Percent>\n                <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>\n            </cac:TaxCategory>\n        </cac:TaxSubtotal>\n    </cac:TaxTotal>\n    <cac:LegalMonetaryTotal>\n        <cbc:LineExtensionAmount currencyID=\"RON\">250.00</cbc:LineExtensionAmount>\n        <cbc:TaxExclusiveAmount currencyID=\"RON\">250.00</cbc:TaxExclusiveAmount>\n        <cbc:TaxInclusiveAmount currencyID=\"RON\">297.50</cbc:TaxInclusiveAmount>\n        <cbc:AllowanceTotalAmount currencyID=\"RON\">0.00</cbc:AllowanceTotalAmount>\n        <cbc:ChargeTotalAmount currencyID=\"RON\">0.00</cbc:ChargeTotalAmount>\n        <cbc:PayableAmount currencyID=\"RON\">100.00</cbc:PayableAmount>\n    </cac:LegalMonetaryTotal>\n    <cac:InvoiceLine>\n        <cbc:ID>1</cbc:ID>\n        <cbc:InvoicedQuantity unitCode=\"H87\">2.000</cbc:InvoicedQuantity>\n        <cbc:LineExtensionAmount currencyID=\"RON\">200.00</cbc:LineExtensionAmount>\n        <cac:Item>\n            <cbc:Name>Produs Alfa</cbc:Name>\n            <cac:SellersItemIdentification><cbc:ID>ALFA-01</cbc:ID></cac:SellersItemIdentification>\n            <cac:ClassifiedTaxCategory>\n                <cbc:ID>S</cbc:ID>\n                <cbc:Percent>21.00</cbc:Percent>\n                <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>\n            </cac:ClassifiedTaxCategory>\n        </cac:Item>\n        <cac:Price><cbc:PriceAmount currencyID=\"RON\">100.00</cbc:PriceAmount></cac:Price>\n    </cac:InvoiceLine>\n    <cac:InvoiceLine>\n        <cbc:ID>2</cbc:ID>\n        <cbc:InvoicedQuantity unitCode=\"H87\">1.000</cbc:InvoicedQuantity>\n        <cbc:LineExtensionAmount currencyID=\"RON\">50.00</cbc:LineExtensionAmount>\n        <cac:Item>\n            <cbc:Name>Produs Beta</cbc:Name>\n            <cac:ClassifiedTaxCategory>\n                <cbc:ID>S</cbc:ID>\n                <cbc:Percent>11.00</cbc:Percent>\n                <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>\n            </cac:ClassifiedTaxCategory>\n        </cac:Item>\n        <cac:Price><cbc:PriceAmount currencyID=\"RON\">50.00</cbc:PriceAmount></cac:Price>\n    </cac:InvoiceLine>\n</Invoice>\n",
+   "anaf": {
+    "sent": false,
+    "index": "",
+    "at": null
+   },
+   "recurring": null,
+   "savedAt": "2026-12-17T10:47:44.394Z",
+   "updatedAt": "2026-12-17T10:47:44.394Z",
+   "origin": "restore"
+  },
+  {
+   "id": "95f9ff3e-187a-4877-9558-3c13b3710d07",
+   "inclVat": false,
+   "number": "TST 0001",
+   "typeCode": "380",
+   "issueDate": "2026-03-10",
+   "dueDate": "2026-04-09",
+   "customerKey": "12345674",
+   "customerName": "CLIENT TEST SRL",
+   "customerCui": "RO12345674",
+   "currency": "RON",
+   "totals": {
+    "net": "250.00",
+    "vat": "47.50",
+    "total": "297.50",
+    "payable": "297.50"
+   },
+   "vatByRate": [
+    {
+     "rate": "21.00",
+     "type": "S",
+     "base": "200.00",
+     "vat": "42.00"
+    },
+    {
+     "rate": "11.00",
+     "type": "S",
+     "base": "50.00",
+     "vat": "5.50"
+    }
+   ],
+   "lines": [
+    {
+     "name": "Produs Alfa",
+     "qty": "2.000",
+     "unit": "H87",
+     "price": "100.00",
+     "vatRate": "21.00",
+     "sellerItemID": "ALFA-01"
+    },
+    {
+     "name": "Produs Beta",
+     "qty": "1.000",
+     "unit": "H87",
+     "price": "50.00",
+     "vatRate": "11.00",
+     "sellerItemID": ""
+    }
+   ],
+   "billingRef": "",
+   "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\">\n    <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:1.0.1</cbc:CustomizationID>\n    <cbc:ID>TST 0001</cbc:ID>\n    <cbc:IssueDate>2026-03-10</cbc:IssueDate>\n    <cbc:DueDate>2026-04-09</cbc:DueDate>\n    <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>\n    <cbc:DocumentCurrencyCode>RON</cbc:DocumentCurrencyCode>\n    <cac:AccountingSupplierParty>\n        <cac:Party>\n            <cac:PartyName><cbc:Name>FURNIZOR TEST SRL</cbc:Name></cac:PartyName>\n            <cac:PostalAddress>\n                <cbc:StreetName>Str. Exemplu 1</cbc:StreetName>\n                <cbc:CityName>SECTOR1</cbc:CityName>\n                <cbc:CountrySubentity>RO-B</cbc:CountrySubentity>\n                <cac:Country><cbc:IdentificationCode>RO</cbc:IdentificationCode></cac:Country>\n            </cac:PostalAddress>\n            <cac:PartyTaxScheme>\n                <cbc:CompanyID>RO76543210</cbc:CompanyID>\n                <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>\n            </cac:PartyTaxScheme>\n            <cac:PartyLegalEntity>\n                <cbc:RegistrationName>FURNIZOR TEST SRL</cbc:RegistrationName>\n                <cbc:CompanyID>J40/1/2020</cbc:CompanyID>\n            </cac:PartyLegalEntity>\n            <cac:Contact><cbc:Telephone>0700000001</cbc:Telephone></cac:Contact>\n        </cac:Party>\n    </cac:AccountingSupplierParty>\n    <cac:AccountingCustomerParty>\n        <cac:Party>\n            <cac:PartyName><cbc:Name>CLIENT TEST SRL</cbc:Name></cac:PartyName>\n            <cac:PostalAddress>\n                <cbc:StreetName>Str. Client 2</cbc:StreetName>\n                <cbc:CityName>Cluj-Napoca</cbc:CityName>\n                <cbc:CountrySubentity>RO-CJ</cbc:CountrySubentity>\n                <cac:Country><cbc:IdentificationCode>RO</cbc:IdentificationCode></cac:Country>\n            </cac:PostalAddress>\n            <cac:PartyTaxScheme>\n                <cbc:CompanyID>RO12345674</cbc:CompanyID>\n                <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>\n            </cac:PartyTaxScheme>\n            <cac:PartyLegalEntity>\n                <cbc:RegistrationName>CLIENT TEST SRL</cbc:RegistrationName>\n                <cbc:CompanyID>J12/2/2021</cbc:CompanyID>\n            </cac:PartyLegalEntity>\n            <cac:Contact><cbc:Telephone>0700000002</cbc:Telephone></cac:Contact>\n        </cac:Party>\n    </cac:AccountingCustomerParty>\n    <cac:PaymentMeans>\n        <cbc:PaymentMeansCode>42</cbc:PaymentMeansCode>\n        <cac:PayeeFinancialAccount><cbc:ID>RO08TEST0000000000000001</cbc:ID></cac:PayeeFinancialAccount>\n    </cac:PaymentMeans>\n    <cac:TaxTotal>\n        <cbc:TaxAmount currencyID=\"RON\">47.50</cbc:TaxAmount>\n        <cac:TaxSubtotal>\n            <cbc:TaxableAmount currencyID=\"RON\">200.00</cbc:TaxableAmount>\n            <cbc:TaxAmount currencyID=\"RON\">42.00</cbc:TaxAmount>\n            <cac:TaxCategory>\n                <cbc:ID>S</cbc:ID>\n                <cbc:Percent>21.00</cbc:Percent>\n                <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>\n            </cac:TaxCategory>\n        </cac:TaxSubtotal>\n        <cac:TaxSubtotal>\n            <cbc:TaxableAmount currencyID=\"RON\">50.00</cbc:TaxableAmount>\n            <cbc:TaxAmount currencyID=\"RON\">5.50</cbc:TaxAmount>\n            <cac:TaxCategory>\n                <cbc:ID>S</cbc:ID>\n                <cbc:Percent>11.00</cbc:Percent>\n                <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>\n            </cac:TaxCategory>\n        </cac:TaxSubtotal>\n    </cac:TaxTotal>\n    <cac:LegalMonetaryTotal>\n        <cbc:LineExtensionAmount currencyID=\"RON\">250.00</cbc:LineExtensionAmount>\n        <cbc:TaxExclusiveAmount currencyID=\"RON\">250.00</cbc:TaxExclusiveAmount>\n        <cbc:TaxInclusiveAmount currencyID=\"RON\">297.50</cbc:TaxInclusiveAmount>\n        <cbc:AllowanceTotalAmount currencyID=\"RON\">0.00</cbc:AllowanceTotalAmount>\n        <cbc:ChargeTotalAmount currencyID=\"RON\">0.00</cbc:ChargeTotalAmount>\n        <cbc:PayableAmount currencyID=\"RON\">297.50</cbc:PayableAmount>\n    </cac:LegalMonetaryTotal>\n    <cac:InvoiceLine>\n        <cbc:ID>1</cbc:ID>\n        <cbc:InvoicedQuantity unitCode=\"H87\">2.000</cbc:InvoicedQuantity>\n        <cbc:LineExtensionAmount currencyID=\"RON\">200.00</cbc:LineExtensionAmount>\n        <cac:Item>\n            <cbc:Name>Produs Alfa</cbc:Name>\n            <cac:SellersItemIdentification><cbc:ID>ALFA-01</cbc:ID></cac:SellersItemIdentification>\n            <cac:ClassifiedTaxCategory>\n                <cbc:ID>S</cbc:ID>\n                <cbc:Percent>21.00</cbc:Percent>\n                <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>\n            </cac:ClassifiedTaxCategory>\n        </cac:Item>\n        <cac:Price><cbc:PriceAmount currencyID=\"RON\">100.00</cbc:PriceAmount></cac:Price>\n    </cac:InvoiceLine>\n    <cac:InvoiceLine>\n        <cbc:ID>2</cbc:ID>\n        <cbc:InvoicedQuantity unitCode=\"H87\">1.000</cbc:InvoicedQuantity>\n        <cbc:LineExtensionAmount currencyID=\"RON\">50.00</cbc:LineExtensionAmount>\n        <cac:Item>\n            <cbc:Name>Produs Beta</cbc:Name>\n            <cac:ClassifiedTaxCategory>\n                <cbc:ID>S</cbc:ID>\n                <cbc:Percent>11.00</cbc:Percent>\n                <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>\n            </cac:ClassifiedTaxCategory>\n        </cac:Item>\n        <cac:Price><cbc:PriceAmount currencyID=\"RON\">50.00</cbc:PriceAmount></cac:Price>\n    </cac:InvoiceLine>\n</Invoice>\n",
+   "anaf": {
+    "sent": false,
+    "index": "",
+    "at": null
+   },
+   "recurring": null,
+   "savedAt": "2026-12-17T10:47:44.394Z",
+   "updatedAt": "2026-12-17T10:47:44.394Z",
+   "origin": "restore"
+  }
+ ],
+ "meta": [
+  {
+   "k": "schema",
+   "v": 2
+  }
+ ],
+ "payments": [],
+ "products": [
+  {
+   "id": "f47735f0-0cd7-4127-ba51-9c47398981bb",
+   "name": "Produs catalog",
+   "unit": "EA",
+   "price": "10",
+   "vatType": "S",
+   "vatRate": "21",
+   "description": "",
+   "sellerItemID": "",
+   "cpvCode": ""
+  }
+ ]
+}

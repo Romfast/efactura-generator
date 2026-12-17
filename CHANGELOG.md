@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9-beta-56 - 17.12.2026
+
+### Changes
+- Memoria din browser (etapa E1 din `docs/plan-aplicatie-portabila.md`, cod nou în `js/app/`): la „Salvează XML” factura intră și în memoria browserului (IndexedDB), cu XML-ul exact descărcat. Același număr salvat din nou = aceeași factură, actualizată. Dacă memoria nu merge, XML-ul se descarcă oricum și apare un mesaj.
+- Ciornă automată: ce se tastează în formular se păstrează în browser; la redeschidere apare „Ai o factură nesalvată” cu Continuă / Renunță (Renunță are Anulează).
+- Meniul ☰ din antet, deocamdată cu Factură și Backup / Restaurare. Backup-ul e un `.zip` cu `backup.json` și XML-urile pe luni; restaurarea are „Adaugă la ce am” (implicit) și „Înlocuiește tot” (descarcă întâi un backup al datelor de acum). Amintire de backup după 7 zile, doar dacă sunt facturi noi.
+- Catalogul de produse folosește aceeași bază (`efactura`, versiunea 2), deschisă din `js/app/db.js`.
+
+### Fixes
+- „Adaugă Reducere/Taxă” lăsa textul „undefined” în câmpul „Bază (pentru %)”.
+
 ## 0.9-beta-55 - 17.12.2026
 
 ### Changes

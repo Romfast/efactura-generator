@@ -15,7 +15,7 @@
 //   setJSON(key, value)    → salvează; toast error dacă QuotaExceeded
 //   cacheGet(key)          → sessionStorage (ephemer, null dacă absent)
 //   cacheSet(key, value)   → sessionStorage (silențios dacă eșuează)
-//   openCatalog()          → Promise<IDBDatabase> pentru catalog produse (A13)
+//   openCatalog()          → Promise<IDBDatabase> (baza `efactura`, prin js/app/db.js → openDb)
 
 const KEY_PREFIX = 'efactura.';
 
@@ -131,57 +131,17 @@ export function cacheSet(key, value) {
     }
 }
 
-// IndexedDB pentru catalog produse (A13 lazy init).
-let _catalogDb = null;
-
 /**
- * Deschide (sau returnează instanța cached a) bazei de date IndexedDB
- * `efactura` v1. Crează object store `products` la prima rulare.
- *
- * Schema v1 (lock per eng review 14A):
- *   - DB name: `efactura`
- *   - store: `products`, keyPath: `id` (uuid v4 generat de caller)
- *   - indexes: `name`, `sellerItemID`, `cpvCode`
- *
- * Dacă IndexedDB lipsește (private browsing), Promise rejectează cu Error
- * `indexeddb-unavailable` — caller-ul trebuie să degradeze la "feature
- * disabled" cu toast (NU să crash-eze).
+ * Baza IndexedDB `efactura` (catalogul de produse și memoria aplicației), deschisă dintr-un singur loc:
+ * `openDb()` din js/app/db.js (schema și migrările sunt acolo). Import dinamic: dacă modulul nou
+ * nu se poate încărca, catalogul răspunde cu eroare (tratată de apelanți), editorul merge mai departe.
+ * Respinge cu `indexeddb-unavailable` în mod privat / fără IndexedDB.
  *
  * @returns {Promise<IDBDatabase>}
  */
-export function openCatalog() {
-    if (_catalogDb) return Promise.resolve(_catalogDb);
-
-    return new Promise((resolve, reject) => {
-        if (typeof indexedDB === 'undefined') {
-            reject(new Error('indexeddb-unavailable'));
-            return;
-        }
-        const req = indexedDB.open('efactura', 1);
-
-        req.onupgradeneeded = (event) => {
-            const db = event.target.result;
-            if (!db.objectStoreNames.contains('products')) {
-                const store = db.createObjectStore('products', { keyPath: 'id' });
-                store.createIndex('name', 'name', { unique: false });
-                store.createIndex('sellerItemID', 'sellerItemID', { unique: false });
-                store.createIndex('cpvCode', 'cpvCode', { unique: false });
-            }
-        };
-
-        req.onsuccess = (event) => {
-            _catalogDb = event.target.result;
-            resolve(_catalogDb);
-        };
-
-        req.onerror = (event) => {
-            reject(event.target.error);
-        };
-
-        req.onblocked = () => {
-            reject(new Error('indexeddb-blocked'));
-        };
-    });
+export async function openCatalog() {
+    const { openDb } = await import('./app/db.js?v=0.9-beta-56');
+    return openDb();
 }
 
 // Export prefix pentru tests / consumeri care vor să verifice convenția.
