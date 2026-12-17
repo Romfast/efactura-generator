@@ -2,6 +2,17 @@
 
 Decis cu Marius: principiile pe 16.12.2026 (în `TODO.md`), ecranele pe 17.12.2026. Machete: https://claude.ai/artifact/N5ukVdECWXnvB5Y6yfsB7d (navigare, E1–E7; desktop 1280 și telefon 412).
 
+## Cum se lucrează la o etapă (pentru sesiunea de implementare)
+
+1. Citește integral acest plan, secțiunea „Aplicație de facturare portabilă” din `TODO.md`, planșele etapei din machete și regulile de teste/release din `CLAUDE.md` (romfast-website).
+2. Deciziile de mai jos nu se rediscută. Ce nu acoperă planul: alege varianta cea mai simplă care îl respectă și adaug-o la „Am ales eu”, cu data.
+3. Implementează doar etapa cerută. Codul nou stă în `js/app/`; codul de azi se atinge doar unde scrie în „Arhitectura comună”.
+4. Suita existentă rămâne verde **fără modificarea testelor vechi**. Dacă un test vechi trebuie schimbat, te oprești și întrebi.
+5. Testele etapei (secțiunea ei + „Teste de migrare” + „Reguli de test comune”), fiecare dovedit că pică pe codul de dinainte. Sume doar cu `Big` / `numeric.js`, fără `parseFloat` în codul nou.
+6. Capturile de așezare (1280, 390×844, 412×915) se privesc înainte de commit.
+7. Release (vezi „Ordinea și versiunile beta”): `bash test/run.sh` 100% → skill-ul `deploy-efactura` → `CHANGELOG.md`, `COVERAGE.md`, bifă în `TODO.md` și `/workspace/claude-agent/TODO.md`. Mai multe etape într-o sesiune = câte un release pentru fiecare, în ordine.
+8. La final, raport scurt pe etapă: ce s-a schimbat, testele noi, ce ai ales singur, ce a rămas deschis.
+
 ## Decizii
 
 Din 16.12.2026 (nu se mai discută): fără backend; memoria în IndexedDB, fără bibliotecă nouă; backup și restaurare dintr-un `.zip`; o singură firmă furnizor per browser; recurente lunare propuse la deschidere; export ZIP cu XML-uri; SPV rămâne în afara aplicației (bifă manuală); editorul de azi rămâne mereu funcțional; fiecare etapă iese ca beta pe romfast.ro. (Bifa „Funcții noi (beta)” din 16.12 s-a scos pe 17.12, vezi decizia 2.)
