@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-58 - 17.12.2026
+
+### Fixes
+- Pagina Facturi: o factură salvată cu „Prețuri cu TVA inclus” se deschidea fără bifă, cu prețurile fără TVA. Acum se deschide cu bifa și cu prețurile tastate (la fel Duplică și Stornează). Facturile salvate înainte de această versiune pornesc bifa cu prețurile recalculate cu TVA.
+
 ## 0.9-beta-57 - 17.12.2026
 
 ### Added

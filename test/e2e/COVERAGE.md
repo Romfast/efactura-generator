@@ -196,6 +196,7 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | L10 | Modificari nesalvate: confirmare inainte de a deschide alta | app-lista: editor cu modificări |
 | L11 | Factură Nouă intoarce la editor; lista se actualizeaza dupa salvare in alt tab | app-lista |
 | L12 | Erori BR actuale dupa Deschide / Duplică / Stornează din lista | br-fresh: pagina Facturi (E2) |
+| L14 | Factura cu „Prețuri cu TVA inclus” se deschide cu bifa si preturile tastate (si inregistrari vechi fara `inclRaw`) | app-lista: TVA inclus |
 | L13 | Asezare: lista goala, plina (ciorna, storno), meniul ⋯, la 1280 / 390 / 412 | visual: pagina Facturi |
 
 ## Verificare de asezare (visual/visual.spec.ts)

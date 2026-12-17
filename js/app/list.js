@@ -4,10 +4,10 @@
 // Lista citește tot cu getAll() și filtrează în memorie.
 // ponytail: sub ~5.000 de facturi e instant; peste, cursor pe indexul issueDate.
 
-import { tx, req, getAll, broadcast } from './db.js?v=0.9-beta-57';
-import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-57';
-import { removeBand, esc } from './ui.js?v=0.9-beta-57';
-import { Big, format2 } from '../numeric.js?v=0.9-beta-57';
+import { tx, req, getAll, broadcast } from './db.js?v=0.9-beta-58';
+import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-58';
+import { removeBand, esc } from './ui.js?v=0.9-beta-58';
+import { Big, format2 } from '../numeric.js?v=0.9-beta-58';
 
 const api = () => window.efacturaApi;
 const toast = (...a) => window.showToast?.(...a);
@@ -150,6 +150,9 @@ async function openInvoice(id) {
     removeBand('draft');
     pauseDraft(false);
     api().parseXML(inv.xml);
+    // „Prețuri cu TVA inclus”: comutatorul pornit, prețurile cum au fost tastate
+    if (Array.isArray(inv.inclRaw)) api().restoreInclVatRaw(inv.inclRaw);
+    else if (inv.inclVat) api().setPricesInclVat(true); // salvate înainte de beta-58: recalculate din prețul fără TVA
     _onShowEditor();
     return inv;
 }

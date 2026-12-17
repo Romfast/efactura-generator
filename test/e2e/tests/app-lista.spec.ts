@@ -1,7 +1,9 @@
 import { test, expect } from '../helpers/test';
 import * as fs from 'fs';
 import type { Page } from '@playwright/test';
-import { localOnly, openApp, openWithFixture, saveXml, setField, fx, xmlTexts, trackPageErrors, expectNoErrors } from '../helpers/ui';
+import {
+  localOnly, openApp, openWithFixture, saveXml, setField, fx, xmlTexts, trackPageErrors, expectNoErrors, newInvoiceFilled, fillLine, addLine,
+} from '../helpers/ui';
 import { dbDump, seedDb, waitInvoices, waitDraft } from '../helpers/appdb';
 
 localOnly(test);
@@ -240,5 +242,43 @@ test.describe('pagina Facturi', () => {
     await setField(p2, 'invoiceNumber', 'TST 0009');
     await saveXml(p2);
     await expect(rows(page).filter({ hasText: 'TST 0009' })).toHaveCount(1);
+  });
+
+  test('factură salvată cu „Prețuri cu TVA inclus”: se deschide cu comutatorul pornit și prețurile tastate', async ({ page }) => {
+    await newInvoiceFilled(page);
+    await page.locator('#pricesInclVat').check();
+    await fillLine(page, 0, { description: 'Cablu', quantity: '2,5', price: '19,99', vatRate: '21' });
+    await addLine(page, { description: 'Cafea', quantity: '0,75', price: '33,33', vatRate: '11', discount: '5,00' });
+    const prices = async () => [await page.locator('[name="price0"]').inputValue(), await page.locator('[name="price1"]').inputValue()];
+    const typed = await prices();
+    const { xml } = await saveXml(page);
+    const number = await page.locator('[name="invoiceNumber"]').inputValue();
+    await waitInvoices(page, 1);
+    await page.getByRole('button', { name: 'Factură Nouă' }).click();
+    await page.locator('#btnGenerateInvoice').click();
+    await page.locator('#pricesInclVat').uncheck();
+
+    await openList(page);
+    await page.locator('#list-period').selectOption('all');
+    await rows(page).filter({ hasText: number }).click();
+    await expect(page.locator('#pricesInclVat')).toBeChecked();
+    expect(await prices()).toEqual(typed);
+    expect((await saveXml(page)).xml).toBe(xml);
+
+    // înregistrare salvată înainte să se țină prețurile tastate: comutatorul pornește, prețurile se recalculează cu TVA
+    await page.evaluate(() => new Promise<void>(res => {
+      const r = indexedDB.open('efactura');
+      r.onsuccess = () => {
+        const t = r.result.transaction('invoices', 'readwrite'); const st = t.objectStore('invoices');
+        st.getAll().onsuccess = (e: any) => { for (const x of e.target.result) { delete x.inclRaw; st.put(x); } };
+        t.oncomplete = () => { r.result.close(); res(); };
+      };
+    }));
+    await page.locator('#pricesInclVat').uncheck();
+    await openList(page);
+    page.once('dialog', d => d.accept()); // comutatorul oprit de mână = modificare nesalvată
+    await rows(page).filter({ hasText: number }).click();
+    await expect(page.locator('#pricesInclVat')).toBeChecked();
+    expect(await prices()).toEqual(typed);
   });
 });

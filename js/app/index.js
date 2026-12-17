@@ -2,12 +2,12 @@
 // Încărcat de script.js cu import(); orice eroare aici lasă editorul să meargă ca înainte.
 // Legătura cu editorul: evenimentele efactura:xml-saved / efactura:invoice-loaded și window.efacturaApi.
 
-import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast, count } from './db.js?v=0.9-beta-57';
-import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-57';
-import { saveBackup, buildBackup, readBackup, previewRestore, restore, storageInfo, supplierCui } from './backup.js?v=0.9-beta-57';
-import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-57';
-import { initList, showList, hideList, refreshList } from './list.js?v=0.9-beta-57';
-import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-57';
+import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast, count } from './db.js?v=0.9-beta-58';
+import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-58';
+import { saveBackup, buildBackup, readBackup, previewRestore, restore, storageInfo, supplierCui } from './backup.js?v=0.9-beta-58';
+import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-58';
+import { initList, showList, hideList, refreshList } from './list.js?v=0.9-beta-58';
+import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-58';
 
 const BACKUP_DAYS = 7;
 const SNOOZE_MS = 24 * 3600 * 1000;
@@ -36,6 +36,8 @@ async function remember({ xml, number }) {
         const data = invoiceFromXml(xml);
         if (!data.number) throw new Error('factura nu are număr');
         data.inclVat = !!document.getElementById('pricesInclVat')?.checked;
+        // prețurile tastate cu TVA, exact (din XML ies doar cele fără TVA); null când comutatorul e oprit
+        data.inclRaw = window.efacturaApi.keepInclVatRaw();
         const old = await tx(['invoices'], 'readonly', s => req(s.invoices.index('number').get(data.number)));
         if (old?.anaf?.sent && !window.confirm(`Factura ${data.number} e marcată „Trimisă ANAF”. Înlocuiești în memorie factura trimisă cu XML-ul nou?`)) return;
         cancelDraftTimer();
