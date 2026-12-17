@@ -66,7 +66,11 @@ Factura din memorie:
 - `customerKey` = CUI fără „RO” (`12345674`). Pentru persoane fizice fără CUI: `pf:` + numele în litere mici.
 - Sumele sunt șiruri zecimale și se adună cu `Big`. Fără `parseFloat` în codul nou.
 - Câmpurile E3–E5 (`lines`, `anaf`, `recurring`) intră în schemă de la E1, ca să nu fie nevoie de o migrare la fiecare etapă. Ele sunt doar citite mai târziu. Store-urile `clients` și `payments` se creează tot de la început, goale până la E3/E4.
-- **Versiuni ulterioare:** cât timp nu sunt utilizatori, o schimbare de schemă = `DB_VERSION` + 1 și sertarele recreate, fără migrare. Din momentul în care apar utilizatori reali, fiecare schimbare primește migrare (`switch (oldVersion)` în `onupgradeneeded`) și test. `meta.schema` ține versiunea pentru backup.
+- **Migrări cu teste de la prima versiune** (Marius, 17.12.2026). Baza de pornire e `DB_VERSION = 2`; nu se păstrează date din baza de test v1. De aici încolo, orice schimbare a bazei sau a formatului de backup vine cu migrare și test:
+  - `onupgradeneeded` face `switch (oldVersion)` în cascadă: `case 0` creează tot; `case 1` (bazele de test) adaugă sertarele lipsă; fiecare versiune nouă adaugă un `case` care transformă datele existente, fără să șteargă nimic.
+  - Pentru fiecare versiune publicată se păstrează o fixtură cu date: `test/e2e/fixtures/db/v<N>.json` (facturi, clienți, produse, încasări, `meta`), scrisă în momentul release-ului.
+  - Formatul backup-ului are și el versiune (`backup.json` → `version`). Pentru fiecare format publicat se păstrează un backup real: `test/e2e/fixtures/backup/backup-v<N>.zip`. Restaurarea trebuie să accepte toate formatele vechi.
+  - `meta.schema` ține versiunea bazei; un backup mai nou decât aplicația e refuzat cu mesaj.
 - **Profilul, seria, logo-ul și certificările rămân în localStorage** (`efactura.profil.v1`, `efactura.sequence.v1`, `efactura.branding.v1`), cum sunt azi. Intră în backup.
 
 ### Ce se scrie la „Salvează XML”
@@ -144,6 +148,7 @@ Azi pagina ia trei lucruri de pe alte servere (CDN): calendarul Pikaday (`cdnjs`
   - zip doar cu XML-uri (fără `backup.json`) → se încarcă facturile;
   - banda de backup apare după 7 zile (ceas mutat cu `page.clock`) și doar cu facturi noi.
 - `br-fresh.spec.ts`: „Continuă” din ciornă.
+- `migrare.spec.ts` (vezi „Teste de migrare”): baza de test v1 → v2, fixtura `v2.json`, `backup-v1.zip`, două tab-uri, versiune mai nouă refuzată.
 - Așezare (`visual.spec.ts`), la 1280, 390×844 și 412×915: meniul ☰ deschis, banda de ciornă, banda de backup, fereastra Backup (cu raportul de restaurare).
 - ANAF real: nu e nevoie (XML-ul nu se schimbă; testul byte cu byte acoperă).
 
@@ -315,7 +320,7 @@ Fiecare etapă = un release normal (`bash test/run.sh` 100%, capturi privite, sk
 | Ordine | Etapă | Ce apare | Notă |
 |---|---|---|---|
 | 0 | E0 | nimic vizibil; pagina nu mai depinde de CDN-uri | testele nu mai au nevoie de cache CDN |
-| 1 | E1 | memorie, ciornă, backup, meniul ☰ | `openCatalog` folosește `openDb` (singura schimbare a codului de azi) |
+| 1 | E1 | memorie, ciornă, backup, meniul ☰ | `openCatalog` folosește `openDb` (singura schimbare a codului de azi); prima fixtură `v2.json` și `backup-v1.zip` + `migrare.spec.ts` |
 | 2 | E2 | pagina Facturi | |
 | 3 | E3 | adresar + produse | |
 | 4 | E4 | stări + încasări în pagina Facturi | |
@@ -325,8 +330,28 @@ Fiecare etapă = un release normal (`bash test/run.sh` 100%, capturi privite, sk
 
 La fiecare release:
 - `CHANGELOG.md` și `COVERAGE.md` (rânduri noi);
+- dacă s-a schimbat `DB_VERSION` sau formatul backup-ului: fixtura nouă (`v<N>.json` / `backup-v<N>.zip`) și testul ei în `migrare.spec.ts`;
 - bifă în `TODO.md` și în `/workspace/claude-agent/TODO.md`;
 - verificarea `#app-version` pe romfast.ro și efactura.roa.romfast.ro.
+
+## Teste de migrare (din E1, apoi la fiecare schimbare de schemă)
+
+`tests/migrare.spec.ts`, cu un helper `seedDbVersion(page, N, fixture)` care creează baza exact ca la versiunea N (store-uri, indexuri, date) înainte să se încarce aplicația:
+
+- **Pentru fiecare fixtură `v<N>.json` mai veche decât versiunea curentă:** seed la v N → deschide aplicația → baza e la versiunea curentă și:
+  - numărul de facturi, clienți, produse, încasări e același;
+  - fiecare factură are `xml` identic și se deschide în editor;
+  - sumele (`totals`, `vatByRate`) și starea (ANAF, încasări, recurent) au rămas;
+  - câmpurile noi au valoarea implicită din migrare;
+  - indexurile noi răspund (căutare după client, filtru pe perioadă).
+- **Migrare în trepte:** v2 → curentă trece prin toate `case`-urile.
+- **Baza de test v1** (doar `products`): după deschidere apar toate sertarele noi și aplicația pornește fără erori.
+- **Pentru fiecare `backup-v<N>.zip`:** restaurare peste bază goală și peste bază cu date („Adaugă”), cu același rezultat ca la bază.
+- **Ce nu se poate:** backup cu versiune mai mare decât aplicația → refuz cu mesaj; baza cu versiune mai mare (deschisă după un downgrade) → bandă „Aplicația e mai veche decât datele; reîncărcați”, fără să scrie nimic.
+- **Două tab-uri:** tabul vechi deschis + tabul nou cu versiune mai mare → cel vechi primește `versionchange`, se închide și afișează banda „Reîncarcă”; migrarea nu rămâne blocată.
+- **Pică pe codul vechi:** fiecare test nou de migrare se rulează întâi fără `case`-ul nou (fixtura nu se mai deschide sau datele lipsesc), apoi cu el.
+
+Regula de release: **o versiune care schimbă `DB_VERSION` sau `backup.json.version` nu se publică fără fixtura nouă și testul ei.** Fixtura se generează din aplicația de dinainte de schimbare (un buton ascuns pentru teste sau `page.evaluate` care citește toate store-urile), nu se scrie de mână.
 
 ## Reguli de test comune
 
