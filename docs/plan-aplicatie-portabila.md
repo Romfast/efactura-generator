@@ -221,6 +221,13 @@ Azi pagina ia trei lucruri de pe alte servere (CDN): calendarul Pikaday (`cdnjs`
 
 ## E4 — Stare + încasări (în pagina Facturi)
 
+**Decis 17.12.2026** (macheta https://claude.ai/artifact/N7jjvcSWPVM4kznGGwVT6Y, desenată după „Densitate în ecranele aplicației” din `DESIGN.md`):
+- Sus, trei carduri: De încasat, Restante, Netrimise ANAF. Ele sunt și filtrele: o atingere filtrează, a doua scoate filtrul. Nu mai există un rând separat de filtre.
+- Pe telefon cardul facturii păstrează cele 2 rânduri de azi (nume + total; număr · **dată**). Factura neîncasată are un al 3-lea rând: starea în stânga (Restantă · N zile / rest X / cipul Netrimisă ANAF) și „+ Încasare” în dreapta. La factura încasată apare „Încasată” în dreapta, pe rândul 2. Pe calculator coloanele sunt Rest, Scadență și o singură coloană Stare, cu „+ Încasare” lângă ⋯.
+- „Trimisă ANAF” se marchează cu o bifă; indexul de încărcare e **opțional**.
+- Modalitatea de încasare se alege din 4 butoane fixe: Bancă, Numerar, Card, Alta.
+- Fără scadență (DueDate lipsă) se socotește scadența la data facturii + 30 de zile.
+
 **Ce vede** (decizia 9: aceeași pagină Facturi, nu una nouă):
 - Sus, carduri „De încasat”, „Restant (scadența trecută)” și „Netrimise la ANAF”.
 - Filtre de stare: Toate, Netrimise ANAF, Neîncasate, Restante.

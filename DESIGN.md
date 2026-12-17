@@ -182,6 +182,18 @@ Previzualizare număr factură (`.modal-preview`): `font-family: Geist Mono; fon
 - **Salvează / Generează XML** (beta-60): `.doc-save-row` = două coloane egale sub totaluri. `#btnSave` nesalvat: contur și text `--primary`, punct `--warning` 8px; salvat (`.is-saved`): `--success` pe `--success-soft`, „✓ Salvată”, inactiv. „Generează XML” = butonul principal. Pe telefon `.m-bar-store` + `.m-bar-save` în bara de jos (textul din CSS), gap 8px. Cipuri în listă: „Cu erori” `--warning-soft`, „Fără XML” gri cu contur.
 - **Pagina Facturi** (E2, `js/app/list.js`, `#app-list`): `body.app-view-list` ascunde formularul. Bara `.list-bar`: căutare 340px, perioadă, client, rezumatul „N facturi · total” în dreapta. Tabelul `.list-table` (14px, cap `--surface-muted` 12px), sume mono aliniate la dreapta, storno `--danger`, cipuri `.list-chip` (ciornă gri, storno `--danger-soft`), rândul de ciornă `--primary-soft`. Meniul ⋯ `.list-menu` (220px) sub buton. Pe telefon (≤720px) rândurile devin carduri: client + total sus, număr · dată + tip jos, ⋯ 44px în dreapta; CUI și capul tabelului ascunse; meniul ⋯ se deschide de jos, cu fundal întunecat.
 
+### Densitate în ecranele aplicației (liste, fișe, ferestre) — regulă din 17.12.2026
+
+Cerută de Marius după machetele E2b/E4 („date multe, înghesuite, stiluri prea multe”). Se aplică la orice ecran nou și la orice machetă, înainte de a o arăta.
+
+- **Același aspect ca ecranele existente.** Machetele se desenează cu tokenii, fonturile și componentele de mai sus (antet slate, Geist, cardul de listă `.list-row`, `.app-band`, `.app-sheet`, `.list-chip`), pornind de la capturile din `test/e2e/visual-shots/`. Nicio culoare, umbră sau formă nouă fără motiv scris aici.
+- **Cardul de listă pe telefon are 2 rânduri:** sus nume + sumă, jos număr · **dată** + o singură informație de stare în dreapta (text 13px, colorat doar dacă cere atenție). Al 3-lea rând doar pentru o excepție (Storno, Netrimisă ANAF, buton de acțiune) — cel mult un cip și un buton.
+- **Un singur cip de stare pe rând.** Starea arătată e cea care cere o acțiune (Restantă > rest de încasat > Netrimisă ANAF); ce e în regulă nu primește cip.
+- **Data facturii se vede mereu** în listă, lângă număr.
+- **Fără text explicativ în ecran.** Explicațiile stau în plan sau în răspuns, nu în machete.
+- **Cel mult o acțiune principală pe ecran**; restul în ⋯ sau butoane secundare.
+- **Ferestre:** titlu, o linie de context, câmpurile (2 pe rând pe telefon doar pentru perechi scurte), Anulează + acțiunea. Pe telefon se deschid de jos (`.app-sheet`).
+
 ### Sidebar (A14 bulk only)
 
 `background: --surface-muted; border-right: 1px solid --border; padding: 16px 14px; width: 240px;`. Items: 8px 10px padding, `--radius-sm`, hover `--bg`, active `--primary-soft` (text `--primary`).
@@ -361,3 +373,4 @@ Folosit inline în butoane ("Se validează… ⠹") și în badges/labels async.
 | 2026-12-14 | Mobil ≤720px: inputuri de 16px (excepție de la 14px din Typography/Inputs) | Sub 16px iOS Safari face zoom automat la fiecare focus pe un câmp, iar pagina rămâne mărită. 16px e singura soluție fără a bloca zoom-ul utilizatorului. Desktopul rămâne la 14px. Aprobat de Marius. |
 | 2026-12-14 | Mobil: culoare pe secțiune (dungă + titlu fix colorat la deschidere), varianta C din 3 machete | Cu toate cardurile albe, la derularea unei secțiuni deschise nu mai știai unde ești. Titlul lipit sus spune mereu secțiunea; dunga ajută recunoașterea în lista pliată fără să încarce vizual. Excepție de la paleta neutră, doar pe mobil. Ales de Marius. |
 | 2026-12-14 | Mobil: bară de jos + foaie de erori în loc de panou BR plutitor; câmpuri rare în „Mai multe” | Un singur buton Salvează la îndemâna degetului mare, erori la o atingere, formular mai scurt. Nr. înregistrare și Țară rămân vizibile (Țara condiționează Județul și regulile BR). |
+| 2026-12-17 | Regula de densitate pentru ecranele aplicației | Machetele E2b/E4 aveau prea multe date și stiluri. Ecranele noi copiază aspectul celor existente: 2 rânduri pe card, un cip de stare, data mereu vizibilă, fără text explicativ. Cerut de Marius. |
