@@ -3339,6 +3339,20 @@ body.has-xml-sidebar .container {
    Pagina Facturi (E2, js/app/list.js): aceeași pagină, lista ascunde formularul.
    ---------------------------------------------------------------------------- */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* Breadcrumb sub antet (beta-61): drumul rapid la lista Facturi */
+.app-crumb { display: flex; align-items: center; gap: var(--space-2); min-height: 32px; padding: 0 4px; margin-bottom: var(--space-3); font-size: 14px; }
+.app-crumb[hidden] { display: none; }
+.app-crumb a { display: inline-flex; align-items: center; gap: 6px; color: var(--primary); font-weight: 600; text-decoration: none; }
+.app-crumb a:hover { text-decoration: underline; }
+.app-crumb-sep { color: var(--text-muted); }
+.app-crumb-cur { font-weight: 600; }
+.app-crumb-cur.is-number { font-family: 'Geist Mono', ui-monospace, monospace; }
+body.app-view-list .app-crumb-back { margin-left: var(--space-3); font-weight: 500; }
+@media (max-width: 720px) {
+    .app-crumb { font-size: 15px; }
+    .app-crumb a { min-height: 44px; }
+}
+
 body.app-view-list #invoiceForm,
 body.app-view-list .m-steps,
 body.app-view-list .m-bar,

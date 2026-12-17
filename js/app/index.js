@@ -2,12 +2,12 @@
 // Încărcat de script.js cu import(); orice eroare aici lasă editorul să meargă ca înainte.
 // Legătura cu editorul: evenimentele efactura:xml-saved / efactura:invoice-loaded și window.efacturaApi.
 
-import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast, count } from './db.js?v=0.9-beta-60';
-import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-60';
-import { saveBackup, buildBackup, readBackup, previewRestore, restore, storageInfo, supplierCui } from './backup.js?v=0.9-beta-60';
-import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-60';
-import { initList, showList, hideList, refreshList } from './list.js?v=0.9-beta-60';
-import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-60';
+import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast, count } from './db.js?v=0.9-beta-61';
+import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-61';
+import { saveBackup, buildBackup, readBackup, previewRestore, restore, storageInfo, supplierCui } from './backup.js?v=0.9-beta-61';
+import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-61';
+import { initList, showList, hideList, refreshList } from './list.js?v=0.9-beta-61';
+import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-61';
 
 const BACKUP_DAYS = 7;
 const SNOOZE_MS = 24 * 3600 * 1000;
@@ -34,7 +34,46 @@ function reason(err) {
 // Butonul „Salvează” arată dacă factura din editor e în memorie, neschimbată
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Breadcrumb sub antet: „Facturi › TST 0001” în editor, „Facturi · ← TST 0001” în listă
+// ---------------------------------------------------------------------------
+
+/** Numărul facturii din editor, dacă e în memorie; null = „Factură nouă” (încă nesalvată). */
+let crumbNumber = null;
+
+const LIST_ICON = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5.5 4h8M5.5 8h8M5.5 12h8"/><circle cx="2.5" cy="4" r=".6" fill="currentColor"/><circle cx="2.5" cy="8" r=".6" fill="currentColor"/><circle cx="2.5" cy="12" r=".6" fill="currentColor"/></svg>';
+
+function renderCrumb() {
+    const nav = document.getElementById('app-crumb');
+    if (!nav) return;
+    const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
+    const link = (cls, text, onClick) => {
+        const a = el('a', cls, text);
+        a.href = '#';
+        a.addEventListener('click', e => { e.preventDefault(); onClick(); });
+        return a;
+    };
+    const invoice = crumbNumber || 'Factură nouă';
+    nav.replaceChildren();
+    if (document.body.classList.contains('app-view-list')) {
+        const cur = el('span', 'app-crumb-cur', 'Facturi');
+        cur.setAttribute('aria-current', 'page');
+        nav.append(cur, link('app-crumb-back', `← ${invoice}`, showEditor));
+    } else {
+        const list = link('app-crumb-list', 'Facturi', showListView);
+        list.insertAdjacentHTML('afterbegin', LIST_ICON);
+        const sep = el('span', 'app-crumb-sep', '›');
+        sep.setAttribute('aria-hidden', 'true');
+        const cur = el('span', crumbNumber ? 'app-crumb-cur is-number' : 'app-crumb-cur', invoice);
+        cur.setAttribute('aria-current', 'page');
+        nav.append(list, sep, cur);
+    }
+    nav.hidden = false;
+}
+
 function setSaved(saved) {
+    if (saved) crumbNumber = document.querySelector('[name="invoiceNumber"]')?.value.trim() || null;
+    renderCrumb();
     const b = document.getElementById('btnSave');
     if (b) {
         b.classList.toggle('is-saved', saved);
@@ -299,12 +338,14 @@ function showEditor() {
     document.body.classList.remove('app-view-list');
     hideList();
     setCurrent('invoice');
+    renderCrumb();
     window.scrollTo(0, 0);
 }
 
 async function showListView() {
     document.body.classList.add('app-view-list');
     setCurrent('list');
+    renderCrumb();
     window.scrollTo(0, 0);
     await showList();
 }
@@ -329,9 +370,10 @@ async function start() {
     ]);
     // deschisă din listă așa cum e în memorie = „✓ Salvată”; Duplică / Stornează = factură nouă
     initList(saved => { showEditor(); setSaved(!!saved); });
+    renderCrumb();
     document.addEventListener('efactura:xml-saved', e => remember(e.detail || {}));
     // orice factură pusă în editor (fișier, Factură Nouă, din listă) întoarce la editor și e încă nesalvată
-    document.addEventListener('efactura:invoice-loaded', () => { showEditor(); setSaved(false); });
+    document.addEventListener('efactura:invoice-loaded', () => { crumbNumber = null; showEditor(); setSaved(false); });
     document.addEventListener('efactura:dirty', () => setSaved(false));
 
     try {

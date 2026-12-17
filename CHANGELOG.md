@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9-beta-61 - 17.12.2026
+
+### Added
+- Breadcrumb sub antet (decis 17.12.2026, macheta https://claude.ai/artifact/A8MCRBMY4cSEP5umWXUemr, varianta A): în editor „Facturi › TST 0001”, unde „Facturi” deschide lista dintr-un clic. Până la prima salvare scrie „Facturi › Factură nouă”. În listă: „Facturi  ← TST 0001”, care întoarce la factura din editor așa cum era, cu tot cu modificările nesalvate.
+- Pe telefon „Facturi” are 44px înălțime, pentru deget.
+
+### Fixes
+- Lista Facturi stă acum sub benzile de sus (anunțul „Facturile stau în acest browser”), nu deasupra lor.
+
 ## 0.9-beta-60 - 17.12.2026
 
 ### Changed

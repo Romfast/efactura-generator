@@ -4,10 +4,10 @@
 // Lista citește tot cu getAll() și filtrează în memorie.
 // ponytail: sub ~5.000 de facturi e instant; peste, cursor pe indexul issueDate.
 
-import { tx, req, getAll, broadcast } from './db.js?v=0.9-beta-60';
-import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-60';
-import { removeBand, esc } from './ui.js?v=0.9-beta-60';
-import { Big, format2 } from '../numeric.js?v=0.9-beta-60';
+import { tx, req, getAll, broadcast } from './db.js?v=0.9-beta-61';
+import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-61';
+import { removeBand, esc } from './ui.js?v=0.9-beta-61';
+import { Big, format2 } from '../numeric.js?v=0.9-beta-61';
 
 const api = () => window.efacturaApi;
 const toast = (...a) => window.showToast?.(...a);
@@ -307,7 +307,7 @@ function build() {
 </table>
 <p class="list-empty" id="list-empty" hidden></p>`;
     // sub benzi (ui.js le pune imediat după antet, deci rămân deasupra listei și când apar mai târziu)
-    (document.getElementById('app-bands') || document.querySelector('.container > .header')).after(sec);
+    (document.getElementById('app-bands') || document.getElementById('app-crumb') || document.querySelector('.container > .header')).after(sec);
 
     ['#list-q', '#list-from', '#list-to'].forEach(s => sec.querySelector(s).addEventListener('input', render));
     ['#list-period', '#list-client'].forEach(s => sec.querySelector(s).addEventListener('change', render));

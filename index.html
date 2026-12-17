@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Editor Factură Electronică</title>
     <link rel="stylesheet" href="./js/vendor/pikaday.min.css">
-    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-60">
+    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-61">
     <link rel="shortcut icon" href="./favicon.ico" type="image/x-icon" />
 </head>
 <body>
@@ -27,6 +27,8 @@
                 <button onclick="handleStorno()" class="button button-danger">Stornează</button>
             </div>
         </div>
+
+        <nav id="app-crumb" class="app-crumb" aria-label="Unde sunteți" hidden></nav>
 
         <nav class="m-steps" aria-label="Pașii facturii">
             <button type="button" data-m-goto="1" data-label="Document" aria-label="Pasul 1: Document"></button>
@@ -381,7 +383,7 @@
         </div>
 
         <footer class="app-footer">
-            <span id="app-version">v0.9-beta-60</span>
+            <span id="app-version">v0.9-beta-61</span>
             <div class="footer-brand">
                 <a href="https://romfast.ro" target="_blank" rel="noopener" class="footer-logo-link" title="romfast.ro">
                     <img src="./assets/romfast_logo.png" alt="Romfast" class="footer-logo">
@@ -392,7 +394,7 @@
     </div>
 
     <script src="./js/vendor/pikaday.min.js"></script>
-    <script type="module" src="./js/script.js?v=0.9-beta-60"></script> 
+    <script type="module" src="./js/script.js?v=0.9-beta-61"></script> 
 
 
 </body>
