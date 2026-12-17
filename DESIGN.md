@@ -187,9 +187,9 @@ Previzualizare număr factură (`.modal-preview`): `font-family: Geist Mono; fon
 Cerută de Marius după machetele E2b/E4 („date multe, înghesuite, stiluri prea multe”). Se aplică la orice ecran nou și la orice machetă, înainte de a o arăta.
 
 - **Același aspect ca ecranele existente.** Machetele se desenează cu tokenii, fonturile și componentele de mai sus (antet slate, Geist, cardul de listă `.list-row`, `.app-band`, `.app-sheet`, `.list-chip`), pornind de la capturile din `test/e2e/visual-shots/`. Nicio culoare, umbră sau formă nouă fără motiv scris aici.
-- **Cardul de listă are 2 rânduri și atât:** sus nume + sumă, jos număr · **dată**; ⋯ în dreapta. Fără al 3-lea rând, fără cipuri, fără butoane pe card.
-- **Starea se arată prin grupare, nu pe fiecare rând:** lista se împarte în grupe cu titlu, număr și total (ex. Restante / De încasat / Încasate). Ce nu încape în grupe (ex. netrimise ANAF) e o singură bandă `.app-band` deasupra listei.
-- **Acțiunile stau în ⋯** (și în banda din editor), nu pe card.
+- **Lista e un singur rând pe factură:** pe telefon dată (zz.ll) · client · sumă · ⋯; pe calculator Număr · Data · Client · Total · ⋯. Fără cipuri, fără butoane pe rând, fără grupe.
+- **Starea se alege din filtre** (pastile deasupra listei: Toate / Neîncasate / Restante / Netrimise SPV), iar pe rând se vede doar prin culoarea sumei (roșu = restantă, gri = încasată).
+- **Acțiunile stau în ⋯.** Stările simple sunt bife acolo (Trimisă în SPV, Încasată), fără ferestre separate; aceleași bife sunt și în editor, deasupra secțiunilor.
 - **Data facturii se vede mereu** în listă, lângă număr.
 - **Fără text explicativ în ecran.** Explicațiile stau în plan sau în răspuns, nu în machete.
 - **Cel mult o acțiune principală pe ecran**; restul în ⋯ sau butoane secundare.
