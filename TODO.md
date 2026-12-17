@@ -19,7 +19,7 @@ Istoricul a ce s-a făcut e în `CHANGELOG.md`; aici stă doar ce urmează.
   - Același model în PDF (`js/pdf.js`) și la tipărire (standard și compact). Logo doar pe pagina 1, certificările pe fiecare pagină. Certificări 15 mm înălțime; logo max. 18×60 mm.
   - Salvare imediată în browser (localStorage, chei `efactura.*`), separat de profil; „Șterge profil” nu le atinge. Formate: PNG, JPG, BMP, WebP, SVG → micșorate prin canvas, margini albe tăiate automat (exemplele reale au margini mari), salvate PNG. XML-ul nu se schimbă.
   - Exemple reale de logo (Argenta, Romfast, stemă, Rompetrol, IQNet, ISO 9001/14001, OHSAS) în macheta de mai sus — de folosit ca fixturi anonimizate/generice în teste.
-- [x] **Preț cu TVA inclus** (B2C) — gata în v0.9-beta-53 (17.12.2026) — decis cu Marius pe 17.12.2026, plan: `docs/plan-pret-cu-tva-inclus.md`, machete: https://claude.ai/artifact/EVM6MPuLv8W1y2viyydTAx
+- [x] **Preț cu TVA inclus** (B2C) — gata în v0.9-beta-54 (17.12.2026) — decis cu Marius pe 17.12.2026, plan: `docs/plan-pret-cu-tva-inclus.md`, machete: https://claude.ai/artifact/EVM6MPuLv8W1y2viyydTAx
   - Comutator pe toată factura (implicit din profil), calcul ca la bonul fiscal (TVA pe articol), reducerile pe factură tot cu TVA, coloana „Preț cu TVA” la tipărire/PDF.
 - [ ] **Pikaday local** în `js/vendor/` în loc de CDN (aplicația și testele nu mai depind de CDN).
 - [ ] **Erorile JavaScript ale utilizatorilor** (`window.onerror`, `unhandledrejection`) trimise la `receiver.php` → `error_log`, cu limită de rată.

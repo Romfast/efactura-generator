@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-54 - 17.12.2026
+
+### Changes
+- „Prețuri cu TVA inclus”: fără textul explicativ sub titlul Articole; comutatorul are aceeași înălțime ca „Adaugă Articol” (și pe telefon).
+
 ## 0.9-beta-53 - 17.12.2026
 
 ### Added

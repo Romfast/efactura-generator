@@ -16,6 +16,15 @@ async function uploadBranding(page: any, certs = 4) {
 }
 
 
+/** Comutatorul „Prețuri cu TVA inclus” are aceeași înălțime și linie ca „Adaugă Articol”; fără textul explicativ dedesubt. */
+async function expectToggleLikeButton(page: any) {
+  const t = await page.locator('#inclVatToggle').boundingBox();
+  const b = await page.locator('#lineItems .section-title').getByRole('button', { name: 'Adaugă Articol' }).boundingBox();
+  expect(Math.abs(t.height - b.height)).toBeLessThanOrEqual(1);
+  expect(Math.abs(t.y - b.y)).toBeLessThanOrEqual(1);
+  await expect(page.getByText('ca pe bonul fiscal')).toHaveCount(0);
+}
+
 // Asezare in pagina, fara capturi de referinta: fiecare shot() verifica suprapuneri, iesiri din ecran,
 // butoane taiate si etichete fara camp (helpers/visual.ts) si salveaza captura in visual-shots/ pentru privit.
 // Ruleaza la fel pe orice calculator (Windows/Linux). Ceas inghetat (15.03.2026), viewport 1280x900.
@@ -139,6 +148,7 @@ test.describe('modale, meniuri, panouri', () => {
     await page.getByRole('button', { name: /Detalii Suplimentare/ }).first().click();
     await page.locator('[name="lineDiscount0"]').fill('5');
     await page.locator('h1').click();
+    await expectToggleLikeButton(page);
     await shot(page.locator('.line-items'), 'pret-cu-tva-articole');
     await shot(page.locator('.totals'), 'pret-cu-tva-totaluri');
   });
@@ -295,6 +305,7 @@ test.describe('mobil 390x844', () => {
     await page.locator('#inclVatToggle').tap();
     await expect(page.locator('#pricesInclVat')).toBeChecked();
     await page.locator('#lineItems .m-line-head').first().tap();
+    await expectToggleLikeButton(page);
     await shot(page.locator('[data-m-sec="lines"]'), 'mobil-pret-cu-tva');
   });
 
@@ -401,6 +412,7 @@ test.describe('mobil 412x915', () => {
     await expect(page.locator('#pricesInclVat')).toBeChecked();
     await page.locator('#lineItems .m-line-head').first().tap();
     await expect(page.locator('#lineItems .m-line-head').nth(1)).toContainText('cu TVA');
+    await expectToggleLikeButton(page);
     await shot(page.locator('[data-m-sec="lines"]'), 'mobil412-pret-cu-tva');
   });
 
