@@ -33,7 +33,8 @@ test.describe('backup și restaurare', () => {
     const before = await dbDump(page);
 
     await openBackupDialog(page);
-    await expect(page.locator('#backup-stats')).toContainText('2 facturi · 1 produs');
+    // E3: adresarul ia și clientul și cele 2 produse din facturi
+    await expect(page.locator('#backup-stats')).toContainText('2 facturi · 1 client · 3 produse');
     await expect(page.locator('#backup-stats')).toContainText('Ultimul backup: niciodată');
     await expect(page.locator('#backup-filename')).toHaveText(/^efactura-backup-RO76543210-\d{4}-\d{2}-\d{2}\.zip$/);
     const { name, buffer } = await downloadBackup(page);
@@ -44,7 +45,7 @@ test.describe('backup și restaurare', () => {
     expect(Object.keys(files).sort()).toEqual(['CITESTE.txt', 'backup.json', 'facturi/2026-03/TST 0001.xml', 'facturi/2026-03/TST 0002.xml']);
     expect(files['facturi/2026-03/TST 0001.xml']).toBe(BASE);
     const j = JSON.parse(files['backup.json']);
-    expect(j).toMatchObject({ format: 'efactura-backup', version: 1, schema: 2, supplier: { cui: '76543210' }, counts: { invoices: 2, products: 1 } });
+    expect(j).toMatchObject({ format: 'efactura-backup', version: 1, schema: 2, supplier: { cui: '76543210' }, counts: { invoices: 2, clients: 1, products: 3 } });
     expect(j.invoices[0].xml).toBeUndefined();
 
     // alt browser (context nou, gol)
@@ -153,7 +154,9 @@ test.describe('backup și restaurare', () => {
     expect(rep).toContain('Restaurare gata: adăugate 2');
     const d = await dbDump(page);
     expect(d.invoices.map((i: any) => i.number).sort()).toEqual(['TST 0001', 'TST 0002']);
-    expect(d.products.map((p: any) => p.name)).toEqual(['Produs catalog']);
+    // E3: catalogul din backup rămâne; produsele din facturi se adaugă separat (fromInvoices)
+    expect(d.products.filter((p: any) => !p.fromInvoices).map((p: any) => p.name)).toEqual(['Produs catalog']);
+    expect(d.products.filter((p: any) => p.fromInvoices).map((p: any) => p.name).sort()).toEqual(['Produs Alfa', 'Produs Beta']);
   });
 });
 

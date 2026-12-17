@@ -4,10 +4,10 @@
 // Lista citește tot cu getAll() și filtrează în memorie.
 // ponytail: sub ~5.000 de facturi e instant; peste, cursor pe indexul issueDate.
 
-import { tx, req, getAll, broadcast } from './db.js?v=0.9-beta-62';
-import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-62';
-import { removeBand, esc } from './ui.js?v=0.9-beta-62';
-import { Big, format2 } from '../numeric.js?v=0.9-beta-62';
+import { tx, req, getAll, broadcast } from './db.js?v=0.9-beta-63';
+import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-63';
+import { removeBand, esc } from './ui.js?v=0.9-beta-63';
+import { Big, format2 } from '../numeric.js?v=0.9-beta-63';
 
 const api = () => window.efacturaApi;
 const toast = (...a) => window.showToast?.(...a);
@@ -135,7 +135,7 @@ export async function refreshList() {
 // ---------------------------------------------------------------------------
 
 /** Factura din editor are modificări nesalvate: întreabă înainte de a o înlocui. */
-function okToReplace() {
+export function okToReplace() {
     if (!api().isUnsaved?.()) return true;
     return window.confirm('Factura din editor are modificări nesalvate. Le pierzi și deschizi alta?');
 }
@@ -144,7 +144,7 @@ async function byId(id) {
     return tx(['invoices'], 'readonly', s => req(s.invoices.get(id)));
 }
 
-async function openInvoice(id, asSaved = true) {
+export async function openInvoice(id, asSaved = true) {
     const inv = await byId(id);
     if (!inv || !okToReplace()) return null;
     removeBand('draft');

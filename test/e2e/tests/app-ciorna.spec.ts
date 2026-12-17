@@ -74,7 +74,8 @@ test.describe('ciorna automată', () => {
   test('Renunță șterge ciorna; „Anulează” din mesaj o aduce înapoi', async ({ page }) => {
     await newInvoiceFilled(page);
     await setField(page, 'invoiceNote', 'de pastrat');
-    await waitDraft(page);
+    // ciorna cu nota (una scrisă mai devreme, în timpul completării, nu ajunge)
+    await expect.poll(async () => meta(await dbDump(page), 'draft')?.xml || '').toContain('de pastrat');
     await page.reload();
     await page.locator('#btnDraftDiscard').click();
     await waitDraft(page, false);

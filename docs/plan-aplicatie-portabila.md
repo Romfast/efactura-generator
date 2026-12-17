@@ -45,6 +45,12 @@ Am ales eu (nu au fost întrebări; se pot schimba la cerere):
 - (E2, 17.12.2026, schimbat la cererea lui Marius în beta-58) O factură salvată cu „Prețuri cu TVA inclus” se deschide din listă cu comutatorul pornit și prețurile exact cum au fost tastate: înregistrarea ține și prețurile cu TVA (`inclRaw`, ca la ciornă). Facturile salvate înainte (doar `inclVat`) pornesc comutatorul cu prețurile recalculate din cele fără TVA.
 - (E2, 17.12.2026) Tip „Storno” = tip 381 sau total de plată negativ; cipul arată și numărul facturii stornate, dacă există. Totalul de sus se face pe monede („… RON + … EUR”). Ciorna apare doar fără căutare și fără filtru de client, indiferent de perioadă.
 - (E2, 17.12.2026) Ordinea: data, apoi numărul, cea mai nouă sus. Căutarea ignoră diacriticele și literele mari.
+- (E3, 17.12.2026) Lista de sugestii a catalogului (`script.js`) a devenit una generală, `_showSuggest`, cu ↑↓ Enter Esc, și servește și clienților (prin `efacturaApi.showSuggest`). Produsele vin din aplicație prin `efacturaApp.suggestProducts`; fără memorie, ca înainte, din catalog.
+- (E3, 17.12.2026) La fiecare salvare adresarul se recalculează din toate facturile (număr de facturi, prima/ultima, folosit de N ori). E simplu și corect; se poate face incremental dacă memoria ajunge la mii de facturi.
+- (E3, 17.12.2026) Adresarul se completează și după o restaurare (un backup doar cu XML-uri aduce și clienții, și produsele).
+- (E3, 17.12.2026) Cheia clientului rămâne cea de la creare, chiar dacă în fișă se schimbă CUI-ul. Județul în fișă e codul (RO-CJ), câmp text. Contul (IBAN) clientului nu se reține: editorul nu are câmp pentru el.
+- (E3, 17.12.2026) „Produs nou” e un formular în pagina Produse. Prețul de catalog al unui produs se pune din rândul deschis (sub istoric). Liniile din memorie au și `vatType`.
+- (E3, 17.12.2026) Clienți și Produse folosesc aceeași clasă `body.app-view-list` ca pagina Facturi (formularul, pașii și bara de jos ascunse).
 
 ## Arhitectura comună
 

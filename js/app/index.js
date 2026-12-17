@@ -2,12 +2,15 @@
 // Încărcat de script.js cu import(); orice eroare aici lasă editorul să meargă ca înainte.
 // Legătura cu editorul: evenimentele efactura:xml-saved / efactura:invoice-loaded și window.efacturaApi.
 
-import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast, count } from './db.js?v=0.9-beta-62';
-import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-62';
-import { saveBackup, buildBackup, readBackup, previewRestore, restore, storageInfo, supplierCui } from './backup.js?v=0.9-beta-62';
-import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-62';
-import { initList, showList, hideList, refreshList } from './list.js?v=0.9-beta-62';
-import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-62';
+import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast, count } from './db.js?v=0.9-beta-63';
+import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-63';
+import { saveBackup, buildBackup, readBackup, previewRestore, restore, storageInfo, supplierCui } from './backup.js?v=0.9-beta-63';
+import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-63';
+import { initList, showList, hideList, refreshList, openInvoice, okToReplace } from './list.js?v=0.9-beta-63';
+import { syncAdresar, backfillAdresar, refreshAdresar, fillCustomer } from './adresar.js?v=0.9-beta-63';
+import { initClients, showClients, showClient, hideClients, refreshClients } from './clients.js?v=0.9-beta-63';
+import { initProducts, showProducts, hideProducts, refreshProducts, suggestProducts } from './products.js?v=0.9-beta-63';
+import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-63';
 
 const BACKUP_DAYS = 7;
 const SNOOZE_MS = 24 * 3600 * 1000;
@@ -35,11 +38,15 @@ function reason(err) {
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-// Breadcrumb sub antet: „Facturi › TST 0001” în editor, „Facturi · ← TST 0001” în listă
+// Breadcrumb sub antet: „Facturi › TST 0001” în editor; pe celelalte pagini numele paginii și „← TST 0001”
+// (Facturi, Clienți, Produse; în fișă „Clienți › CLIENT TEST SRL”)
 // ---------------------------------------------------------------------------
 
 /** Numărul facturii din editor, dacă e în memorie; null = „Factură nouă” (încă nesalvată). */
 let crumbNumber = null;
+/** Pagina afișată: editor | list | clients | client | products; în fișă și numele clientului. */
+let view = 'editor';
+let clientName = '';
 
 const LIST_ICON = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5.5 4h8M5.5 8h8M5.5 12h8"/><circle cx="2.5" cy="4" r=".6" fill="currentColor"/><circle cx="2.5" cy="8" r=".6" fill="currentColor"/><circle cx="2.5" cy="12" r=".6" fill="currentColor"/></svg>';
 
@@ -55,9 +62,14 @@ function renderCrumb() {
     };
     const invoice = crumbNumber || 'Factură nouă';
     nav.replaceChildren();
-    if (document.body.classList.contains('app-view-list')) {
-        const cur = el('span', 'app-crumb-cur', 'Facturi');
+    if (view !== 'editor') {
+        const cur = el('span', 'app-crumb-cur', { list: 'Facturi', clients: 'Clienți', products: 'Produse' }[view] || clientName);
         cur.setAttribute('aria-current', 'page');
+        if (view === 'client') {
+            const sep = el('span', 'app-crumb-sep', '›');
+            sep.setAttribute('aria-hidden', 'true');
+            nav.append(link('app-crumb-list', 'Clienți', showClientsView), sep);
+        }
         nav.append(cur, link('app-crumb-back', `← ${invoice}`, showEditor));
     } else {
         const list = link('app-crumb-list', 'Facturi', showListView);
@@ -100,18 +112,20 @@ async function remember({ xml, number, generated = true, errors = 0 }) {
         if (old?.anaf?.sent && !window.confirm(`Factura ${data.number} e marcată „Trimisă ANAF”. Înlocuiești în memorie factura trimisă cu XML-ul nou?`)) { if (!generated) window.efacturaApi.markDirty(); return; }
         cancelDraftTimer();
         const now = new Date().toISOString();
-        const total = await tx(['invoices', 'meta'], 'readwrite', async s => {
+        const total = await tx(['invoices', 'clients', 'products', 'meta'], 'readwrite', async s => {
             const cur = await req(s.invoices.index('number').get(data.number));
             // „Fără XML”: salvată, dar XML-ul negenerat sau altul decât ultimul generat
             data.xmlGenerated = generated || (cur?.xmlGenerated !== false && cur?.xml === data.xml);
             data.errors = errors;
             // aceeași factură (același număr) = actualizare; starea, încasările și data primei salvări rămân
             await req(s.invoices.put(cur ? { ...cur, ...data, updatedAt: now } : newInvoiceRecord(data, 'editor', now)));
+            // E3: clientul și produsele intră în adresar, în aceeași tranzacție
+            await syncAdresar(s, data);
             await req(s.meta.delete('draft'));
             return req(s.invoices.count());
         });
         broadcast('invoices');
-        refreshList();
+        refreshViews();
         setSaved(true);
         if (generated) toast(`XML descărcat · factura ${number || data.number} e în memorie (${facturi(total)})`, 'success');
         else toast(`Factura ${data.number} a fost salvată (${facturi(total)})`, errors ? 'warning' : 'success',
@@ -318,9 +332,10 @@ async function doRestore() {
         if (r.differentKept.length) lines.push(`<span class="app-dialog__list mono">${r.differentKept.map(esc).join(', ')}</span>`);
         if (mode === 'replace') lines.push('Datele de dinainte s-au descărcat ca backup.');
         rep.innerHTML = lines.join('<br>');
+        await refreshAdresar().catch(e => console.warn('[adresar]', e));
         await fillBackupStats();
         refreshBackup();
-        refreshList();
+        refreshViews();
     } catch (e) {
         rep.hidden = false;
         rep.className = 'app-dialog__report is-error';
@@ -330,24 +345,72 @@ async function doRestore() {
 }
 
 // ---------------------------------------------------------------------------
-// Editor ↔ pagina Facturi (aceeași pagină: lista ascunde formularul)
+// Editor ↔ paginile Facturi, Clienți, Produse (aceeași pagină: `body.app-view-list` ascunde formularul)
 // ---------------------------------------------------------------------------
+
+function refreshViews() {
+    refreshList();
+    refreshClients();
+    refreshProducts();
+}
+
+/** Trece la pagina `v` (alta decât editorul); `menuId` = intrarea din ☰ marcată. */
+function switchTo(v, menuId) {
+    view = v;
+    document.body.classList.add('app-view-list');
+    hideList();
+    hideClients();
+    hideProducts();
+    setCurrent(menuId);
+    window.scrollTo(0, 0);
+}
 
 function showEditor() {
     if (!document.body.classList.contains('app-view-list')) return;
+    view = 'editor';
     document.body.classList.remove('app-view-list');
     hideList();
+    hideClients();
+    hideProducts();
     setCurrent('invoice');
     renderCrumb();
     window.scrollTo(0, 0);
 }
 
 async function showListView() {
-    document.body.classList.add('app-view-list');
-    setCurrent('list');
+    switchTo('list', 'list');
     renderCrumb();
-    window.scrollTo(0, 0);
     await showList();
+}
+
+async function showClientsView() {
+    switchTo('clients', 'clients');
+    renderCrumb();
+    await showClients();
+}
+
+async function showClientView(key) {
+    switchTo('client', 'clients');
+    clientName = '';
+    renderCrumb();
+    clientName = await showClient(key);
+    renderCrumb();
+}
+
+async function showProductsView() {
+    switchTo('products', 'products');
+    renderCrumb();
+    await showProducts();
+}
+
+/** „Factură nouă pentru client”: Factură Nouă (fără „Păstrează”), apoi clientul completat din fișă. */
+function newInvoiceFor(client) {
+    if (!okToReplace()) return;
+    window.openNewInvoiceModal();
+    const keep = document.getElementById('seq-keep');
+    if (keep) keep.checked = false;
+    window.generateNewInvoice();
+    fillCustomer(client);
 }
 
 // ---------------------------------------------------------------------------
@@ -366,10 +429,14 @@ async function start() {
     initMenu([
         { id: 'invoice', label: 'Factură', current: true, onClick: showEditor },
         { id: 'list', label: 'Facturi', onClick: showListView },
+        { id: 'clients', label: 'Clienți', onClick: showClientsView },
+        { id: 'products', label: 'Produse', onClick: showProductsView },
         { id: 'backup', label: 'Backup / Restaurare', sep: true, onClick: openBackupDialog },
     ]);
     // deschisă din listă așa cum e în memorie = „✓ Salvată”; Duplică / Stornează = factură nouă
     initList(saved => { showEditor(); setSaved(!!saved); });
+    initClients({ openClient: showClientView, openInvoice: id => openInvoice(id), newInvoiceFor });
+    initProducts();
     renderCrumb();
     document.addEventListener('efactura:xml-saved', e => remember(e.detail || {}));
     // orice factură pusă în editor (fișier, Factură Nouă, din listă) întoarce la editor și e încă nesalvată
@@ -396,7 +463,9 @@ async function start() {
         band('version', { kind: 'warn', title: 'Aplicația s-a actualizat în alt tab.', text: 'Reîncărcați pagina ca să continuați cu memoria.',
             actions: [{ label: 'Reîncarcă', primary: true, id: 'btnReloadVersion', onClick: () => location.reload() }] });
     });
-    onBroadcast(() => { refreshBackup(); refreshList(); });
+    onBroadcast(() => { refreshBackup(); refreshViews(); });
+    // E3: facturile salvate înainte de adresar intră în el o dată, la prima pornire
+    await backfillAdresar().catch(e => console.warn('[adresar] completare din facturi:', e));
 
     const owner = navigator.locks ? await acquire({ ifAvailable: true }) : true;
     startDraft(owner);
@@ -412,4 +481,6 @@ async function start() {
 start().catch(e => console.warn('[app] pornire:', e));
 
 // pentru teste și pentru etapele următoare
-window.efacturaApp = { openBackupDialog, buildBackup, refreshBackup, showListView, showEditor };
+window.efacturaApp = { openBackupDialog, buildBackup, refreshBackup, showListView, showEditor, showClientsView, showProductsView,
+    // sugestiile de la Denumire (script.js): catalog + produsele din facturi, cu prețul propus; fără memorie → catalogul de azi
+    suggestProducts: (prefix) => (dbOk ? suggestProducts(prefix) : undefined) };

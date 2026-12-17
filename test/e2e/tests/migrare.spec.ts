@@ -54,10 +54,15 @@ test.describe('migrarea bazei din browser', () => {
     await openApp(page);
     await expect(page.locator('#btnAppMenu')).toBeVisible();
     const d = await dbDump(page);
-    for (const s of ['invoices', 'products', 'clients', 'payments']) expect(d[s], s).toEqual(v2[s]);
+    for (const s of ['invoices', 'payments']) expect(d[s], s).toEqual(v2[s]);
+    // E3: datele vechi rămân neschimbate; adresarul adaugă doar ce vine din facturi
+    for (const s of ['products', 'clients']) expect(d[s], s).toEqual(expect.arrayContaining(v2[s]));
+    expect(d.products.filter((p: any) => !v2.products.some((o: any) => o.id === p.id)).every((p: any) => p.fromInvoices)).toBe(true);
+    const keys = new Set(d.invoices.map((i: any) => i.customerKey));
+    expect(d.clients.every((c: any) => keys.has(c.key))).toBe(true);
     await page.locator('#btnAppMenu').click();
     await page.locator('#app-menu-backup').click();
-    await expect(page.locator('#backup-stats')).toContainText('2 facturi · 1 produs');
+    await expect(page.locator('#backup-stats')).toContainText('2 facturi');
   });
 
   test('baza e de la o versiune mai nouă (v3): bandă, editorul merge, nimic scris', async ({ page }) => {

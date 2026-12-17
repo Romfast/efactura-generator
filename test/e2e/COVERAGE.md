@@ -228,6 +228,21 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | B5 | Pagina Facturi ascunde panoul de erori BR; revine in editor | app-crumb: panoul de erori |
 | B4 | Telefon: bara sub antet, link 44px; lista sta sub breadcrumb | app-crumb: telefon, lista stă sub; visual: salvare-*, facturi-* |
 
+## Adresar clienti si produse (E3, beta-63, `app-adresar.spec.ts`)
+
+| # | Ce | Unde |
+|---|---|---|
+| A1 | Salvează (si cu erori) si Generează XML retin clientul (toate campurile) si produsele; re-salvarea nu dubleaza; alta factura = count 2, numele din ultima | app-adresar: Salvează (și cu erori) |
+| A2 | Facturile de dinainte de E3 intra in adresar o singura data (clientul sters nu reapare) | app-adresar: o singură dată |
+| A3 | Backup-ul are clientii si produsele | app-adresar: backup-ul are |
+| A4 | Sugestii client dupa nume si dupa CUI (fara RO); ↓ Enter, clic, Esc; completeaza toate campurile | app-adresar: sugestii client |
+| A5 | Pret propus: ultimul la client > catalog > ultimul folosit, cu sursa afisata | app-adresar: prețul propus (3 teste) |
+| A6 | Clienți: tabel, cautare, fisa, editare (factura emisa neschimbata), Factură nouă pentru client, factura din fisa; Client nou | app-adresar: pagina Clienți (2 teste) |
+| A7 | Produse: catalog + din facturi („—” la Preț catalog), istoric, pret setat; Produs nou apare la Denumire | app-adresar: pagina Produse (2 teste) |
+| A8 | Breadcrumb pe Clienți, fisa, Produse; „← TST 0001” intoarce cu modificarile nesalvate | app-adresar: breadcrumb |
+| A9 | Erorile BR la zi dupa alegerea clientului si a produsului din adresar | br-fresh: adresar (E3) |
+| A10 | Asezare la 1280/390/412: sugestii client (si cu tastatura telefonului), sugestii produs, Clienți, fisa, Produse cu istoric, Produs nou | visual: adresar (E3) |
+
 ## Verificare de asezare (visual/visual.spec.ts)
 
 Fara capturi de referinta (ruleaza pe orice calculator). In fiecare stare, `shot()` verifica: fara derulare orizontala;
@@ -240,6 +255,7 @@ defalcare cu scutiri; defalcare K/G; sectiune livrare completata; modal Factura 
 banner an nou; toast; panou BR extins; sidebar multi-fisier; print standard/compact (si cu livrare, si cu pret cu TVA); preturi cu TVA inclus (articole + totaluri);
 mobil 390x844 (preturi cu TVA inclus, formular gol, factura incarcata, totaluri + Tipareste, acordeon, pasul Furnizor);
 E1 la 1280/390/412 (meniul ☰, banda ciornei, banda de backup, fereastra Backup: deschisa, restaurare, raport);
+E3 la 1280/390/412 (sugestii client si produs, cu tastatura telefonului, Clienți, fisa clientului, Produse cu istoric, Produs nou);
 mobil 412x915 (preturi cu TVA inclus, antet + totaluri, articole, erori Furnizor, titlu fix, dupa Cauta ANAF, Livrare fara tara, pasul 5 derulat).
 
 ## Neacoperit

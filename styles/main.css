@@ -3367,19 +3367,19 @@ body.app-view-list .header .button-danger { display: none !important; }
 .list-range[hidden] { display: none; }
 .list-sum { margin-left: auto; font-size: 13px; color: var(--text-muted); }
 .list-sum b { color: var(--text); }
-.list-table {
+.list-table, .adr-table {
     width: 100%; border-collapse: separate; border-spacing: 0; overflow: clip;
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); font-size: 14px;
 }
-.list-table[hidden] { display: none; }
-.list-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-muted); padding: 10px 12px; background: var(--surface-muted); border-bottom: 1px solid var(--border); }
-.list-table td { padding: 10px 12px; border-bottom: 1px solid var(--surface-muted); vertical-align: middle; }
-.list-table tbody tr:last-child td { border-bottom: 0; }
+.list-table[hidden], .adr-table[hidden] { display: none; }
+.list-table th, .adr-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-muted); padding: 10px 12px; background: var(--surface-muted); border-bottom: 1px solid var(--border); }
+.list-table td, .adr-table td { padding: 10px 12px; border-bottom: 1px solid var(--surface-muted); vertical-align: middle; }
+.list-table tbody tr:last-child td, .adr-table tbody tr:last-child td { border-bottom: 0; }
 .list-row { cursor: pointer; }
 .list-row:hover td { background: var(--surface-muted); }
 .list-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .list-row.is-draft td { background: var(--primary-soft); }
-.list-table .list-total { text-align: right; white-space: nowrap; }
+.list-table .list-total, .adr-table .list-total { text-align: right; white-space: nowrap; }
 .list-total.is-neg { color: var(--danger); }
 .list-num, .list-date, .list-cui { white-space: nowrap; }
 .list-act { width: 1%; text-align: right; }
@@ -3409,18 +3409,18 @@ body.app-view-list .header .button-danger { display: none !important; }
     .list-range[hidden] { display: none; }
     .list-sum { grid-column: 1 / -1; margin-left: 0; }
     /* carduri: client + total sus, număr · dată + tip jos, ⋯ în dreapta */
-    .list-table, .list-table tbody { display: block; background: none; border: 0; border-radius: 0; overflow: visible; }
-    .list-table thead { display: none; }
-    .list-table tbody { display: flex; flex-direction: column; gap: var(--space-2); }
+    .list-table, .list-table tbody, .adr-table, .adr-table tbody { display: block; background: none; border: 0; border-radius: 0; overflow: visible; }
+    .list-table thead, .adr-table thead { display: none; }
+    .list-table tbody, .adr-table tbody { display: flex; flex-direction: column; gap: var(--space-2); }
     .list-row {
         display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; column-gap: 6px; row-gap: 4px;
         grid-template-areas: "client client total act" "num date type act";
         background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px;
     }
     .list-row.is-draft { background: var(--primary-soft); }
-    .list-table td { padding: 0; border: 0; background: none !important; }
+    .list-table td, .adr-table td { padding: 0; border: 0; background: none !important; }
     .list-client { grid-area: client; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .list-table .list-total { grid-area: total; font-weight: 600; }
+    .list-table .list-total, .adr-table .list-total { grid-area: total; font-weight: 600; }
     .list-num { grid-area: num; font-size: 13px; color: var(--text-muted); }
     .list-date { grid-area: date; font-size: 13px; color: var(--text-muted); }
     .list-date::before { content: '· '; }
@@ -3432,4 +3432,95 @@ body.app-view-list .header .button-danger { display: none !important; }
     .list-menu { position: fixed; left: 0 !important; right: 0; bottom: 0; top: auto !important; width: auto; border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: var(--space-3); }
     .list-menu__item { min-height: 48px; font-size: 16px; }
     .list-menu-backdrop { background: rgba(15, 23, 42, 0.35); }
+}
+
+/* ----------------------------------------------------------------------------
+   E3: adresar — sugestii client / produs, paginile Clienți, fișa clientului, Produse
+   ---------------------------------------------------------------------------- */
+.form-group.has-suggest { position: relative; }
+.form-group.has-suggest > .catalog-dropdown { left: 0; right: 0; top: 100%; margin-top: 2px; max-height: 300px; }
+.catalog-dropdown-head { padding: 6px 12px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); border-bottom: 1px solid var(--border); background: var(--surface-muted); }
+.catalog-dropdown-item.has-price { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+.catalog-dropdown-item.has-price .catalog-item-name,
+.catalog-dropdown-item.has-price .catalog-item-meta { grid-column: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.catalog-item-price { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.catalog-item-price small { font-size: 11px; font-weight: 400; color: var(--text-muted); }
+.catalog-item-price small:empty { display: none; }
+
+.cli-table .cli-name, .prod-table .prod-name { font-weight: 600; }
+.cli-count, .prod-used, .prod-vat { text-align: right; }
+.cli-count-word { display: none; }
+.cli-last { white-space: nowrap; color: var(--text-muted); font-size: 13px; }
+.cli-card__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-3); }
+.cli-card__title { margin: 0; font-size: 20px; }
+.cli-card__since { color: var(--text-muted); font-size: 13px; }
+.cli-card__grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.cli-card__form .compact-grid { grid-template-columns: 1fr 1fr; }
+.cli-card__form .cli-wide { grid-column: 1 / -1; }
+.cli-card__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
+.cli-card__note { margin: var(--space-2) 0 0; font-size: 13px; color: var(--text-muted); }
+.cli-card__inv { display: flex; flex-direction: column; gap: var(--space-2); }
+.cli-card__inv[hidden] { display: none; }
+.cli-inv-sum { margin: 0; font-size: 14px; }
+.cli-inv-last { color: var(--text-muted); font-size: 13px; margin-left: var(--space-2); }
+.prod-caret { display: inline-block; width: 1em; color: var(--text-muted); }
+.prod-hist td { padding: 0 12px 12px; background: var(--surface-muted); }
+.prod-hist__box { padding: var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.prod-hist__title { margin: 0 0 var(--space-2); font-size: 13px; font-weight: 600; }
+.prod-hist__table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.prod-hist__table td { padding: 4px 8px 4px 0; border: 0; background: none; }
+.prod-hist__empty { margin: 0; font-size: 13px; color: var(--text-muted); }
+.prod-hist__cat { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+.prod-hist__cat .form-label { margin: 0; }
+.prod-hist__cat .form-input { width: 140px; }
+.prod-new[hidden] { display: none; }
+.prod-new__grid { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+
+@media (max-width: 720px) {
+    #cli-q, #prod-q { grid-column: 1 / -1; width: 100%; }
+    #btnClientNew, #btnProductNew { justify-self: end; min-height: 44px; }
+    .list-bar .list-sum#cli-sum, .list-bar .list-sum#prod-sum { grid-column: 1; align-self: center; }
+    /* Clienți: card cu nume + total sus, CUI · oraș + facturi jos */
+    .cli-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name total" "cui count"; }
+    .cli-row .cli-name { grid-area: name; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cli-row .list-total { grid-area: total; font-weight: 600; }
+    .cli-row .list-cui { display: block; grid-area: cui; font-size: 13px; color: var(--text-muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cli-row .cli-city, .cli-row .cli-last { display: none; }
+    .cli-row .cli-count { grid-area: count; font-size: 13px; color: var(--text-muted); }
+    .cli-row .cli-count-word { display: inline; font-family: 'Geist', system-ui, sans-serif; }
+    .cli-card__grid { grid-template-columns: 1fr; }
+    .cli-card__form .compact-grid { grid-template-columns: 1fr 1fr; }
+    .cli-card__form .compact-grid > .form-group { grid-column: 1 / -1; }
+    .cli-card__actions .button { flex: 1 1 auto; min-height: 44px; }
+    .cli-inv-row { grid-template-columns: auto 1fr auto; grid-template-areas: "num date total"; }
+    .cli-inv-row .list-type { display: none; }
+    .cli-inv-row .list-total { grid-area: total; font-weight: 600; }
+    /* Produse: card cu nume + ultimul preț sus, UM · TVA · folosit jos */
+    .prod-row { grid-template-columns: minmax(0, 1fr) auto auto auto; grid-template-areas: "name name name last" "unit vat used cat"; }
+    .prod-row .prod-name { grid-area: name; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .prod-row .prod-last { grid-area: last; font-weight: 600; }
+    .prod-row .prod-unit { grid-area: unit; font-size: 13px; color: var(--text-muted); }
+    .prod-row .prod-vat { grid-area: vat; font-size: 13px; color: var(--text-muted); }
+    .prod-row .prod-used { grid-area: used; font-size: 13px; color: var(--text-muted); }
+    .prod-row .prod-cat { grid-area: cat; font-size: 13px; color: var(--text-muted); }
+    .prod-row .prod-cat::before { content: 'catalog '; font-family: 'Geist', system-ui, sans-serif; }
+    .prod-hist { display: block; }
+    .prod-hist td { display: block; padding: 0; background: none !important; }
+    .prod-hist__table td { display: table-cell; }
+    .prod-new__grid { grid-template-columns: 1fr 1fr; }
+    .prod-new__name { grid-column: 1 / -1; }
+}
+/* sugestiile de produs au și preț + notă: mai late decât câmpul Denumire, fără să iasă din ecran */
+@media (min-width: 721px) { .description-wrapper > .catalog-dropdown:has(.has-price) { right: auto; width: max(100%, 400px); } }
+@media (max-width: 720px) {
+  /* pe telefon: nume + preț sus, detaliile pe tot rândul dedesubt */
+  .catalog-dropdown-item.has-price .catalog-item-meta { grid-column: 1 / -1; grid-row: 2; white-space: normal; }
+  .catalog-dropdown-item.has-price .catalog-item-price { grid-row: 1; }
+  /* istoricul prețului: dată · preț / client · factură */
+  .prod-hist__table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .prod-hist__table td { padding: 0; }
+  .prod-hist__table td:nth-child(1) { grid-area: 1 / 1; }
+  .prod-hist__table td:nth-child(2) { grid-area: 2 / 1; color: var(--text-muted); }
+  .prod-hist__table td:nth-child(3) { grid-area: 1 / 2; }
+  .prod-hist__table td:nth-child(4) { grid-area: 2 / 2; text-align: right; color: var(--text-muted); }
 }

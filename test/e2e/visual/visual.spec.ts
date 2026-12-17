@@ -596,3 +596,74 @@ for (const [label, vp, pre] of [
     });
   });
 }
+
+// E3: adresar — sugestii client (și cu tastatura pe telefon), sugestii produs, Clienți, fișa, Produse cu istoric.
+for (const [label, vp, pre] of [
+  ['desktop 1280', null, ''], ['mobil 390x844', { width: 390, height: 844 }, 'mobil-'], ['mobil 412x915', { width: 412, height: 915 }, 'mobil412-'],
+] as const) {
+  test.describe(`adresar (E3): ${label}`, () => {
+    if (vp) test.use({ viewport: vp, hasTouch: true, isMobile: true });
+
+    const base = fs.readFileSync(fx('factura-baza.xml'), 'utf8');
+    const named = (n: string, date: string, name: string, cui: string, city: string, alfa: string) =>
+      xmlWithNumber(base, n).replace('<cbc:IssueDate>2026-03-10</cbc:IssueDate>', `<cbc:IssueDate>${date}</cbc:IssueDate>`)
+        .replaceAll('CLIENT TEST SRL', name).replace('RO12345674', cui).replace('<cbc:CityName>Cluj-Napoca</cbc:CityName>', `<cbc:CityName>${city}</cbc:CityName>`)
+        .replace('<cbc:PriceAmount currencyID="RON">100.00</cbc:PriceAmount>', `<cbc:PriceAmount currencyID="RON">${alfa}</cbc:PriceAmount>`);
+    const SET = [
+      xmlWithNumber(base, 'TST 0001'),
+      named('TST 0002', '2026-03-02', 'CLIENTUL NOU SRL', 'RO98765432', 'Brașov', '95.00'),
+      named('TST 0003', '2026-02-10', 'GAMA COM SRL CU UN NUME FOARTE LUNG DE FIRMĂ PENTRU TEST', 'RO22222229', 'București', '90.00'),
+      named('TST 0004', '2026-03-12', 'Clinica Vet Ana PFA', '', 'Sibiu', '100.00'),
+    ];
+    const go = async (page: any, id: string) => { await page.locator('#btnAppMenu').click(); await page.locator(`#app-menu-${id}`).click(); };
+    const quiet = (page: any) => page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
+
+    test('sugestii client și produs în editor', async ({ page, context }) => {
+      await openStable(page, context);
+      await seedDb(page, SET);
+      await page.getByRole('button', { name: 'Factură Nouă' }).click();
+      await page.locator('#btnGenerateInvoice').click();
+      await quiet(page);
+      // pe telefon Factură Nouă merge pe pași: 3 = Client, 4 = Articole
+      if (pre) await page.locator('.m-steps button').nth(2).tap();
+      await page.locator('[name="customerName"]').pressSequentially('cl');
+      await expect(page.locator('.catalog-dropdown-item')).toHaveCount(3);
+      await page.keyboard.press('ArrowDown');
+      await page.locator('.catalog-dropdown').scrollIntoViewIfNeeded();
+      await shot(page, `${pre}sugestii-client`);
+      if (pre) {
+        // tastatura telefonului ia ~40% din ecran: lista trebuie să încapă deasupra ei
+        await page.setViewportSize({ width: vp!.width, height: Math.round(vp!.height * 0.6) });
+        await page.locator('[name="customerName"]').evaluate((e: HTMLElement) => e.scrollIntoView({ block: 'center' }));
+        await shot(page, `${pre}sugestii-client-tastatura`);
+        await page.setViewportSize(vp!);
+      }
+      await page.keyboard.press('Enter');
+      await expect(page.locator('[name="customerVAT"]')).not.toHaveValue('');
+      if (pre) await page.locator('.m-steps button').nth(3).tap();
+      const d = page.locator('[name="description0"]');
+      await d.scrollIntoViewIfNeeded();
+      await d.pressSequentially('Produs');
+      await expect(page.locator('.catalog-dropdown-item')).toHaveCount(2);
+      await page.locator('.catalog-dropdown').scrollIntoViewIfNeeded();
+      await shot(page, `${pre}sugestii-produs`);
+    });
+
+    test('Clienți, fișa clientului, Produse cu istoric', async ({ page, context }) => {
+      await openStable(page, context);
+      await seedDb(page, SET);
+      await go(page, 'clients');
+      await expect(page.locator('.cli-row')).toHaveCount(4);
+      await shot(page, `${pre}clienti`);
+      await page.locator('.cli-row', { hasText: 'CLIENT TEST SRL' }).click();
+      await expect(page.locator('#cli-card-title')).toHaveText('CLIENT TEST SRL');
+      await shot(page, `${pre}fisa-client`, { fullPage: true });
+      await go(page, 'products');
+      await page.locator('.prod-row', { hasText: 'Produs Alfa' }).click();
+      await expect(page.locator('.prod-hist')).toBeVisible();
+      await shot(page, `${pre}produse-istoric`, { fullPage: true });
+      await page.locator('#btnProductNew').click();
+      await shot(page.locator('#prod-new'), `${pre}produs-nou`);
+    });
+  });
+}

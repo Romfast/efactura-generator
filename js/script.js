@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-62';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-63';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2, formatDp,
     setRaw, getRaw, markDirty, DP_QTY, DP_PRICE, DP_RATE, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-62';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-62';
+} from './numeric.js?v=0.9-beta-63';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-63';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-62';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-62';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-62';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-62';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-62';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-62';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-63';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-63';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-63';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-63';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-63';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-63';
 
 // Constants
 const XML_NAMESPACES = {
@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     // Memorie, ciornă, backup (js/app/). Dacă modulul nu pornește, editorul merge ca până acum.
-    import('./app/index.js?v=0.9-beta-62').catch(err => console.warn('[app] modulul nou nu a pornit:', err));
+    import('./app/index.js?v=0.9-beta-63').catch(err => console.warn('[app] modulul nou nu a pornit:', err));
 });
 
 // Initialize event listeners for existing line items
@@ -4957,8 +4957,8 @@ window.lookupCif = async function(party) {
 // ============================================================================
 // Descarcă PDF: PDF cu text real (jsPDF + font DejaVu cu diacritice), vezi js/pdf.js.
 // ============================================================================
-import { buildInvoicePdf } from './pdf.js?v=0.9-beta-62';
-import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-62';
+import { buildInvoicePdf } from './pdf.js?v=0.9-beta-63';
+import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-63';
 
 window.downloadPDF = async function() {
     if (!currentInvoice) {
@@ -5283,6 +5283,9 @@ window.efacturaApi = {
     restoreInclVatRaw: _restoreInclVatRaw,
     isUnsaved: () => _unsaved, markDirty: _markDirty,
     setPricesInclVat,
+    // E3: lista de sugestii (adresar clienți) și recalcularea după câmpuri completate prin cod
+    showSuggest: _showSuggest, hideSuggest: () => _hideCatalogDropdown(),
+    refreshAfterFill: () => { updateTotals(); _updateBRPanel(); _markDirty(); },
     // numărul următor din serie, ca la Factură Nouă (contorul crește abia la „Salvează XML”)
     nextInvoiceNumber: () => _seqFormat({ ..._seqRead(), an: new Date().getFullYear() }),
 };
@@ -5361,50 +5364,86 @@ let _catalogDebounceTimer = null;
 let _activeCatalogDropdown = null;
 
 /**
- * Creează și afișează dropdown-ul de sugestii catalog sub input-ul dat.
+ * Lista de sugestii sub un câmp (catalog la Denumire; adresarul aplicației la client).
+ * Clic sau ↑↓ + Enter alege, Esc închide.
  * @param {HTMLInputElement} input
- * @param {Array} items - Produse din catalog
- * @param {number} lineIndex
+ * @param {Array<{name:string, meta?:string, priceText?:string, note?:string}>} items
+ * @param {(item:Object) => void} onPick
+ * @param {{label?:string, head?:string, empty?:string}} opts
  */
-function _showCatalogDropdown(input, items, lineIndex) {
+function _showSuggest(input, items, onPick, opts = {}) {
     _hideCatalogDropdown();
 
-    const wrapper = input.closest('.description-wrapper');
+    const wrapper = input.closest('.description-wrapper, .form-group');
     if (!wrapper) return;
+    wrapper.classList.add('has-suggest');
 
     const dd = document.createElement('div');
     dd.className = 'catalog-dropdown';
     dd.setAttribute('role', 'listbox');
-    dd.setAttribute('aria-label', 'Sugestii catalog produse');
+    dd.setAttribute('aria-label', opts.label || 'Sugestii');
 
     if (!items.length) {
-        dd.innerHTML = `<div class="catalog-item-empty">Niciun produs în catalog pentru "${_escapeHtml(input.value)}"</div>`;
+        dd.innerHTML = `<div class="catalog-item-empty">${_escapeHtml(opts.empty || 'Nicio potrivire')}</div>`;
     } else {
-        dd.innerHTML = items.map((item, i) => `
-<div class="catalog-dropdown-item" role="option" data-catalog-id="${_escapeHtml(item.id)}" data-catalog-idx="${i}">
+        dd.innerHTML = (opts.head ? `<div class="catalog-dropdown-head">${_escapeHtml(opts.head)}</div>` : '') + items.map((item, i) => `
+<div class="catalog-dropdown-item${item.priceText != null ? ' has-price' : ''}" role="option" id="suggest-opt-${i}" data-catalog-id="${_escapeHtml(item.id || '')}" data-catalog-idx="${i}">
     <div class="catalog-item-name">${_escapeHtml(item.name)}</div>
-    <div class="catalog-item-meta">${_escapeHtml(item.unit)} · ${_escapeHtml(item.price)} RON · TVA ${_escapeHtml(item.vatType)} ${_escapeHtml(item.vatRate)}%</div>
+    <div class="catalog-item-meta">${_escapeHtml(item.meta || '')}</div>${item.priceText != null ? `
+    <div class="catalog-item-price"><span class="mono">${_escapeHtml(item.priceText)}</span><small>${_escapeHtml(item.note || '')}</small></div>` : ''}
 </div>`).join('');
 
-        // Click pe un item → aplică în linia de factură
+        // Click pe un item → aplică (mousedown: înainte de blur pe input)
         dd.addEventListener('mousedown', function(e) {
-            const itemEl = e.target.closest('[data-catalog-id]');
+            const itemEl = e.target.closest('[data-catalog-idx]');
             if (!itemEl) return;
-            e.preventDefault(); // evită blur pe input
-            const idx    = parseInt(itemEl.dataset.catalogIdx, 10);
-            const chosen = items[idx];
-            if (chosen) _applyCatalogItem(chosen, lineIndex);
+            e.preventDefault();
+            const chosen = items[parseInt(itemEl.dataset.catalogIdx, 10)];
             _hideCatalogDropdown();
+            if (chosen) onPick(chosen);
         });
     }
+
+    // ↑↓ mută selecția, Enter alege, Esc închide
+    let cur = -1;
+    const opts$ = () => [...dd.querySelectorAll('.catalog-dropdown-item')];
+    const onKey = (e) => {
+        if (e.key === 'Escape') { _hideCatalogDropdown(); return; }
+        const all = opts$();
+        if (!all.length) return;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            cur = (cur + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length;
+            all.forEach((el, i) => { el.classList.toggle('is-highlighted', i === cur); el.setAttribute('aria-selected', String(i === cur)); });
+            all[cur].scrollIntoView({ block: 'nearest' });
+            input.setAttribute('aria-activedescendant', all[cur].id);
+        } else if (e.key === 'Enter' && cur >= 0) {
+            e.preventDefault();
+            const chosen = items[cur];
+            _hideCatalogDropdown();
+            onPick(chosen);
+        }
+    };
+    input.addEventListener('keydown', onKey);
+    dd._cleanup = () => { input.removeEventListener('keydown', onKey); input.removeAttribute('aria-activedescendant'); };
 
     wrapper.appendChild(dd);
     _activeCatalogDropdown = dd;
 }
 
+/** Dropdown-ul catalogului sub Denumire (lista de sugestii de mai sus). */
+function _showCatalogDropdown(input, items, lineIndex) {
+    _showSuggest(input, items.map(item => item.proposed != null
+        ? item
+        : { ...item, meta: `${item.unit} · ${item.price} RON · TVA ${item.vatType} ${item.vatRate}%` }),
+        chosen => _applyCatalogItem(chosen, lineIndex),
+        { label: 'Sugestii catalog produse', empty: `Niciun produs în catalog pentru "${input.value}"`, head: items.some(i => i.proposed != null) ? 'Produse' : '' });
+}
+
 /** Ascunde dropdown-ul activ. */
 function _hideCatalogDropdown() {
     if (_activeCatalogDropdown) {
+        _activeCatalogDropdown._cleanup?.();
         _activeCatalogDropdown.remove();
         _activeCatalogDropdown = null;
     }
@@ -5472,7 +5511,9 @@ function _initCatalogAutocomplete() {
 
         _catalogDebounceTimer = setTimeout(async () => {
             try {
-                const items = await catalogSearch(prefix, 8);
+                // cu aplicația pornită (js/app/): catalog + produsele din facturi, cu prețul propus
+                const items = await (window.efacturaApp?.suggestProducts?.(prefix) ?? catalogSearch(prefix, 8));
+                if (input.value.trim() !== prefix) return;
                 _showCatalogDropdown(input, items, lineIndex);
             } catch (err) {
                 // IndexedDB indisponibil (private browsing) — ignorat silențios
@@ -5486,11 +5527,6 @@ function _initCatalogAutocomplete() {
         setTimeout(_hideCatalogDropdown, 200);
     }, true);
 
-    container.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape' && _activeCatalogDropdown) {
-            _hideCatalogDropdown();
-        }
-    });
 }
 
 /**
@@ -5558,7 +5594,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-62';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-63';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

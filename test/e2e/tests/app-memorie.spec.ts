@@ -105,7 +105,7 @@ test.describe('meniul ☰', () => {
     await btn.click();
     await expect(menu).toBeVisible();
     await expect(btn).toHaveAttribute('aria-expanded', 'true');
-    await expect(menu.locator('.app-menu__item')).toHaveText(['Factură', 'Facturi', /Backup \/ Restaurare/]);
+    await expect(menu.locator('.app-menu__item')).toHaveText(['Factură', 'Facturi', 'Clienți', 'Produse', /Backup \/ Restaurare/]);
     await expect(menu.locator('[aria-current="page"]')).toHaveText('Factură');
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();

@@ -404,3 +404,26 @@ test.describe('erorile BR dupa actiunile din pagina Facturi (E2)', () => {
     });
   }
 });
+
+test.describe('erorile BR dupa alegerea din adresar (E3)', () => {
+  test('client din sugestii (Nume) si produs din sugestii (Denumire)', async ({ page }) => {
+    await openWithFixture(page);
+    await page.locator('#btnSave').click();
+    await expect.poll(() => page.evaluate(() => new Promise<number>(res => {
+      const r = indexedDB.open('efactura');
+      r.onsuccess = () => { const q = r.result.transaction('clients').objectStore('clients').count(); q.onsuccess = () => { r.result.close(); res(q.result); }; };
+    }))).toBe(1);
+    await page.getByRole('button', { name: 'Factură Nouă' }).click();
+    await page.locator('#btnGenerateInvoice').click();
+    expect((await codes(page)).some(c => c.includes('customer'))).toBe(true);
+    await page.locator('[name="customerName"]').pressSequentially('CLI');
+    await page.locator('.catalog-dropdown .catalog-dropdown-item').first().dispatchEvent('mousedown');
+    await expect(page.locator('[name="customerVAT"]')).toHaveValue('RO12345674');
+    expect((await codes(page)).filter(c => c.includes('customer'))).toEqual([]);
+    await expectFresh(page, 'client din adresar');
+    await page.locator('[name="description0"]').pressSequentially('Produs A');
+    await page.locator('.catalog-dropdown .catalog-dropdown-item').first().dispatchEvent('mousedown');
+    await expect(page.locator('[name="price0"]')).toHaveValue('100,00');
+    await expectFresh(page, 'produs din adresar');
+  });
+});

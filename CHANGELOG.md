@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9-beta-63 - 17.12.2026
+
+### Added
+- E3 Adresar clienți și produse (decis 17.12.2026, `docs/plan-e3-adresar.md`, macheta https://claude.ai/artifact/4CK1enB4WcLiyeyZ8cZEAp):
+  - La orice Salvează / Generează XML (și cu erori) clientul și produsele facturii intră în adresar. Facturile salvate înainte sunt citite o singură dată, la prima pornire.
+  - Sugestii la tastare: la Nume și la Cod TVA clientului („Din adresar”, cu CUI, localitate, număr de facturi), la Denumire produsele din adresar. Merg cu ↑↓ Enter Esc. Alegerea completează tot clientul, respectiv produsul.
+  - Prețul propus: ultimul preț la acest client, altfel prețul din catalog, altfel ultimul preț folosit. Sursa scrie lângă preț.
+  - ☰ Clienți: căutare, tabel (pe telefon carduri), fișa clientului cu date editabile, facturile lui și „Factură nouă pentru client”; „Client nou”.
+  - ☰ Produse: catalogul și produsele din facturi (cu „Preț catalog” gol), istoricul prețului pe rând, prețul de catalog setat din rând, „Produs nou”.
+  - Breadcrumb pe fiecare pagină („Clienți · ← TST 0001”, „Clienți › CLIENT · ← TST 0001”, „Produse · ← TST 0001”).
+  - Backup-ul și restaurarea au clienții și produsele.
+
+### Fixes
+- Testul „Renunță… Anulează” din `app-ciorna.spec.ts` nu mai pică uneori în CI (aștepta o ciornă scrisă înainte de notă).
+
 ## 0.9-beta-62 - 17.12.2026
 
 ### Fixes

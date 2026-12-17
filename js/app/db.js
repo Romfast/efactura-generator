@@ -4,7 +4,7 @@
 // Schema v2 (docs/plan-aplicatie-portabila.md, „Schema IndexedDB”):
 //   products  id        name, sellerItemID, cpvCode
 //   invoices  id        number (unic), issueDate, customerKey, savedAt
-//   clients   key       name
+//   clients   key       name        (E3: câmpurile clientului + firstSeen, lastInvoice, count)
 //   payments  id        invoiceId
 //   meta      k         { k, v }
 //
@@ -169,6 +169,7 @@ export function invoiceFromXml(xml) {
             unit: q?.getAttribute('unitCode') || '',
             price: _txt(_at(l, 'Price', 'PriceAmount')),
             vatRate: _txt(_at(item, 'ClassifiedTaxCategory', 'Percent')),
+            vatType: _txt(_at(item, 'ClassifiedTaxCategory', 'ID')),
             sellerItemID: _txt(_at(item, 'SellersItemIdentification', 'ID')),
         };
     });
