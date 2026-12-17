@@ -4,7 +4,7 @@ import { addLine, fillParty, fillHeader, newInvoiceFilled, mockReceiver } from '
 import { openStable, openStableWithFixture, shot, waitFonts } from '../helpers/visual';
 import { logoBmp, certBmp } from '../helpers/images';
 import { makeZip } from '../helpers/ui';
-import { seedDb, waitDraft, openBackupDialog, pickBackup, xmlWithNumber } from '../helpers/appdb';
+import { seedDb, waitDraft, openBackupDialog, pickBackup, xmlWithNumber, waitInvoices } from '../helpers/appdb';
 import * as fs from 'fs';
 
 /** Logo + certificări încărcate prin fereastra din meniul „Tipărește / PDF”; fereastra rămâne deschisă. */
@@ -498,6 +498,35 @@ for (const [label, vp, pre] of [
       await page.reload();
       await expect(page.locator('.app-band[data-band="draft"]')).toBeVisible();
       await shot(page, `${pre}banda-ciorna`);
+    });
+
+    test('Salvează / Generează XML: nesalvată, salvată, lista cu „Cu erori” și „Fără XML”', async ({ page, context }) => {
+      await openStableWithFixture(page, context);
+      const scrollTotals = async () => {
+        if (pre) await page.locator('.m-bar').scrollIntoViewIfNeeded();
+        else await page.locator('.doc-actions').scrollIntoViewIfNeeded();
+      };
+      await scrollTotals();
+      await shot(page, `${pre}salvare-nesalvata`);
+      if (pre) await page.locator('.m-bar-store').click(); else await page.locator('#btnSave').click();
+      await expect(pre ? page.locator('.m-bar-store') : page.locator('#btnSave')).toHaveClass(/is-saved/);
+      await page.locator('.toast').first().waitFor();
+      await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
+      await scrollTotals();
+      await shot(page, `${pre}salvare-salvata`);
+      // a doua factură, cu erori, doar salvată
+      await page.evaluate(() => {
+        (document.querySelector('[name="invoiceNumber"]') as HTMLInputElement).value = 'TST 0002';
+        (document.querySelector('[name="customerName"]') as HTMLInputElement).value = '';
+        (window as any).saveInvoice();
+      });
+      await waitInvoices(page, 2);
+      await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
+      await page.locator('#btnAppMenu').click();
+      await page.locator('#app-menu-list').click();
+      await page.locator('#list-period').selectOption('all');
+      await expect(page.locator('#list-body .list-chip.is-err')).toBeVisible();
+      await shot(page, `${pre}facturi-cipuri-salvare`);
     });
 
     test('CIF greșit lângă Caută: câmpul rămâne lat, mesajul sub el', async ({ page, context }) => {

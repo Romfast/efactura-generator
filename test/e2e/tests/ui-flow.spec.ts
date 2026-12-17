@@ -35,7 +35,7 @@ for (const fx of FIXTURES) {
 
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      page.getByRole('button', { name: 'Salvează XML' }).click(),
+      page.getByRole('button', { name: 'Generează XML' }).click(),
     ]);
     const savedPath = await download.path();
     expect(savedPath).toBeTruthy();

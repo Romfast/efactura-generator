@@ -102,7 +102,7 @@ test.describe('rand complet gol ignorat la salvare', () => {
     await fillLine(page, 0, { quantity: '1', price: '10', vatRate: '21' });
     const alerts: string[] = [];
     page.on('dialog', async d => { alerts.push(d.message()); await d.dismiss(); });
-    await page.getByRole('button', { name: 'Salvează XML' }).click();
+    await page.getByRole('button', { name: 'Generează XML' }).click();
     await expect.poll(() => alerts.length).toBeGreaterThan(0);
     await expect(page.locator('[name="description0"]')).toHaveClass(/invalid/);
   });
@@ -112,7 +112,7 @@ test.describe('rand complet gol ignorat la salvare', () => {
     await fillAll(page);
     const alerts: string[] = [];
     page.on('dialog', async d => { alerts.push(d.message()); await d.dismiss(); });
-    await page.getByRole('button', { name: 'Salvează XML' }).click();
+    await page.getByRole('button', { name: 'Generează XML' }).click();
     await expect.poll(() => alerts.length).toBeGreaterThan(0);
     expect(alerts.join(' ')).toContain('cel puțin o linie');
     await expect(lines(page)).toHaveCount(1);

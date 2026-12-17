@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-59';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-60';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2, formatDp,
     setRaw, getRaw, markDirty, DP_QTY, DP_PRICE, DP_RATE, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-59';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-59';
+} from './numeric.js?v=0.9-beta-60';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-60';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-59';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-59';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-59';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-59';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-59';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-59';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-60';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-60';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-60';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-60';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-60';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-60';
 
 // Constants
 const XML_NAMESPACES = {
@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     // Memorie, ciornă, backup (js/app/). Dacă modulul nu pornește, editorul merge ca până acum.
-    import('./app/index.js?v=0.9-beta-59').catch(err => console.warn('[app] modulul nou nu a pornit:', err));
+    import('./app/index.js?v=0.9-beta-60').catch(err => console.warn('[app] modulul nou nu a pornit:', err));
 });
 
 // Initialize event listeners for existing line items
@@ -777,8 +777,14 @@ function setupDragAndDrop() {
 // Modificări nesalvate: orice tastare a utilizatorului în formular; se șterg la salvarea XML
 // și la încărcarea/crearea unei facturi. Cu modificări, închiderea paginii cere confirmare.
 let _unsaved = false;
-document.addEventListener('input', (e) => { if (e.isTrusted && e.target.closest?.('#invoiceForm')) _unsaved = true; });
-document.addEventListener('change', (e) => { if (e.isTrusted && e.target.closest?.('#invoiceForm')) _unsaved = true; });
+/** Prima modificare după o salvare: butonul „Salvează” (js/app/) trece înapoi pe „de salvat”. */
+function _markDirty() {
+    if (_unsaved) return;
+    _unsaved = true;
+    document.dispatchEvent(new CustomEvent('efactura:dirty'));
+}
+document.addEventListener('input', (e) => { if (e.isTrusted && e.target.closest?.('#invoiceForm')) _markDirty(); });
+document.addEventListener('change', (e) => { if (e.isTrusted && e.target.closest?.('#invoiceForm')) _markDirty(); });
 window.addEventListener('beforeunload', (e) => {
     if (!_unsaved) return;
     e.preventDefault();
@@ -1678,6 +1684,7 @@ function initializeUI() {
     window.handleStorno = handleStorno;
     window.updateTotals = updateTotals;
     window.saveXML = saveXML;
+    window.saveInvoice = saveInvoice;
     window.refreshTotals = refreshTotals;
     window.displayVATBreakdown = displayVATBreakdown;
 
@@ -2706,7 +2713,7 @@ function removeLineItem(index) {
         renumberLineItems();
         manuallyEditedVatRows.clear(); // Clear manual edits
         refreshTotals(); // Recalculate all totals
-        _unsaved = true;
+        _markDirty();
         // „Anulează”: articolul (cu valorile lui) se pune la loc, în aceeași poziție
         showToast(name ? `Articol șters: ${name}` : 'Articol șters', 'info', '', {
             label: 'Anulează',
@@ -3222,6 +3229,34 @@ function saveXML() {
     withoutEmptyLines(saveXMLCore, true);
 }
 
+/**
+ * „Salvează”: factura intră în memoria browserului (lista Facturi), fără fișier. Merge și cu erori
+ * (se țin minte: cipul „Cu erori” din listă); „Generează XML” verifică. Cere doar numărul (cheia din memorie).
+ */
+function saveInvoice() {
+    const numEl = document.querySelector('[name="invoiceNumber"]');
+    const number = numEl?.value.trim();
+    if (!number) {
+        numEl?.classList.add('invalid');
+        numEl?.focus();
+        showToast('Completați numărul facturii înainte de salvare.', 'warning', 'După număr găsiți factura în lista Facturi.');
+        return;
+    }
+    withoutEmptyLines(() => {
+        try {
+            if (!currentInvoice) currentInvoice = createEmptyInvoice();
+            fillXmlFromForm(currentInvoice);
+            const xml = serializeXML(currentInvoice);
+            const errors = runBRRules(collectInvoiceDataForBR()).filter(v => v.severity === 'fatal' || v.severity === 'error').length;
+            _unsaved = false;
+            _seqAdvanceIfUsed(number);
+            document.dispatchEvent(new CustomEvent('efactura:xml-saved', { detail: { xml, number, generated: false, errors } }));
+        } catch (error) {
+            handleError(error, 'Eroare la salvarea facturii');
+        }
+    });
+}
+
 function saveXMLCore() {
     if (!validateForm()) return;
 
@@ -3258,7 +3293,7 @@ function saveXMLCore() {
         const number = document.querySelector('[name="invoiceNumber"]')?.value;
         _seqAdvanceIfUsed(number);
         // memoria din browser (js/app/) ascultă; descărcarea e deja făcută, deci memoria nu o poate bloca
-        document.dispatchEvent(new CustomEvent('efactura:xml-saved', { detail: { xml, number } }));
+        document.dispatchEvent(new CustomEvent('efactura:xml-saved', { detail: { xml, number, generated: true, errors: 0 } }));
     } catch (error) {
         handleError(error, 'Eroare la salvarea fișierului XML');
     }
@@ -4020,15 +4055,17 @@ function finalXMLDoc(xmlDoc) {
 }
 
 
-function downloadXML(xmlDoc) {
-    const serializer = new XMLSerializer();
-    let xmlString = serializer.serializeToString(finalXMLDoc(xmlDoc));
-    
+/** Textul XML final (declarație + formatare), exact ce se descarcă. */
+function serializeXML(xmlDoc) {
+    let xmlString = new XMLSerializer().serializeToString(finalXMLDoc(xmlDoc));
     if (!xmlString.startsWith('<?xml')) {
         xmlString = '<?xml version="1.0" encoding="UTF-8"?>\n' + xmlString;
     }
+    return formatXML(xmlString);
+}
 
-    xmlString = formatXML(xmlString);
+function downloadXML(xmlDoc) {
+    const xmlString = serializeXML(xmlDoc);
 
     const blob = new Blob([xmlString], { type: 'application/xml' });
     const url = URL.createObjectURL(blob);
@@ -4920,8 +4957,8 @@ window.lookupCif = async function(party) {
 // ============================================================================
 // Descarcă PDF: PDF cu text real (jsPDF + font DejaVu cu diacritice), vezi js/pdf.js.
 // ============================================================================
-import { buildInvoicePdf } from './pdf.js?v=0.9-beta-59';
-import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-59';
+import { buildInvoicePdf } from './pdf.js?v=0.9-beta-60';
+import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-60';
 
 window.downloadPDF = async function() {
     if (!currentInvoice) {
@@ -5244,7 +5281,7 @@ window.efacturaApi = {
     currentInvoiceCopy: () => (currentInvoice ? currentInvoice.cloneNode(true) : createEmptyInvoice()),
     keepInclVatRaw: _keepInclVatRaw,
     restoreInclVatRaw: _restoreInclVatRaw,
-    isUnsaved: () => _unsaved,
+    isUnsaved: () => _unsaved, markDirty: _markDirty,
     setPricesInclVat,
     // numărul următor din serie, ca la Factură Nouă (contorul crește abia la „Salvează XML”)
     nextInvoiceNumber: () => _seqFormat({ ..._seqRead(), an: new Date().getFullYear() }),
@@ -5521,7 +5558,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-59';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-60';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

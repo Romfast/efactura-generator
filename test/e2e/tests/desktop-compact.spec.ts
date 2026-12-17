@@ -33,7 +33,7 @@ test.describe('actiuni sub total', () => {
   test('Salveaza XML si meniul Tipareste / PDF sunt la vedere sub total; antetul are doar fisier / noua / storno', async ({ page }) => {
     await openWithFixture(page);
     const box = page.locator('.totals .doc-actions');
-    await expect(box.getByRole('button', { name: 'Salvează XML' })).toBeVisible();
+    await expect(box.getByRole('button', { name: 'Generează XML' })).toBeVisible();
     await expect(box.getByRole('button', { name: /Tipărește \/ PDF/ })).toBeVisible();
     // Descarcă PDF e în același meniu cu tipărirea (beta-51)
     await expect(box.getByRole('menuitem', { name: 'Descarcă PDF' })).toBeHidden();
@@ -55,7 +55,7 @@ test.describe('actiuni sub total', () => {
   test('Salveaza XML de sub total descarca XML-ul', async ({ page }) => {
     await openWithFixture(page);
     const dl = page.waitForEvent('download');
-    await page.locator('.doc-actions').getByRole('button', { name: 'Salvează XML' }).click();
+    await page.locator('.doc-actions').getByRole('button', { name: 'Generează XML' }).click();
     expect((await dl).suggestedFilename()).toMatch(/\.xml$/);
   });
 });

@@ -8,7 +8,7 @@
 // Orice schimbare a formatului = BACKUP_VERSION nou + fixtura test/e2e/fixtures/backup/backup-v<N>.zip.
 
 import JSZip from '../vendor/jszip.mjs';
-import { tx, req, dumpAll, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, broadcast, DB_VERSION, STORES } from './db.js?v=0.9-beta-59';
+import { tx, req, dumpAll, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, broadcast, DB_VERSION, STORES } from './db.js?v=0.9-beta-60';
 
 export const BACKUP_FORMAT = 'efactura-backup';
 export const BACKUP_VERSION = 1;

@@ -104,7 +104,7 @@ test.describe('antet: salvare, storno, factura noua (butoane)', () => {
   test('buton "Salveaza XML" pe o factura completata de la zero: descarcare cu numarul in nume si continut', async ({ page }) => {
     await newInvoiceFilled(page);
     const dl = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Salvează XML' }).click();
+    await page.getByRole('button', { name: 'Generează XML' }).click();
     const download = await dl;
     expect(download.suggestedFilename()).toMatch(/\.xml$/);
     const xml = fs.readFileSync((await download.path())!, 'utf8');

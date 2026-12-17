@@ -34,7 +34,7 @@ export async function saveXml(page: Page): Promise<SaveResult> {
   page.on('dialog', onDialog);
   try {
     const dl = page.waitForEvent('download', { timeout: 8000 });
-    await page.getByRole('button', { name: 'Salvează XML' }).click();
+    await page.getByRole('button', { name: 'Generează XML' }).click();
     const download = await dl;
     const p = await download.path();
     return { xml: fs.readFileSync(p!, 'utf8'), alerts };

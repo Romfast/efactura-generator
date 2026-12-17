@@ -27,7 +27,7 @@ test.describe('smoke', () => {
     await expect(page.locator('#invoiceForm, #INVOICE_FORM, form')).toBeVisible();
 
     // Key buttons
-    await expect(page.getByText('Salvează XML', { exact: false })).toBeVisible();
+    await expect(page.getByText('Generează XML', { exact: false })).toBeVisible();
     await expect(page.getByText('Stornează', { exact: false })).toBeVisible();
     await expect(page.getByText('Adaugă Articol', { exact: false })).toBeVisible();
 

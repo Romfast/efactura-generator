@@ -93,8 +93,8 @@ test.describe('P1 — bara de jos, foaia de erori, Mai multe', () => {
   test('exact un buton "Salvează XML" vizibil, iar saveXml() merge', async ({ page }) => {
     await openWithFixture(page);
     // butonul din antet e ascuns pe mobil; getByRole ignora elementele display:none
-    await expect(page.getByRole('button', { name: 'Salvează XML' })).toHaveCount(1);
-    await expect(page.locator('.m-bar').getByRole('button', { name: 'Salvează XML' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Generează XML' })).toHaveCount(1);
+    await expect(page.locator('.m-bar').getByRole('button', { name: 'Generează XML' })).toBeVisible();
     const { xml } = await saveXml(page);
     expect(xml).toContain('<cbc:ID>');
   });
@@ -442,7 +442,7 @@ test.describe('P4 — pasi pentru factura noua', () => {
     await expect(page.locator('.totals')).toBeHidden();
     await expect(next(page)).toBeVisible();
     await expect(next(page)).toHaveAttribute('aria-label', 'Continuă: Furnizor');
-    await expect(page.getByRole('button', { name: 'Salvează XML' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Generează XML' })).toHaveCount(0);
   });
 
   test('pasul 5: titlul sectiunii deschise sta fix sub bara de pasi, nu sub ea', async ({ page }) => {

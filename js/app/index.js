@@ -2,12 +2,12 @@
 // Încărcat de script.js cu import(); orice eroare aici lasă editorul să meargă ca înainte.
 // Legătura cu editorul: evenimentele efactura:xml-saved / efactura:invoice-loaded și window.efacturaApi.
 
-import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast, count } from './db.js?v=0.9-beta-59';
-import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-59';
-import { saveBackup, buildBackup, readBackup, previewRestore, restore, storageInfo, supplierCui } from './backup.js?v=0.9-beta-59';
-import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-59';
-import { initList, showList, hideList, refreshList } from './list.js?v=0.9-beta-59';
-import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-59';
+import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast, count } from './db.js?v=0.9-beta-60';
+import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-60';
+import { saveBackup, buildBackup, readBackup, previewRestore, restore, storageInfo, supplierCui } from './backup.js?v=0.9-beta-60';
+import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-60';
+import { initList, showList, hideList, refreshList } from './list.js?v=0.9-beta-60';
+import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-60';
 
 const BACKUP_DAYS = 7;
 const SNOOZE_MS = 24 * 3600 * 1000;
@@ -30,7 +30,26 @@ function reason(err) {
 // Salvează XML → factura intră în memorie
 // ---------------------------------------------------------------------------
 
-async function remember({ xml, number }) {
+// ---------------------------------------------------------------------------
+// Butonul „Salvează” arată dacă factura din editor e în memorie, neschimbată
+// ---------------------------------------------------------------------------
+
+function setSaved(saved) {
+    const b = document.getElementById('btnSave');
+    if (b) {
+        b.classList.toggle('is-saved', saved);
+        b.disabled = saved;
+        b.textContent = saved ? '✓ Salvată' : 'Salvează';
+    }
+    const m = document.querySelector('.m-bar-store');
+    if (m) {
+        m.classList.toggle('is-saved', saved);
+        m.disabled = saved;
+        m.setAttribute('aria-label', saved ? 'Salvată' : 'Salvează');
+    }
+}
+
+async function remember({ xml, number, generated = true, errors = 0 }) {
     try {
         if (!dbOk) throw dbError || new Error('indexeddb-unavailable');
         const data = invoiceFromXml(xml);
@@ -39,11 +58,14 @@ async function remember({ xml, number }) {
         // prețurile tastate cu TVA, exact (din XML ies doar cele fără TVA); null când comutatorul e oprit
         data.inclRaw = window.efacturaApi.keepInclVatRaw();
         const old = await tx(['invoices'], 'readonly', s => req(s.invoices.index('number').get(data.number)));
-        if (old?.anaf?.sent && !window.confirm(`Factura ${data.number} e marcată „Trimisă ANAF”. Înlocuiești în memorie factura trimisă cu XML-ul nou?`)) return;
+        if (old?.anaf?.sent && !window.confirm(`Factura ${data.number} e marcată „Trimisă ANAF”. Înlocuiești în memorie factura trimisă cu XML-ul nou?`)) { if (!generated) window.efacturaApi.markDirty(); return; }
         cancelDraftTimer();
         const now = new Date().toISOString();
         const total = await tx(['invoices', 'meta'], 'readwrite', async s => {
             const cur = await req(s.invoices.index('number').get(data.number));
+            // „Fără XML”: salvată, dar XML-ul negenerat sau altul decât ultimul generat
+            data.xmlGenerated = generated || (cur?.xmlGenerated !== false && cur?.xml === data.xml);
+            data.errors = errors;
             // aceeași factură (același număr) = actualizare; starea, încasările și data primei salvări rămân
             await req(s.invoices.put(cur ? { ...cur, ...data, updatedAt: now } : newInvoiceRecord(data, 'editor', now)));
             await req(s.meta.delete('draft'));
@@ -51,12 +73,17 @@ async function remember({ xml, number }) {
         });
         broadcast('invoices');
         refreshList();
-        toast(`XML descărcat · factura ${number || data.number} e în memorie (${facturi(total)})`, 'success');
+        setSaved(true);
+        if (generated) toast(`XML descărcat · factura ${number || data.number} e în memorie (${facturi(total)})`, 'success');
+        else toast(`Factura ${data.number} a fost salvată (${facturi(total)})`, errors ? 'warning' : 'success',
+            errors ? `Are ${errors === 1 ? 'o eroare' : `${errors} erori`}: XML-ul se generează după corectare.` : 'XML-ul îl generați când e gata.');
         if (!(await getMeta('noticeSeen'))) firstNotice();
         refreshBackup();
     } catch (err) {
         console.warn('[memorie]', err);
-        toast('XML-ul s-a descărcat, dar factura nu a intrat în memorie', 'error', reason(err));
+        // „Salvează” nereușit: factura rămâne nesalvată (avertismentul la închiderea paginii revine)
+        if (!generated) window.efacturaApi.markDirty();
+        toast(generated ? 'XML-ul s-a descărcat, dar factura nu a intrat în memorie' : 'Factura nu a putut fi salvată', 'error', reason(err));
     }
 }
 
@@ -300,10 +327,12 @@ async function start() {
         { id: 'list', label: 'Facturi', onClick: showListView },
         { id: 'backup', label: 'Backup / Restaurare', sep: true, onClick: openBackupDialog },
     ]);
-    initList(showEditor);
+    // deschisă din listă așa cum e în memorie = „✓ Salvată”; Duplică / Stornează = factură nouă
+    initList(saved => { showEditor(); setSaved(!!saved); });
     document.addEventListener('efactura:xml-saved', e => remember(e.detail || {}));
-    // orice factură pusă în editor (fișier, Factură Nouă, din listă) întoarce la editor
-    document.addEventListener('efactura:invoice-loaded', showEditor);
+    // orice factură pusă în editor (fișier, Factură Nouă, din listă) întoarce la editor și e încă nesalvată
+    document.addEventListener('efactura:invoice-loaded', () => { showEditor(); setSaved(false); });
+    document.addEventListener('efactura:dirty', () => setSaved(false));
 
     try {
         await openDb();

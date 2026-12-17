@@ -53,7 +53,7 @@ test.describe('linii de factura', () => {
     await expect(page.locator('.line-item')).toHaveCount(0);
     const alerts: string[] = [];
     page.on('dialog', async d => { alerts.push(d.message()); await d.dismiss(); });
-    await page.getByRole('button', { name: 'Salvează XML' }).click();
+    await page.getByRole('button', { name: 'Generează XML' }).click();
     await page.waitForTimeout(400);
     expect(alerts.join('|')).toMatch(/cel puțin o linie/);
   });

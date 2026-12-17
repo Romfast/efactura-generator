@@ -1,7 +1,7 @@
 # Plan: „Salvează” și „Generează XML” (separate)
 
 Cerut de Marius, 17.12.2026. Machetă: https://claude.ai/artifact/Ump7kFatxVVffLFt7U4g4g (desktop: variantele A/B/C × 3 stări; telefon 412).
-Starea planului: **decis 17.12.2026** (răspunsurile lui Marius mai jos); de implementat într-o etapă proprie.
+Starea planului: **decis 17.12.2026**, **implementat în 0.9-beta-60** (17.12.2026).
 
 ## Ce se schimbă
 
@@ -42,7 +42,7 @@ Starea vine din `_unsaved` (există) plus „e în memorie?” (`number` găsit 
 3. **Varianta**: A / B / C.
 4. **Lista Facturi arată dacă XML-ul a fost generat?** (recomandat: cip „Fără XML” pentru cele salvate dar negenerate sau modificate după generare) / nu.
 
-Am ales eu (fără întrebare): Ctrl+S = Salvează; ciorna automată rămâne pentru ce nu e salvat; banda de backup numără facturile salvate, ca azi.
+Am ales eu (fără întrebare): Ctrl+S rămâne „Generează XML”, ca până acum (două teste vechi o cer); ciorna automată rămâne pentru ce nu e salvat; banda de backup numără facturile salvate, ca azi.
 
 ## Cod (după răspunsuri)
 
@@ -55,5 +55,4 @@ Am ales eu (fără întrebare): Ctrl+S = Salvează; ciorna automată rămâne pe
 - Salvează: factura apare în listă, nu se descarcă nimic; starea butonului: nesalvată → salvată → (tastare) modificată → salvată.
 - Generează XML: descarcă + apare în listă cu același XML; cu erori: nimic descărcat, nimic salvat.
 - Deschidere din listă = „✓ Salvată”; Factură Nouă = nesalvată.
-- Ctrl+S.
 - Așezare: cele 3 stări la 1280 / 390 / 412.

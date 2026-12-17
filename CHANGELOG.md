@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9-beta-60 - 17.12.2026
+
+### Changed
+- „Salvează XML” e împărțit în două butoane alăturate (pe telefon, în bara de jos):
+  - **Salvează** pune factura în lista Facturi, fără fișier. Merge și cu erori; cere doar numărul facturii.
+  - **Generează XML** verifică factura, descarcă XML-ul și o salvează automat, ca până acum.
+- Butonul Salvează își arată starea: „Salvează” (contur albastru, punct portocaliu) cât timp factura are modificări nesalvate, „✓ Salvată” (verde, inactiv) după salvare sau la deschiderea din listă. Prima modificare îl întoarce pe „Salvează”.
+- Contorul seriei crește la prima salvare (Salvează sau Generează XML).
+- Lista Facturi are cipurile „Cu erori” (salvată cu erori) și „Fără XML” (salvată, dar XML-ul n-a fost generat sau factura s-a schimbat după generare). Facturile de dinainte apar fără cipuri.
+- Ctrl+S rămâne „Generează XML”.
+
 ## 0.9-beta-59 - 17.12.2026
 
 ### Fixes

@@ -36,7 +36,7 @@ test('full invoice flow without ANAF — prod-romfast', async ({ page }, testInf
   // Salvează XML
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 15000 }),
-    page.getByText('Salvează XML', { exact: false }).click(),
+    page.getByText('Generează XML', { exact: false }).click(),
   ]);
   expect(await download.path()).toBeTruthy();
 });

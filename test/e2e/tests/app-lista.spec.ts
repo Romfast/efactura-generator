@@ -51,7 +51,7 @@ test.describe('pagina Facturi', () => {
   test('goală: mesaj, fără tabel; formularul ascuns, ☰ → Factură îl aduce înapoi', async ({ page }) => {
     await openApp(page);
     await openList(page);
-    await expect(page.locator('#list-empty')).toHaveText('Nicio factură în memorie încă. Facturile apar aici după „Salvează XML”.');
+    await expect(page.locator('#list-empty')).toHaveText('Nicio factură în memorie încă. Facturile apar aici după „Salvează” sau „Generează XML”.');
     await expect(page.locator('.list-table')).toBeHidden();
     await expect(page.locator('#invoiceForm')).toBeHidden();
     await expect(page.locator('#list-sum')).toHaveText('0 facturi · total 0,00 RON');

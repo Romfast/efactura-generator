@@ -205,6 +205,19 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 |---|----|------|
 | C1 | Campul Cod TVA isi pastreaza latimea, mesajul sta sub el; Caută cu CIF gresit nu intreaba ANAF, cursorul ramane in camp | payment-iban-cif: CIF gresit langa Caută; visual: cif-gresit-cauta |
 
+## Salvează / Generează XML (beta-60, `app-salvare.spec.ts`)
+
+| # | Ce | Unde |
+|---|---|---|
+| S1 | Salvează: in memorie fara descarcare, `xmlGenerated: false`; butonul „Salvează” → „✓ Salvată” → la modificare „Salvează”; aceeasi factura se actualizeaza | app-salvare: Salvează |
+| S2 | Generează XML descarca si salveaza; XML-ul din memorie = fisierul; schimbat dupa generare + Salvează = „Fără XML” | app-salvare: Generează XML |
+| S3 | Cu erori: Salvează merge (cipuri „Cu erori”, „Fără XML”), Generează XML nu descarca si nu schimba memoria | app-salvare: cu erori |
+| S4 | Fara numar: Salvează cere numarul, nu salveaza | app-salvare: fără număr |
+| S5 | Contorul seriei creste la prima salvare | app-salvare: contorul |
+| S6 | Deschisa din lista = „✓ Salvată”; Duplică / Factură Nouă = „Salvează” | app-salvare: deschisă din listă |
+| S8 | Memoria indisponibila: Salvează anunta, butonul ramane „Salvează”, avertismentul la iesire ramane | app-salvare: memoria indisponibilă |
+| S7 | Telefon: ambele butoane in bara de jos, starea se schimba | app-salvare: telefon; visual: salvare-nesalvata, salvare-salvata, facturi-cipuri-salvare |
+
 ## Verificare de asezare (visual/visual.spec.ts)
 
 Fara capturi de referinta (ruleaza pe orice calculator). In fiecare stare, `shot()` verifica: fara derulare orizontala;

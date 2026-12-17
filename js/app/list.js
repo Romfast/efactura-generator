@@ -4,10 +4,10 @@
 // Lista citește tot cu getAll() și filtrează în memorie.
 // ponytail: sub ~5.000 de facturi e instant; peste, cursor pe indexul issueDate.
 
-import { tx, req, getAll, broadcast } from './db.js?v=0.9-beta-59';
-import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-59';
-import { removeBand, esc } from './ui.js?v=0.9-beta-59';
-import { Big, format2 } from '../numeric.js?v=0.9-beta-59';
+import { tx, req, getAll, broadcast } from './db.js?v=0.9-beta-60';
+import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-60';
+import { removeBand, esc } from './ui.js?v=0.9-beta-60';
+import { Big, format2 } from '../numeric.js?v=0.9-beta-60';
 
 const api = () => window.efacturaApi;
 const toast = (...a) => window.showToast?.(...a);
@@ -95,7 +95,7 @@ function render() {
 <td class="list-num mono">${esc(i.number)}</td><td class="list-date mono">${roIso(i.issueDate)}</td>
 <td class="list-client">${esc(i.customerName) || '—'}</td><td class="list-cui mono">${esc(i.customerCui) || '—'}</td>
 <td class="list-total mono${st ? ' is-neg' : ''}">${money(i.totals?.payable)}${i.currency && i.currency !== 'RON' ? ' ' + esc(i.currency) : ''}</td>
-<td class="list-type">${st ? `<span class="list-chip is-storno">Storno${i.billingRef ? ' · ' + esc(i.billingRef) : ''}</span>` : 'Factură'}</td>
+<td class="list-type">${st ? `<span class="list-chip is-storno">Storno${i.billingRef ? ' · ' + esc(i.billingRef) : ''}</span>` : 'Factură'}${i.errors ? ' <span class="list-chip is-err">Cu erori</span>' : ''}${i.xmlGenerated === false ? ' <span class="list-chip is-noxml">Fără XML</span>' : ''}</td>
 <td class="list-act"><button type="button" class="list-more" aria-label="Mai multe: ${esc(i.number)}" aria-haspopup="menu">⋯</button></td></tr>`);
     }
     body.innerHTML = rows.join('');
@@ -103,7 +103,7 @@ function render() {
     empty.hidden = rows.length > 0;
     empty.textContent = _rows.length
         ? 'Nicio factură în perioada sau căutarea aleasă.'
-        : 'Nicio factură în memorie încă. Facturile apar aici după „Salvează XML”.';
+        : 'Nicio factură în memorie încă. Facturile apar aici după „Salvează” sau „Generează XML”.';
     _root.querySelector('.list-table').hidden = rows.length === 0;
 }
 
@@ -144,7 +144,7 @@ async function byId(id) {
     return tx(['invoices'], 'readonly', s => req(s.invoices.get(id)));
 }
 
-async function openInvoice(id) {
+async function openInvoice(id, asSaved = true) {
     const inv = await byId(id);
     if (!inv || !okToReplace()) return null;
     removeBand('draft');
@@ -153,12 +153,12 @@ async function openInvoice(id) {
     // „Prețuri cu TVA inclus”: comutatorul pornit, prețurile cum au fost tastate
     if (Array.isArray(inv.inclRaw)) api().restoreInclVatRaw(inv.inclRaw);
     else if (inv.inclVat) api().setPricesInclVat(true); // salvate înainte de beta-58: recalculate din prețul fără TVA
-    _onShowEditor();
+    _onShowEditor(asSaved);
     return inv;
 }
 
 async function duplicate(id) {
-    const inv = await openInvoice(id);
+    const inv = await openInvoice(id, false);
     if (!inv) return;
     // drumul „Factură Nouă” cu „Păstrează clientul și articolele”: număr următor, data de azi, fără referințe
     window.openNewInvoiceModal();
@@ -170,7 +170,7 @@ async function duplicate(id) {
 /** Stornează: storno cu numărul următor din serie și data de azi (altfel „Salvează XML” ar înlocui în memorie
  *  factura stornată, care are același număr); referința rămâne la factura stornată. */
 async function storno(id) {
-    const inv = await openInvoice(id);
+    const inv = await openInvoice(id, false);
     if (!inv) return;
     const set = (n, v) => { const el = document.querySelector(`[name="${n}"]`); if (el) el.value = v; };
     const today = new Date();

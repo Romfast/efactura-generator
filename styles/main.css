@@ -2150,9 +2150,29 @@ body.has-xml-sidebar .container {
         min-height: 44px;
     }
 
+    /* cu două butoane (Salvează + Generează XML) rămâne loc pentru starea erorilor */
+    .m-bar:has(.m-bar-store:not([style*="none"])) {
+        gap: var(--space-2);
+    }
+
+    .m-bar .m-bar-store,
+    .m-bar .m-bar-save {
+        padding-left: 12px;
+        padding-right: 12px;
+        white-space: nowrap;
+    }
+
     /* textul vine din CSS: un al doilea „Salvează XML” în DOM ar încurca getByText pe desktop */
     .m-bar-save::before {
-        content: "Salvează XML";
+        content: "Generează XML";
+    }
+
+    .m-bar-store::before {
+        content: "Salvează";
+    }
+
+    .m-bar-store.is-saved::before {
+        content: "✓ Salvată";
     }
 
     .toast-container {
@@ -2552,6 +2572,7 @@ body.has-xml-sidebar .container {
     body.m-wiz[data-m-step="1"] .m-bar-back,
     body.m-wiz[data-m-step="5"] .m-bar-next,
     body.m-wiz:not([data-m-step="5"]) .m-bar-save,
+    body.m-wiz:not([data-m-step="5"]) .m-bar-store,
     body.m-wiz .m-bar-total {
         display: none;
     }
@@ -2622,12 +2643,51 @@ body.has-xml-sidebar .container {
     margin-top: var(--space-3);
 }
 
-.doc-actions .doc-save {
+/* Salvează (stare) + Generează XML, alăturate */
+.doc-save-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.doc-actions .doc-save,
+.doc-actions .doc-store {
     width: 100%;
     min-height: 42px;
     font-size: 15px;
     font-weight: 600;
 }
+
+/* „de salvat”: contur albastru + punct portocaliu; salvată: verde, inactiv */
+.doc-store:not(.is-saved),
+.m-bar-store:not(.is-saved) {
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
+.doc-store:not(.is-saved)::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: var(--warning);
+    vertical-align: 1px;
+}
+
+.doc-store.is-saved,
+.m-bar-store.is-saved {
+    color: var(--success);
+    background: var(--success-soft);
+    border-color: #bbf7d0;
+    opacity: 1;
+    cursor: default;
+}
+
+/* lista Facturi: cipurile de stare ale salvării */
+.list-chip.is-err { background: var(--warning-soft); color: #92400e; }
+.list-chip.is-noxml { background: var(--surface-muted); color: var(--text-muted); border: 1px solid var(--border-strong); }
 
 .doc-actions-row {
     display: grid;
@@ -2771,8 +2831,8 @@ body.has-xml-sidebar .container {
 }
 
 @media (max-width: 720px) {
-    /* pe mobil Salvează XML e în bara de jos */
-    .doc-actions .doc-save {
+    /* pe mobil Salvează și Generează XML sunt în bara de jos */
+    .doc-actions .doc-save-row {
         display: none;
     }
 

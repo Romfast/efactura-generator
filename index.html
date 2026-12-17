@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Editor Factură Electronică</title>
     <link rel="stylesheet" href="./js/vendor/pikaday.min.css">
-    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-59">
+    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-60">
     <link rel="shortcut icon" href="./favicon.ico" type="image/x-icon" />
 </head>
 <body>
@@ -340,7 +340,10 @@
                     </span>
                 </div>
                 <div class="doc-actions">
-                    <button type="button" class="button doc-save" onclick="saveXML()">Salvează XML</button>
+                    <div class="doc-save-row">
+                        <button type="button" id="btnSave" class="button button-secondary doc-store" onclick="saveInvoice()" title="Salvează factura în lista Facturi">Salvează</button>
+                        <button type="button" class="button doc-save" onclick="saveXML()">Generează XML</button>
+                    </div>
                     <div class="doc-actions-row">
                         <div class="actions-menu-wrapper">
                             <button id="btnPrintMenu" type="button" class="button button-secondary" aria-haspopup="menu" aria-expanded="false" aria-controls="printMenu">Tipărește / PDF <span class="actions-menu-chevron" aria-hidden="true">▾</span></button>
@@ -372,12 +375,13 @@
             <button type="button" class="button button-secondary m-bar-back" data-label="Înapoi" aria-label="Înapoi"></button>
             <span class="m-bar-total mono"></span>
             <button type="button" class="m-bar-err" aria-controls="br-panel"></button>
-            <button type="button" class="button m-bar-save" onclick="saveXML()" aria-label="Salvează XML"></button>
+            <button type="button" class="button button-secondary m-bar-store" onclick="saveInvoice()" aria-label="Salvează"></button>
+            <button type="button" class="button m-bar-save" onclick="saveXML()" aria-label="Generează XML"></button>
             <button type="button" class="button m-bar-next"></button>
         </div>
 
         <footer class="app-footer">
-            <span id="app-version">v0.9-beta-59</span>
+            <span id="app-version">v0.9-beta-60</span>
             <div class="footer-brand">
                 <a href="https://romfast.ro" target="_blank" rel="noopener" class="footer-logo-link" title="romfast.ro">
                     <img src="./assets/romfast_logo.png" alt="Romfast" class="footer-logo">
@@ -388,7 +392,7 @@
     </div>
 
     <script src="./js/vendor/pikaday.min.js"></script>
-    <script type="module" src="./js/script.js?v=0.9-beta-59"></script> 
+    <script type="module" src="./js/script.js?v=0.9-beta-60"></script> 
 
 
 </body>

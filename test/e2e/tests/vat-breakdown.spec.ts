@@ -108,7 +108,7 @@ test.describe('defalcare TVA: coduri de scutire (rand obtinut dintr-o linie)', (
     page.on('dialog', async d => { alerts.push(d.message()); await d.dismiss(); });
     let downloaded = false;
     page.on('download', () => { downloaded = true; });
-    await page.getByRole('button', { name: 'Salvează XML' }).click();
+    await page.getByRole('button', { name: 'Generează XML' }).click();
     await page.waitForTimeout(500);
     expect(downloaded).toBe(false);
     expect(alerts.join('|')).toMatch(/scutirii de TVA/);
