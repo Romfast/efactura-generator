@@ -32,13 +32,13 @@ Am ales eu (nu au fost întrebări; se pot schimba la cerere):
   - `saveXMLCore()` emite `efactura:xml-saved` cu `{ xml, number }`, după `downloadXML`, care va întoarce șirul XML descărcat (azi nu întoarce nimic).
   - `parseXML()` emite `efactura:invoice-loaded`.
   - `window.efacturaApi = { parseXML, fillXmlFromForm, createEmptyInvoice, generateNewInvoice, handleStorno, collectFormSummary }`: funcții care există deja; se expun doar.
-- **Deschiderea bazei din browser se face dintr-un singur loc.** Azi `openCatalog()` din `storage.js` deschide baza `efactura` cerând explicit „versiunea 1” (are un singur sertar, `products`, pentru catalog). Memoria nouă are nevoie de sertare noi (facturi, clienți, încasări), deci baza trece la versiunea 2. Un browser refuză să deschidă o bază cerând o versiune mai mică decât are (`VersionError`), așa că orice cod care ar cere în continuare „versiunea 1” ar lăsa catalogul fără date. De aceea `openCatalog()` și codul nou folosesc aceeași funcție, `openDb()`, cu `DB_VERSION` și migrarea. Catalogul utilizatorilor care îl au deja se păstrează la trecerea la v2.
+- **Baza din browser se deschide dintr-un singur loc, fără migrare** (Marius, 17.12.2026: catalogul de azi n-a fost folosit de utilizatori, doar în teste). `openCatalog()` din `storage.js` și codul nou folosesc aceeași funcție, `openDb()`, care creează toate sertarele (store-urile) deodată. Baza pornește direct cu schema de mai jos; nu se păstrează date din baza veche. `DB_VERSION = 2` doar ca browserele de test, care au deja baza veche cu `products`, să primească sertarele noi.
 
-### Schema IndexedDB (baza `efactura`, v2)
+### Schema IndexedDB (baza `efactura`)
 
 | Store | Cheie | Indexuri | Conținut |
 |---|---|---|---|
-| `products` (există din v1) | `id` | `name`, `sellerItemID`, `cpvCode` | ca azi + `useCount`, `lastUsed` (opționale, v1 rămâne valid) |
+| `products` | `id` | `name`, `sellerItemID`, `cpvCode` | ca azi + `useCount`, `lastUsed` |
 | `invoices` | `id` (UUID) | `number` (unic), `issueDate`, `customerKey`, `savedAt` | vezi mai jos |
 | `clients` | `key` | `name` | câmpurile clientului din formular (`CUSTOMER_FIELDS`) + `firstSeen`, `lastInvoice`, `count` |
 | `payments` | `id` (UUID) | `invoiceId` | `{ invoiceId, date, amount, method, doc }` |
@@ -65,8 +65,8 @@ Factura din memorie:
 
 - `customerKey` = CUI fără „RO” (`12345674`). Pentru persoane fizice fără CUI: `pf:` + numele în litere mici.
 - Sumele sunt șiruri zecimale și se adună cu `Big`. Fără `parseFloat` în codul nou.
-- Câmpurile E3–E5 (`lines`, `anaf`, `recurring`) intră în schemă de la E1, ca să nu fie nevoie de o migrare la fiecare etapă. Ele sunt doar citite mai târziu. Store-urile `clients` și `payments` se creează tot în v2, goale până la E3/E4.
-- **Versiuni și migrare:** `openDb()` are `onupgradeneeded` cu `switch (oldVersion)` în cascadă (`case 0` creează `products`, `case 1` creează restul). Fiecare schimbare viitoare = versiune nouă + un `case`; nu se șterge nimic. `meta.schema` dublează versiunea pentru backup.
+- Câmpurile E3–E5 (`lines`, `anaf`, `recurring`) intră în schemă de la E1, ca să nu fie nevoie de o migrare la fiecare etapă. Ele sunt doar citite mai târziu. Store-urile `clients` și `payments` se creează tot de la început, goale până la E3/E4.
+- **Versiuni ulterioare:** cât timp nu sunt utilizatori, o schimbare de schemă = `DB_VERSION` + 1 și sertarele recreate, fără migrare. Din momentul în care apar utilizatori reali, fiecare schimbare primește migrare (`switch (oldVersion)` în `onupgradeneeded`) și test. `meta.schema` ține versiunea pentru backup.
 - **Profilul, seria, logo-ul și certificările rămân în localStorage** (`efactura.profil.v1`, `efactura.sequence.v1`, `efactura.branding.v1`), cum sunt azi. Intră în backup.
 
 ### Ce se scrie la „Salvează XML”
@@ -87,7 +87,7 @@ Factura din memorie:
 
 - `navigator.locks.request('efactura-editor', { ifAvailable: true })`: doar tab-ul care ține lock-ul scrie ciorna. Celelalte afișează „Aplicația e deschisă și în alt tab; ciorna se salvează acolo.”
 - `BroadcastChannel('efactura')`: după fiecare scriere, celelalte tab-uri își reîncarcă lista sau rapoartele.
-- `db.onversionchange` → `db.close()` + bandă „Aplicația s-a actualizat în alt tab — Reîncarcă”, ca un tab vechi să nu blocheze migrarea.
+- `db.onversionchange` → `db.close()` + bandă „Aplicația s-a actualizat în alt tab — Reîncarcă”, ca un tab vechi să nu blocheze trecerea la o versiune nouă.
 
 ### Riscuri comune
 
@@ -144,7 +144,6 @@ Azi pagina ia trei lucruri de pe alte servere (CDN): calendarul Pikaday (`cdnjs`
   - zip doar cu XML-uri (fără `backup.json`) → se încarcă facturile;
   - banda de backup apare după 7 zile (ceas mutat cu `page.clock`) și doar cu facturi noi.
 - `br-fresh.spec.ts`: „Continuă” din ciornă.
-- `migrare-db.spec.ts`: bază v1 cu catalog (creată ca azi) → pornire → v2, catalogul intact și căutarea din articol merge (pe codul vechi, care cere versiunea 1, pică cu `VersionError`).
 - Așezare (`visual.spec.ts`), la 1280, 390×844 și 412×915: meniul ☰ deschis, banda de ciornă, banda de backup, fereastra Backup (cu raportul de restaurare).
 - ANAF real: nu e nevoie (XML-ul nu se schimbă; testul byte cu byte acoperă).
 
@@ -173,13 +172,12 @@ Azi pagina ia trei lucruri de pe alte servere (CDN): calendarul Pikaday (`cdnjs`
 
 **Date:** la Salvează XML scrie `clients` și `products` (tranzacția comună). Citește `invoices.lines` pentru istoric.
 - Dropdown-ul catalogului de azi (`_showCatalogDropdown`) se reutilizează pentru clienți, nu se scrie unul nou.
-- Facturile din memorie dinainte de E3 umplu adresarul o singură dată, la prima pornire a E3 (migrare de date, nu de schemă).
 
 **În afara etapei:** import de clienți din CSV (idee amânată A21), unirea a doi clienți dubluri.
 
 **Riscuri:** același client cu nume scrise diferit → cheia e CUI-ul, numele se actualizează la ultima factură. Persoane fizice → cheie după nume (pot apărea dubluri; acceptat).
 
-**Teste:** `tests/app-adresar.spec.ts`: client reținut după emitere, sugestie după nume și după CUI, completare + validări proaspete, preț propus din ultima factură către client, istoric preț, fișa clientului, migrarea facturilor vechi în adresar. `br-fresh.spec.ts`: alegerea clientului și a produsului din adresar. Așezare: sugestii client (desktop + telefon cu tastatura), filele Clienți și Produse, fișa clientului.
+**Teste:** `tests/app-adresar.spec.ts`: client reținut după emitere, sugestie după nume și după CUI, completare + validări proaspete, preț propus din ultima factură către client, istoric preț, fișa clientului. `br-fresh.spec.ts`: alegerea clientului și a produsului din adresar. Așezare: sugestii client (desktop + telefon cu tastatura), filele Clienți și Produse, fișa clientului.
 
 ## E4 — Stare + încasări (în pagina Facturi)
 
@@ -317,7 +315,7 @@ Fiecare etapă = un release normal (`bash test/run.sh` 100%, capturi privite, sk
 | Ordine | Etapă | Ce apare | Notă |
 |---|---|---|---|
 | 0 | E0 | nimic vizibil; pagina nu mai depinde de CDN-uri | testele nu mai au nevoie de cache CDN |
-| 1 | E1 | memorie, ciornă, backup, meniul ☰ | include mutarea `openCatalog` → `openDb` (singura schimbare a codului stabil) |
+| 1 | E1 | memorie, ciornă, backup, meniul ☰ | `openCatalog` folosește `openDb` (singura schimbare a codului de azi) |
 | 2 | E2 | pagina Facturi | |
 | 3 | E3 | adresar + produse | |
 | 4 | E4 | stări + încasări în pagina Facturi | |
@@ -334,6 +332,6 @@ La fiecare release:
 
 - Fixturi anonimizate: furnizor `FURNIZOR TEST SRL` RO76543210, client `CLIENT TEST SRL` RO12345674, serie `TST`.
 - Fiecare context Playwright pornește cu IndexedDB gol. Datele de pornire se pun cu un helper `seedDb(page, {...})` în `test/e2e/helpers/`, printr-un backup `.zip` restaurat (testează și restaurarea).
-- Test nou = dovedit că pică pe codul de dinainte (`git show HEAD:<fișier>`, apoi restaurare). La funcții noi pică trivial; pentru `openDb` testul se rulează explicit pe codul vechi.
+- Test nou = dovedit că pică pe codul de dinainte (`git show HEAD:<fișier>`, apoi restaurare). La funcții noi pică trivial.
 - ANAF real doar unde apare un XML pe un drum nou: Duplică (E2) și recurente (E5). Restul nu schimbă XML-ul; testele byte cu byte acoperă.
 - Nu se rulează două suite în paralel; capturile din `test/e2e/visual-shots/` se privesc înainte de commit.
