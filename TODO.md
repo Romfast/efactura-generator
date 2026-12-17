@@ -21,7 +21,7 @@ Istoricul a ce s-a făcut e în `CHANGELOG.md`; aici stă doar ce urmează.
   - Exemple reale de logo (Argenta, Romfast, stemă, Rompetrol, IQNet, ISO 9001/14001, OHSAS) în macheta de mai sus — de folosit ca fixturi anonimizate/generice în teste.
 - [x] **Preț cu TVA inclus** (B2C) — gata în v0.9-beta-54 (17.12.2026) — decis cu Marius pe 17.12.2026, plan: `docs/plan-pret-cu-tva-inclus.md`, machete: https://claude.ai/artifact/EVM6MPuLv8W1y2viyydTAx
   - Comutator pe toată factura (implicit din profil), calcul ca la bonul fiscal (TVA pe articol), reducerile pe factură tot cu TVA, coloana „Preț cu TVA” la tipărire/PDF.
-- [ ] **Pikaday local** în `js/vendor/` în loc de CDN (aplicația și testele nu mai depind de CDN).
+- [ ] **Pikaday local** → mutat în planul aplicației portabile ca **E0 Fără CDN** (Pikaday + fonturi + QR).
 - [ ] **Erorile JavaScript ale utilizatorilor** (`window.onerror`, `unhandledrejection`) trimise la `receiver.php` → `error_log`, cu limită de rată.
 - [ ] **Limite upload în `receiver.php`:** mărime maximă XML, număr maxim de fișiere în `temp/`.
 
@@ -34,20 +34,21 @@ Istoricul a ce s-a făcut e în `CHANGELOG.md`; aici stă doar ce urmează.
 - **Recurente:** factura se marchează „lunară”; la deschiderea aplicației în luna nouă apare „N facturi recurente de emis” → verifici și emiți cu un clic.
 - **Export contabilitate:** ZIP cu XML-urile e-Factura pe o perioadă (Saga/alte formate, doar la cerere).
 - **SPV ANAF:** trimiterea rămâne în afara aplicației; „trimisă la ANAF” = bifă manuală (opțional indexul de încărcare).
-- **Lansare:** în aceeași pagină, cu o bifă „Funcții noi (beta)” ↔ „Versiunea stabilă”; editorul de azi rămâne mereu funcțional. Fiecare etapă iese ca versiune beta pe romfast.ro.
+- **Lansare:** în aceeași pagină, cu o bifă „Funcții noi (beta)” ↔ „Versiunea stabilă”; editorul de azi rămâne mereu funcțional. Fiecare etapă iese ca versiune beta pe romfast.ro. *(17.12.2026: bifa s-a scos, vezi planul, decizia 2.)*
 
 ### Ecrane (Marius, 17.12.2026)
 Plan: `docs/plan-aplicatie-portabila.md`, machete: https://claude.ai/artifact/N5ukVdECWXnvB5Y6yfsB7d
-- Meniu ☰ în antet; bifa beta în subsol; ciorna întreabă (Continuă/Renunță); bandă de backup după 7 zile cu facturi noi; restaurare implicit „Adaugă”, la conflict rămâne cea din browser; listă pe telefon cu carduri; stare + încasări în listă și bandă în editor; recurente una câte una prin editor; **o singură pagină Facturi** (încasările nu au pagină separată).
+- Meniu ☰ în antet; **fără bifa beta** (nu sunt încă utilizatori; editorul de azi se apără prin teste); ciorna întreabă (Continuă/Renunță); bandă de backup după 7 zile cu facturi noi; restaurare implicit „Adaugă”, la conflict rămâne cea din browser; listă pe telefon cu carduri; stare + încasări în listă și bandă în editor; recurente una câte una prin editor; **o singură pagină Facturi** (încasările nu au pagină separată).
 
 ### Etape
-- [ ] **E1 Memorie + backup:** bifa „Funcții noi”; ciornă automată restaurată la redeschidere; la „Salvează XML” factura intră în memorie; Salvează backup (.zip) / Restaurează; amintire backup.
+- [ ] **E0 Fără CDN:** Pikaday, fonturile Geist și biblioteca QR din tipărire aduse local (`js/vendor/`).
+- [ ] **E1 Memorie + backup:** ciornă automată restaurată la redeschidere; la „Salvează XML” factura intră în memorie; Salvează backup (.zip) / Restaurează; amintire backup.
 - [ ] **E2 Listă facturi:** căutare, filtru perioadă/client/stare, redeschidere, duplicare, storno din listă.
 - [ ] **E3 Adresar clienți + produse:** reținute automat la emitere, completare la tastare; istoric prețuri produse.
 - [ ] **E4 Stare factură + încasări:** ciornă → emisă → trimisă ANAF (bifă) → încasată total/parțial; restanțe și scadențe.
 - [ ] **E5 Recurente:** marcare „lunară”, propunere la deschidere.
 - [ ] **E6 Rapoarte + export:** total lunar, TVA colectată pe perioadă, top clienți; export ZIP cu XML-uri pe perioadă; CSV.
-- [ ] **E7 Instalabilă, merge fără internet (PWA).**
+- [ ] **E7 Instalabilă, merge fără internet (PWA):** pictogramă pe desktop/telefon, se deschide și emite facturi fără internet (nu merg doar funcțiile ANAF).
 
 ## Idei amânate (fără cerere reală)
 

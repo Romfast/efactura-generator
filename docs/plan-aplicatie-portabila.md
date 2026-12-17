@@ -4,12 +4,12 @@ Decis cu Marius: principiile pe 16.12.2026 (în `TODO.md`), ecranele pe 17.12.20
 
 ## Decizii
 
-Din 16.12.2026 (nu se mai discută): fără backend; memoria în IndexedDB, fără bibliotecă nouă; backup și restaurare dintr-un `.zip`; o singură firmă furnizor per browser; recurente lunare propuse la deschidere; export ZIP cu XML-uri; SPV rămâne în afara aplicației (bifă manuală); bifa „Funcții noi (beta)” în aceeași pagină, editorul de azi rămâne mereu funcțional; fiecare etapă iese ca beta pe romfast.ro.
+Din 16.12.2026 (nu se mai discută): fără backend; memoria în IndexedDB, fără bibliotecă nouă; backup și restaurare dintr-un `.zip`; o singură firmă furnizor per browser; recurente lunare propuse la deschidere; export ZIP cu XML-uri; SPV rămâne în afara aplicației (bifă manuală); editorul de azi rămâne mereu funcțional; fiecare etapă iese ca beta pe romfast.ro. (Bifa „Funcții noi (beta)” din 16.12 s-a scos pe 17.12, vezi decizia 2.)
 
 Din 17.12.2026 (pe machete):
 
-1. **Navigare: meniu ☰** în stânga antetului (varianta C). Se deschide un sertar cu Factură, Facturi, Clienți, Produse, Rapoarte, apoi Backup / Restaurare. Antetul rămâne ca azi. Pe telefon e același sertar, peste pagină. Meniul există doar cu bifa pornită.
-2. **Bifa „Funcții noi (beta)” stă în subsol**, lângă versiune. Antetul nu se schimbă.
+1. **Navigare: meniu ☰** în stânga antetului (varianta C). Se deschide un sertar cu Factură, Facturi, Clienți, Produse, Rapoarte, apoi Backup / Restaurare. Antetul rămâne ca azi. Pe telefon e același sertar, peste pagină.
+2. **Fără bifa „Funcții noi (beta)”** (Marius, 17.12.2026): aplicația nu are încă utilizatori, iar „beta” nu le spune nimic. Funcțiile noi apar direct, la fiecare etapă. Editorul de azi se apără prin teste, nu prin bifă (vezi „Cum nu stricăm editorul de azi”).
 3. **Ciorna la redeschidere: întreabă.** O bandă „Ai o factură nesalvată · TST 20260043 · CLIENT TEST SRL · 297,50 · ieri 16:42” cu Continuă / Renunță. Formularul pornește gol până alegi. „Renunță” șterge ciorna, cu Anulează câteva secunde.
 4. **Amintirea de backup: bandă după 7 zile**, doar dacă au apărut facturi noi de la ultimul backup (sau dacă n-a existat niciun backup). Bandă: „Ultimul backup: acum 9 zile. 12 facturi noi de atunci.” cu Salvează backup / Mai târziu. „Mai târziu” o ascunde 24 de ore.
 5. **Restaurarea are implicit „Adaugă la ce am”.** La aceeași factură (același număr) cu alt conținut rămâne cea din browser. La final apare raportul: N adăugate, M identice, K diferite păstrate din browser (lista lor). „Înlocuiește tot” rămâne opțiunea a doua; înainte de ea se descarcă automat un backup al datelor de acum.
@@ -20,21 +20,19 @@ Din 17.12.2026 (pe machete):
 
 Am ales eu (nu au fost întrebări; se pot schimba la cerere):
 
-- Cu bifa oprită nu se scrie și nu se citește nimic din memorie: editorul e cel de azi. Datele rămân în browser și reapar când bifa e pornită din nou.
 - Un nou „Salvează XML” pe o factură care există deja în memorie (același număr) actualizează aceeași înregistrare. Starea și încasările ei rămân. Dacă factura e marcată „Trimisă ANAF”, întâi se cere confirmare.
 
 ## Arhitectura comună
 
-### Separarea de editorul stabil
+### Cum nu stricăm editorul de azi (fără bifă)
 
-- `efactura.beta.v1` în localStorage (`true`/lipsă). Se citește la încărcare. Bifa din subsol îl schimbă și reîncarcă pagina.
-- Codul nou stă în `js/app/` (`db.js`, `draft.js`, `backup.js`, `list.js`, `clients.js`, `payments.js`, `recurring.js`, `reports.js`, `menu.js`). `script.js` îl încarcă cu `import('./app/index.js')` **doar** când bifa e pornită. Cu bifa oprită niciun fișier nou nu se descarcă.
+- Codul nou stă separat, în `js/app/` (`db.js`, `draft.js`, `backup.js`, `list.js`, `clients.js`, `payments.js`, `recurring.js`, `reports.js`, `menu.js`). `script.js` îl încarcă cu `import('./app/index.js')`. Dacă modulul nou nu pornește (eroare, IndexedDB lipsă), editorul merge mai departe ca azi.
+- Toată suita existentă (~300 de teste funcționale + așezare) trebuie să rămână verde **fără să modificăm testele vechi**. Dacă un test vechi trebuie schimbat, e semn că am atins editorul și se discută.
 - Legătura cu editorul trece prin evenimente și un obiect mic, nu prin cod amestecat în `script.js`:
   - `saveXMLCore()` emite `efactura:xml-saved` cu `{ xml, number }`, după `downloadXML`, care va întoarce șirul XML descărcat (azi nu întoarce nimic).
   - `parseXML()` emite `efactura:invoice-loaded`.
   - `window.efacturaApi = { parseXML, fillXmlFromForm, createEmptyInvoice, generateNewInvoice, handleStorno, collectFormSummary }`: funcții care există deja; se expun doar.
-  - Fără ascultători (bifa oprită), comportamentul e identic cu azi. Testele existente trebuie să rămână verzi fără nicio modificare.
-- **Singura atingere obligatorie a codului stabil:** `openCatalog()` din `storage.js` deschide azi `indexedDB.open('efactura', 1)`. După ce modul beta urcă baza la v2, deschiderea cu versiunea 1 dă `VersionError`, iar catalogul din modul stabil s-ar strica. Deschiderea se mută într-o singură funcție, `openDb()`, cu `DB_VERSION` și migrarea, folosită în ambele moduri. Modul stabil citește doar `products`, ca azi.
+- **Deschiderea bazei din browser se face dintr-un singur loc.** Azi `openCatalog()` din `storage.js` deschide baza `efactura` cerând explicit „versiunea 1” (are un singur sertar, `products`, pentru catalog). Memoria nouă are nevoie de sertare noi (facturi, clienți, încasări), deci baza trece la versiunea 2. Un browser refuză să deschidă o bază cerând o versiune mai mică decât are (`VersionError`), așa că orice cod care ar cere în continuare „versiunea 1” ar lăsa catalogul fără date. De aceea `openCatalog()` și codul nou folosesc aceeași funcție, `openDb()`, cu `DB_VERSION` și migrarea. Catalogul utilizatorilor care îl au deja se păstrează la trecerea la v2.
 
 ### Schema IndexedDB (baza `efactura`, v2)
 
@@ -71,7 +69,7 @@ Factura din memorie:
 - **Versiuni și migrare:** `openDb()` are `onupgradeneeded` cu `switch (oldVersion)` în cascadă (`case 0` creează `products`, `case 1` creează restul). Fiecare schimbare viitoare = versiune nouă + un `case`; nu se șterge nimic. `meta.schema` dublează versiunea pentru backup.
 - **Profilul, seria, logo-ul și certificările rămân în localStorage** (`efactura.profil.v1`, `efactura.sequence.v1`, `efactura.branding.v1`), cum sunt azi. Intră în backup.
 
-### Ce se scrie la „Salvează XML” (bifa pornită)
+### Ce se scrie la „Salvează XML”
 
 1. Editorul face exact ce face azi: validare, `downloadXML`, `_unsaved = false`, contorul seriei. **Memoria nu blochează niciodată descărcarea.**
 2. Apoi, la `efactura:xml-saved`, într-o singură tranzacție `readwrite` pe `invoices` + `clients` + `products` + `meta`:
@@ -95,15 +93,30 @@ Factura din memorie:
 
 | Risc | Ce facem |
 |---|---|
-| Browserul șterge datele (curățare, Safari șterge după 7 zile fără vizită la site-urile neinstalate) | `navigator.storage.persist()` la prima pornire a bifei; amintirea de backup (decizia 4); E7 (instalată = nu se mai aplică regula Safari). Fereastra de pornire spune clar: „Facturile stau în acest browser. Faceți backup.” |
+| Browserul șterge datele (curățare, Safari șterge după 7 zile fără vizită la site-urile neinstalate) | `navigator.storage.persist()` la prima salvare în memorie; amintirea de backup (decizia 4); E7 (instalată = nu se mai aplică regula Safari). Fereastra de pornire spune clar: „Facturile stau în acest browser. Faceți backup.” |
 | Cotă de stocare | Un XML are 10–40 KB, deci ~1.000 facturi ≈ 30 MB, sub cotele obișnuite. `navigator.storage.estimate()` se afișează în fereastra Backup; peste 80% apare avertisment. `QuotaExceededError` → toast, XML-ul e deja descărcat. |
 | Mod privat / IndexedDB lipsă | Bandă „Mod privat: facturile nu se păstrează după închidere”; editorul merge ca azi. |
 | Ciornă coruptă sau dintr-o versiune mai veche | Se citește cu `try`; la eroare e ignorată și ștearsă, fără să blocheze pornirea. |
 
+## E0 — Fără CDN (Pikaday, fonturi, QR local)
+
+Azi pagina ia trei lucruri de pe alte servere (CDN): calendarul Pikaday (`cdnjs`, `index.html`), fonturile Geist (`fonts.bunny.net`, `index.html`) și biblioteca de cod QR din șabloanele de tipărire (`cdnjs`, `templates/print.html`, `templates/print-compact.html`). Dacă unul cade sau lipsește internetul: fără calendar, alt font, factura tipărită fără QR. E0 le aduce în `js/vendor/` (și `styles/fonts/`), ca restul bibliotecilor (big.js, JSZip, jsPDF).
+
+**Ce vede utilizatorul:** nimic nou; pagina arată și merge la fel.
+
+**Ce se face:**
+- Pikaday 1.8.0: `pikaday.min.js` + `pikaday.min.css` (licență MIT, fișierul de licență alături, ca la jsPDF). `script.js` îl folosește deja fără moment.js (formatarea zz.ll.aaaa e în cod), deci nu se schimbă nimic în el.
+- Geist și Geist Mono: fișierele `.woff2` (latin + latin-ext, greutățile folosite) + `@font-face` în `styles/main.css`. Licență OFL.
+- qrcodejs 1.0.0 în `js/vendor/`, referit relativ din ambele șabloane de tipărire.
+- `test/e2e/helpers/test.ts`: cache-ul CDN (`installCdnCache`) nu mai e necesar pentru aplicație; rămâne doar dacă alt test îl cere. `CLAUDE.md` din romfast-website: rândul „Suita are nevoie de internet (Pikaday de pe CDN…)” se actualizează (internetul rămâne necesar doar pentru ANAF real).
+- Bugetul `js/vendor/` din „Calitate” crește cu ~25 KB gzip (Pikaday + QR); fonturile ~100 KB, separat.
+
+**Teste:** `tests/fara-cdn.spec.ts`: toate cererile către alte domenii decât al paginii sunt blocate (`context.route` → abort), apoi: calendarul se deschide și scrie data corect (05.11 rămâne 05.11), fontul calculat e Geist, tipărirea standard și compactă au QR-ul desenat. Pe codul vechi pică (calendarul nu există). Suita de așezare trebuie să rămână fără diferențe vizibile (capturile privite).
+
 ## E1 — Memorie + backup
 
 **Ce vede utilizatorul**
-- Subsol: bifa „Funcții noi (beta)”. La prima pornire: fereastra „Facturile stau în acest browser…” cu „Am înțeles”.
+- La prima factură salvată în memorie: fereastra „Facturile stau în acest browser… Faceți backup.” cu „Am înțeles”.
 - Antet: butonul ☰. Meniul are deocamdată Factură și Backup / Restaurare. Facturi, Clienți, Produse și Rapoarte apar în etapele lor.
 - Banda de ciornă (decizia 3) și banda de backup (decizia 4), deasupra formularului; pe telefon cu butoanele pe un rând, sub text.
 - Toast-ul de la „Salvează XML”.
@@ -117,8 +130,8 @@ Factura din memorie:
 
 **Teste**
 - `tests/app-memorie.spec.ts`:
-  - bifa oprită: nu se creează `invoices` (`indexedDB.databases()` și store-urile) și nu se descarcă niciun fișier din `js/app/`;
-  - bifa pornită: Salvează XML → înregistrarea există, `xml` = fișierul descărcat (byte cu byte);
+  - modulul nou blocat (rută Playwright care refuză `js/app/`) → editorul merge, Salvează XML descarcă fișierul;
+  - Salvează XML → înregistrarea există, `xml` = fișierul descărcat (byte cu byte);
   - a doua salvare cu același număr = actualizare, nu dublură;
   - eroare IndexedDB simulată → XML descărcat + toast.
 - `tests/app-ciorna.spec.ts`: tastare → reîncărcare → bandă → Continuă reface formularul (inclusiv prețuri cu TVA inclus, reduceri, livrare); Renunță + Anulează; două tab-uri (al doilea nu scrie ciorna).
@@ -131,8 +144,8 @@ Factura din memorie:
   - zip doar cu XML-uri (fără `backup.json`) → se încarcă facturile;
   - banda de backup apare după 7 zile (ceas mutat cu `page.clock`) și doar cu facturi noi.
 - `br-fresh.spec.ts`: „Continuă” din ciornă.
-- `migrare-db.spec.ts`: bază v1 cu catalog (creată ca azi) → pornire beta → v2, catalogul intact; apoi bifa oprită → catalogul merge (prinde `VersionError`, pică pe codul vechi).
-- Așezare (`visual.spec.ts`), la 1280, 390×844 și 412×915: subsol cu bifa, meniul ☰ deschis, banda de ciornă, banda de backup, fereastra Backup (cu raportul de restaurare).
+- `migrare-db.spec.ts`: bază v1 cu catalog (creată ca azi) → pornire → v2, catalogul intact și căutarea din articol merge (pe codul vechi, care cere versiunea 1, pică cu `VersionError`).
+- Așezare (`visual.spec.ts`), la 1280, 390×844 și 412×915: meniul ☰ deschis, banda de ciornă, banda de backup, fereastra Backup (cu raportul de restaurare).
 - ANAF real: nu e nevoie (XML-ul nu se schimbă; testul byte cu byte acoperă).
 
 ## E2 — Lista facturilor
@@ -238,7 +251,12 @@ ANAF real: o factură recurentă emisă. Așezare: banda, fereastra, banda „1 
 
 ## E7 — Instalabilă, merge fără internet (PWA)
 
-**Precondiție:** „Pikaday local” din `TODO.md` (Următoarele), fiindcă fără internet CDN-ul nu răspunde.
+**Ce înseamnă:** azi aplicația e o pagină web: fără internet nu se deschide deloc. După E7:
+- **Instalabilă:** Chrome/Edge (pe PC) și telefonul Android oferă „Instalează”. Aplicația primește o pictogramă pe desktop sau pe ecranul telefonului și se deschide în fereastra ei, fără bara de adrese, ca un program obișnuit. Nu e nevoie de magazin de aplicații sau de kit de instalare: e aceeași pagină, ținută de browser.
+- **Merge fără internet:** la prima deschidere browserul păstrează o copie a fișierelor aplicației. Fără internet (pe drum, conexiune căzută) poți deschide aplicația, face, tipări și salva facturi. Nu merg doar funcțiile care vorbesc cu ANAF: „Caută” CUI, Validare ANAF, PDF ANAF.
+- **Bonus:** pe iPhone (Safari), o pagină neinstalată își pierde datele după 7 zile fără vizită; instalată, nu.
+
+**Precondiție:** E0 (fără CDN).
 
 **Ce vede:**
 - „Instalează aplicația” în meniul ☰ (doar unde browserul oferă `beforeinstallprompt`: Chrome, Edge, Android). Pe iPhone: textul „Partajare → Adaugă pe ecranul principal”.
@@ -246,7 +264,6 @@ ANAF real: o factură recurentă emisă. Așezare: banda, fereastra, banda „1 
 - Versiune nouă: „Versiune nouă — Reîncarcă”.
 
 **Fișiere noi:** `manifest.webmanifest`, `sw.js`, iconițe. Cache cu numele = versiunea aplicației. Fișierele aplicației se iau întâi din cache; `receiver.php` și apelurile ANAF merg mereu prin rețea.
-- Service worker-ul se înregistrează **doar cu bifa pornită** și se dezînregistrează când bifa e oprită, ca editorul stabil să rămână exact ca azi.
 - `sync-to-website.sh`: verificat că noile fișiere nu sunt în lista de excluderi.
 - Trebuie să meargă pe toate trei adresele: `romfast.ro/efactura-generator/`, `efactura.roa.romfast.ro`, GitHub Pages. Scope-ul se ia relativ.
 
@@ -256,10 +273,9 @@ ANAF real: o factură recurentă emisă. Așezare: banda, fereastra, banda „1 
 
 **Teste:** `tests/app-pwa.spec.ts`:
 - manifest valid;
-- SW înregistrat doar cu bifa pornită;
+- SW înregistrat;
 - `context.setOffline(true)` → pagina se încarcă, se emite și se descarcă o factură, iar butoanele ANAF arată mesajul;
-- versiune nouă → banda Reîncarcă;
-- bifa oprită → SW dezînregistrat.
+- versiune nouă → banda Reîncarcă.
 
 `smoke:live` după deploy: `manifest.webmanifest` și `sw.js` răspund 200. Așezare: banda offline, „Instalează” în meniu.
 
@@ -272,7 +288,7 @@ backup.json        { format: "efactura-backup", version: 1, schema: 2, createdAt
                      supplier: { cui, name }, counts: {...},
                      invoices: [ ...fără xml, cu "file": "facturi/2026-12/TST 20260043.xml" ],
                      clients: [...], products: [...], payments: [...],
-                     settings: { profil, sequence, branding, beta } }
+                     settings: { profil, sequence, branding } }
 facturi/<aaaa-ll>/<număr>.xml   exact XML-ul salvat
 CITESTE.txt        ce e fiecare fișier și cum se restaurează
 ```
@@ -296,29 +312,28 @@ CITESTE.txt        ce e fiecare fișier și cum se restaurează
 
 ## Ordinea și versiunile beta pe romfast.ro
 
-Fiecare etapă = un release normal (`bash test/run.sh` 100%, capturi privite, skill-ul `deploy-efactura`), cu numărul următor de beta (azi v0.9-beta-54). Funcțiile noi se văd doar cu bifa pornită; editorul stabil se verifică de fiecare dată cu toată suita existentă, nemodificată.
+Fiecare etapă = un release normal (`bash test/run.sh` 100%, capturi privite, skill-ul `deploy-efactura`), cu numărul următor de beta (azi v0.9-beta-54). Funcțiile noi apar direct (fără bifă); editorul de azi se verifică de fiecare dată cu toată suita existentă, nemodificată.
 
-| Ordine | Etapă | Ce primește cine pornește bifa | Notă |
+| Ordine | Etapă | Ce apare | Notă |
 |---|---|---|---|
+| 0 | E0 | nimic vizibil; pagina nu mai depinde de CDN-uri | testele nu mai au nevoie de cache CDN |
 | 1 | E1 | memorie, ciornă, backup, meniul ☰ | include mutarea `openCatalog` → `openDb` (singura schimbare a codului stabil) |
 | 2 | E2 | pagina Facturi | |
 | 3 | E3 | adresar + produse | |
 | 4 | E4 | stări + încasări în pagina Facturi | |
 | 5 | E5 | recurente | are nevoie de E2 (lista) și e mai util după E4 (neîncasate) |
 | 6 | E6 | rapoarte + export | |
-| 7 | E7 | PWA | după „Pikaday local” |
+| 7 | E7 | instalabilă, merge fără internet | după E0 |
 
 La fiecare release:
 - `CHANGELOG.md` și `COVERAGE.md` (rânduri noi);
 - bifă în `TODO.md` și în `/workspace/claude-agent/TODO.md`;
-- verificarea `#app-version` pe romfast.ro și efactura.roa.romfast.ro, cu bifa pornită și oprită.
-
-Bifa iese din „beta” (devine implicită) doar la cererea lui Marius, după E7.
+- verificarea `#app-version` pe romfast.ro și efactura.roa.romfast.ro.
 
 ## Reguli de test comune
 
 - Fixturi anonimizate: furnizor `FURNIZOR TEST SRL` RO76543210, client `CLIENT TEST SRL` RO12345674, serie `TST`.
 - Fiecare context Playwright pornește cu IndexedDB gol. Datele de pornire se pun cu un helper `seedDb(page, {...})` în `test/e2e/helpers/`, printr-un backup `.zip` restaurat (testează și restaurarea).
-- Test nou = dovedit că pică pe codul de dinainte (`git show HEAD:<fișier>`, apoi restaurare). La funcții noi pică trivial; pentru `openDb` și „bifa oprită = nimic nou” testul se rulează explicit pe codul vechi.
+- Test nou = dovedit că pică pe codul de dinainte (`git show HEAD:<fișier>`, apoi restaurare). La funcții noi pică trivial; pentru `openDb` testul se rulează explicit pe codul vechi.
 - ANAF real doar unde apare un XML pe un drum nou: Duplică (E2) și recurente (E5). Restul nu schimbă XML-ul; testele byte cu byte acoperă.
 - Nu se rulează două suite în paralel; capturile din `test/e2e/visual-shots/` se privesc înainte de commit.
