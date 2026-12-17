@@ -5,7 +5,7 @@
 // Imaginile (PNG, JPG, BMP, WebP, SVG — ce poate desena browserul) se micșorează printr-un canvas,
 // li se taie marginile albe/transparente și se salvează PNG. XML-ul facturii nu se schimbă.
 
-import { getJSON, setJSON } from './storage.js?v=0.9-beta-61';
+import { getJSON, setJSON } from './storage.js?v=0.9-beta-62';
 
 export const BRANDING_KEY = 'efactura.branding.v1';
 export const MODELS = { clasic: 'Clasic', antet: 'Antet lat', centrat: 'Centrat' };

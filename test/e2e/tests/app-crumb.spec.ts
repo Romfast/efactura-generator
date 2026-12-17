@@ -90,3 +90,14 @@ test('lista Facturi stă sub breadcrumb (bara rămâne sus, sub antet)', async (
   const lb = (await page.locator('#app-list').boundingBox())!;
   expect(cb.y + cb.height).toBeLessThanOrEqual(lb.y);
 });
+
+test('pagina Facturi nu arată panoul de erori al facturii din editor', async ({ page }) => {
+  await openWithFixture(page);
+  await setField(page, 'customerName', '');
+  await expect(page.locator('#br-panel')).toBeVisible();
+  await crumb(page).getByRole('link', { name: 'Facturi' }).click();
+  await expect(page.locator('#app-list')).toBeVisible();
+  await expect(page.locator('#br-panel')).toBeHidden();
+  await crumb(page).getByRole('link', { name: /^← / }).click();
+  await expect(page.locator('#br-panel')).toBeVisible();
+});

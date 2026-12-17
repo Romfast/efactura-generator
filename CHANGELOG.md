@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-62 - 17.12.2026
+
+### Fixes
+- Pagina Facturi nu mai arată panoul de erori al facturii din editor (în dreapta jos, de ex. „5 critice”). Revine la întoarcerea în editor.
+
 ## 0.9-beta-61 - 17.12.2026
 
 ### Added

@@ -3356,6 +3356,7 @@ body.app-view-list .app-crumb-back { margin-left: var(--space-3); font-weight: 5
 body.app-view-list #invoiceForm,
 body.app-view-list .m-steps,
 body.app-view-list .m-bar,
+body.app-view-list #br-panel,
 body.app-view-list .header .button-danger { display: none !important; }
 .app-list[hidden] { display: none; }
 .app-list { display: flex; flex-direction: column; gap: var(--space-3); }

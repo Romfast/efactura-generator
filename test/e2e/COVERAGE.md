@@ -225,6 +225,7 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | B1 | „Facturi › Factură nouă” pana la salvare, apoi numarul; modificata tot numarul; Factură Nouă = „Factură nouă” | app-crumb: nesalvată |
 | B2 | „Facturi” deschide lista (meniul ☰ marcat); „← TST 0001” intoarce la aceeasi factura, cu modificarile nesalvate | app-crumb: Facturi deschide lista |
 | B3 | Deschisa din lista = numarul ei; Duplică = „Factură nouă” | app-crumb: deschisă din listă |
+| B5 | Pagina Facturi ascunde panoul de erori BR; revine in editor | app-crumb: panoul de erori |
 | B4 | Telefon: bara sub antet, link 44px; lista sta sub breadcrumb | app-crumb: telefon, lista stă sub; visual: salvare-*, facturi-* |
 
 ## Verificare de asezare (visual/visual.spec.ts)
