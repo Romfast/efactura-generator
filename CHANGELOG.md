@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-55 - 17.12.2026
+
+### Changes
+- Pagina nu mai ia nimic de pe alte servere (CDN): calendarul Pikaday 1.8.0, fonturile Geist și Geist Mono (latin + latin-ext) și biblioteca de cod QR din tipărire (qrcodejs 1.0.0) sunt acum locale, în `js/vendor/` și `styles/fonts/`, cu licențele lor. Fără internet calendarul, fontul și QR-ul de pe factura tipărită merg la fel.
+
 ## 0.9-beta-54 - 17.12.2026
 
 ### Changes

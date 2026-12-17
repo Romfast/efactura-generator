@@ -55,7 +55,7 @@ php -S localhost:8000        # then POST XML to /receiver.php, GET /index.html?x
 
 ### Entry points and module graph
 
-- `index.html` — single-page form. Loads `styles/main.css`, Pikaday from a CDN, and `js/script.js` as an ES module. Buttons call globals (`saveXML`, `handleStorno`, `addLineItem`, etc.) that `script.js` attaches to `window` inside `initializeUI()`.
+- `index.html` — single-page form. Loads `styles/main.css`, Pikaday from `js/vendor/` (fonts in `styles/fonts/`, nothing from a CDN), and `js/script.js` as an ES module. Buttons call globals (`saveXML`, `handleStorno`, `addLineItem`, etc.) that `script.js` attaches to `window` inside `initializeUI()`.
 - `js/script.js` (~3200 lines) — the entire app: XML parse, form rendering, event wiring, totals, validation, XML serialization. Uses ES module imports.
 - `js/formatter.js` — `InvoiceFormatter` class. Locale-aware number/currency/quantity formatting and parsing helpers used by both the editor and the print view.
 - `js/print.js` — `InvoicePrintHandler`. Collects current form state, loads a template from `templates/`, fills it, opens a print window. Two templates: `print.html` (standard) and `print-compact.html`.
@@ -131,7 +131,7 @@ bash test/run.sh            # sau: powershell -File test/run.ps1 ; instaleaza si
 - Dupa deploy: `cd test/e2e && LIVE_URL=https://romfast.ro/efactura-generator/ npm run smoke:live` (doar citire).
 - Nu porni doua rulari in paralel (folderul `test-results/` e comun).
 
-- Suita are nevoie de internet (Pikaday vine de pe CDN). Mock-ul ANAF (`page.route`) e doar pentru butoanele din aplicatie (Validare ANAF, Cauta CIF, PDF ANAF); apelurile live ale acelor butoane doar cu `RUN_ANAF_LIVE=1`.
+- Pagina nu ia nimic de pe CDN (din beta-55); suita are nevoie de internet doar pentru ANAF real. Mock-ul ANAF (`page.route`) e doar pentru butoanele din aplicatie (Validare ANAF, Cauta CIF, PDF ANAF); apelurile live ale acelor butoane doar cu `RUN_ANAF_LIVE=1`.
 - Validarea XML se face cu serviciul ANAF real la fiecare rulare (`anaf-validare-reala.spec.ts`); ANAF indisponibil (`ANAF indisponibil:`) = nu se publica.
 - Testele `test.fail()` marcate `BUG:` sunt bug-uri cunoscute: cand repari unul, scoate `test.fail()`.
 - Functionalitate noua sau corectie = test nou in `test/e2e/tests/` (fixturi anonimizate, CUI de test 12345674 / RO76543210).

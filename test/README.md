@@ -16,8 +16,8 @@ si cele vizuale. Iese cu cod nenul la orice esec. Argumente suplimentare ajung l
 (ex. `bash test/run.sh --grep catalog`).
 
 Porturi (libere, configurabile): `E2E_PORT` (implicit 3917, node), `E2E_PHP_PORT` (implicit 8917, php `receiver.php`).
-Nu folosi 3000/8000 (ocupate pe unele masini). Necesita internet la prima rulare (fonturi Geist, Pikaday);
-dupa aceea resursele CDN se tin in `test/e2e/.cdn-cache/` (ignorat de git).
+Nu folosi 3000/8000 (ocupate pe unele masini). Pagina nu ia nimic de pe CDN (Pikaday, fonturi, QR sunt locale);
+internetul e necesar doar pentru validarea ANAF reala.
 
 Rapoarte: `cd test/e2e && npx playwright show-report` (HTML cu capturile testelor picate, in `playwright-report/`).
 Capturile de privit: `test/e2e/visual-shots.html` (generat dupa fiecare rulare, ignorat de git; `npm run sheet`).

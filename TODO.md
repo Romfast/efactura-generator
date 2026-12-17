@@ -41,7 +41,7 @@ Plan: `docs/plan-aplicatie-portabila.md`, machete: https://claude.ai/artifact/N5
 - Meniu ☰ în antet; **fără bifa beta** (nu sunt încă utilizatori; editorul de azi se apără prin teste); ciorna întreabă (Continuă/Renunță); bandă de backup după 7 zile cu facturi noi; restaurare implicit „Adaugă”, la conflict rămâne cea din browser; listă pe telefon cu carduri; stare + încasări în listă și bandă în editor; recurente una câte una prin editor; **o singură pagină Facturi** (încasările nu au pagină separată).
 
 ### Etape
-- [ ] **E0 Fără CDN:** Pikaday, fonturile Geist și biblioteca QR din tipărire aduse local (`js/vendor/`).
+- [x] **E0 Fără CDN:** gata în v0.9-beta-55 (17.12.2026) — Pikaday, fonturile Geist și biblioteca QR din tipărire aduse local (`js/vendor/`).
 - [ ] **E1 Memorie + backup:** ciornă automată restaurată la redeschidere; la „Salvează XML” factura intră în memorie; Salvează backup (.zip) / Restaurează; amintire backup.
 - [ ] **E2 Listă facturi:** căutare, filtru perioadă/client/stare, redeschidere, duplicare, storno din listă.
 - [ ] **E3 Adresar clienți + produse:** reținute automat la emitere, completare la tastare; istoric prețuri produse.
@@ -61,7 +61,7 @@ Plan: `docs/plan-aplicatie-portabila.md`, machete: https://claude.ai/artifact/N5
 ## Calitate
 
 - [ ] Restul de 16 `parseFloat` din `js/script.js` (citire XML, cote TVA, curs) → `numeric.js`/`Big`; apoi un pas în `.github/workflows/teste.yml` care pică dacă `parseFloat` reapare.
-- [ ] Buget `js/vendor/`: azi ≈170 KB gzip (big.js + JSZip + jsPDF) + fontul DejaVu; pas în CI care pică peste 256 KB, sau ridicăm pragul conștient.
+- [ ] Buget `js/vendor/`: azi ≈185 KB gzip (big.js + JSZip + jsPDF + Pikaday + qrcodejs) + fontul DejaVu; fonturile Geist ≈135 KB separat în `styles/fonts/`; pas în CI care pică peste 256 KB, sau ridicăm pragul conștient.
 - [ ] `js/script.js` (~5.600 linii): la fiecare atingere a unei zone, mutare într-un modul separat (ca `anaf.js`, `mobile.js`, `pdf.js`). Fără rescriere mare.
 - [ ] Verificare pe telefon real: bara de jos se ascunde cu tastatura deschisă (Android verificat de Marius; iOS neverificat).
 

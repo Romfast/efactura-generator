@@ -30,12 +30,7 @@ Single font family: **Geist** (sans + mono). OSS Vercel, free, neutral, tabular-
 - **Numere editabile (Price, Quantity, Amount, Total, CIF, IBAN, dates):** Geist Mono 500, 14px, `font-variant-numeric: tabular-nums`. Aplicat prin clasa `.mono` sau `.num`. Niciodată `parseFloat` display nu folosește font-ul UI sans.
 - **Total final / valoare prominentă:** Geist Mono 700, 18px.
 - **Meta values (sidebar items, hex codes, version):** Geist Mono 500, 11px, color `--text-muted`.
-- **Loading:** Bunny Fonts via `<link>`:
-  ```html
-  <link rel="preconnect" href="https://fonts.bunny.net">
-  <link href="https://fonts.bunny.net/css?family=geist:400,500,600,700|geist-mono:400,500,600&display=swap" rel="stylesheet">
-  ```
-  Privacy-first alternative la Google Fonts. Vendor budget impact: 0 (extern). Fallback: `system-ui, -apple-system, sans-serif`.
+- **Loading:** local, `@font-face` la începutul `styles/main.css`, fișiere `.woff2` în `styles/fonts/` (Geist 400–700, Geist Mono 400–600, latin + latin-ext; licență OFL alături). Fără CDN (din v0.9-beta-55). Fallback: `system-ui, -apple-system, sans-serif`.
 - **Scale modular (px):** 11 / 12 / 13 / 14 / 16 / 18 / 22.
 
 ## Color
