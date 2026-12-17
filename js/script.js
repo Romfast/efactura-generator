@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-58';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-59';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2, formatDp,
     setRaw, getRaw, markDirty, DP_QTY, DP_PRICE, DP_RATE, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-58';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-58';
+} from './numeric.js?v=0.9-beta-59';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-59';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-58';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-58';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-58';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-58';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-58';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-58';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-59';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-59';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-59';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-59';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-59';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-59';
 
 // Constants
 const XML_NAMESPACES = {
@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     // Memorie, ciornă, backup (js/app/). Dacă modulul nu pornește, editorul merge ca până acum.
-    import('./app/index.js?v=0.9-beta-58').catch(err => console.warn('[app] modulul nou nu a pornit:', err));
+    import('./app/index.js?v=0.9-beta-59').catch(err => console.warn('[app] modulul nou nu a pornit:', err));
 });
 
 // Initialize event listeners for existing line items
@@ -1550,7 +1550,8 @@ function _setFieldError(input, errorId, message) {
         helper = document.createElement('span');
         helper.id = errorId;
         helper.style.cssText = 'display:block;font-size:11px;color:var(--danger);margin-top:3px;';
-        input.parentNode.appendChild(helper);
+        // sub rândul câmp + buton („Caută”), nu lângă: altfel mesajul îngustează câmpul până nu se mai vede
+        (input.closest('.input-with-action') || input).after(helper);
     }
     helper.textContent = message;
 }
@@ -4825,6 +4826,15 @@ window.lookupCif = async function(party) {
         return;
     }
 
+    // CIF greșit: eroarea la câmp, fără cerere la ANAF
+    const check = validateCIF(cif);
+    if (!check.valid) {
+        _setFieldError(cifInput, cifInput.name + '-error', check.message);
+        showToast('Corectați CIF-ul înainte de căutare.', 'warning', check.message);
+        cifInput.focus();
+        return;
+    }
+
     const btnId = isSupplier ? 'btnLookupSupplierCif' : 'btnLookupCustomerCif';
     const btn   = document.getElementById(btnId);
     if (btn) _btnLoading(btn, 'Caută...');
@@ -4910,8 +4920,8 @@ window.lookupCif = async function(party) {
 // ============================================================================
 // Descarcă PDF: PDF cu text real (jsPDF + font DejaVu cu diacritice), vezi js/pdf.js.
 // ============================================================================
-import { buildInvoicePdf } from './pdf.js?v=0.9-beta-58';
-import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-58';
+import { buildInvoicePdf } from './pdf.js?v=0.9-beta-59';
+import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-59';
 
 window.downloadPDF = async function() {
     if (!currentInvoice) {
@@ -5511,7 +5521,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-58';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-59';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

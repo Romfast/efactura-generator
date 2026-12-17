@@ -500,6 +500,19 @@ for (const [label, vp, pre] of [
       await shot(page, `${pre}banda-ciorna`);
     });
 
+    test('CIF greșit lângă Caută: câmpul rămâne lat, mesajul sub el', async ({ page, context }) => {
+      await page.route('**/receiver.php?action=ping', r => r.fulfill({ json: { pong: true } }));
+      await openStableWithFixture(page, context);
+      const sec = page.locator('[data-m-sec="customer"]');
+      if (pre) { await sec.locator('> .section-title').click(); await expect(sec).toHaveClass(/m-open/); }
+      await expect(page.locator('#btnLookupCustomerCif')).toBeVisible();
+      await page.locator('[name="customerVAT"]').fill('RO12345675');
+      await page.locator('#btnLookupCustomerCif').click();
+      await expect(page.locator('#customerVAT-error')).toBeVisible();
+      await page.locator('[name="customerVAT"]').scrollIntoViewIfNeeded();
+      await shot(page, `${pre}cif-gresit-cauta`);
+    });
+
     test('pagina Facturi: goală, plină (ciornă, storno), meniul ⋯', async ({ page, context }) => {
       const base = fs.readFileSync(fx('factura-baza.xml'), 'utf8');
       await openStable(page, context);

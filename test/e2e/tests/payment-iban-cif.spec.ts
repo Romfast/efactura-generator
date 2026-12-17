@@ -151,3 +151,33 @@ test.describe('client persoana fizica (B2C)', () => {
     });
   }
 });
+
+test.describe('CIF gresit langa butonul Caută', () => {
+  for (const party of ['supplier', 'customer'] as const) {
+    test(`${party}: campul ramane lat si mesajul sta sub el; Caută nu intreaba ANAF`, async ({ page }) => {
+      let anafCalls = 0;
+      await page.route('**/receiver.php?action=ping', r => r.fulfill({ json: { pong: true } }));
+      await page.route(/receiver\.php\?action=cif/, r => { anafCalls++; return r.fulfill({ json: { found: false } }); });
+      await openWithFixture(page);
+      const btn = page.locator(party === 'supplier' ? '#btnLookupSupplierCif' : '#btnLookupCustomerCif');
+      await expect(btn).toBeVisible();
+      const input = page.locator(`[name="${party}VAT"]`);
+      const before = (await input.boundingBox())!;
+      await input.fill('RO12345675');
+      await btn.click();
+      const err = page.locator(`#${party}VAT-error`);
+      await expect(err).toContainText('cifra de control');
+      const after = (await input.boundingBox())!;
+      expect(after.width).toBe(before.width);
+      expect((await err.boundingBox())!.y).toBeGreaterThanOrEqual(after.y + after.height);
+      await expect(page.locator('.toast', { hasText: 'Corectați CIF-ul înainte de căutare.' })).toBeVisible();
+      expect(anafCalls).toBe(0);
+      await expect(input).toHaveValue('RO12345675');
+      await expect(input).toBeFocused();
+      // corectat: Caută merge
+      await input.fill('RO12345674');
+      await btn.click();
+      await expect.poll(() => anafCalls).toBe(1);
+    });
+  }
+});

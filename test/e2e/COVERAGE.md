@@ -199,6 +199,12 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | L14 | Factura cu „Prețuri cu TVA inclus” se deschide cu bifa si preturile tastate (si inregistrari vechi fara `inclRaw`) | app-lista: TVA inclus |
 | L13 | Asezare: lista goala, plina (ciorna, storno), meniul ⋯, la 1280 / 390 / 412 | visual: pagina Facturi |
 
+## CIF gresit langa „Caută” (beta-59, `payment-iban-cif.spec.ts`)
+
+| # | Ce | Unde |
+|---|----|------|
+| C1 | Campul Cod TVA isi pastreaza latimea, mesajul sta sub el; Caută cu CIF gresit nu intreaba ANAF, cursorul ramane in camp | payment-iban-cif: CIF gresit langa Caută; visual: cif-gresit-cauta |
+
 ## Verificare de asezare (visual/visual.spec.ts)
 
 Fara capturi de referinta (ruleaza pe orice calculator). In fiecare stare, `shot()` verifica: fara derulare orizontala;

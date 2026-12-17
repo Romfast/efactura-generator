@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9-beta-59 - 17.12.2026
+
+### Fixes
+- Cod TVA greșit lângă butonul „Caută”: mesajul de eroare stătea lângă câmp și îl îngusta până nu se mai vedea codul. Acum mesajul stă sub câmp, iar câmpul își păstrează lățimea.
+- „Caută” cu un CIF greșit nu mai întreabă ANAF: arată eroarea la câmp și pune cursorul în el, pentru corectare. (Fără „Caută”, codul se verifică în continuare la ieșirea din câmp și în lista de erori.)
+
 ## 0.9-beta-58 - 17.12.2026
 
 ### Fixes
