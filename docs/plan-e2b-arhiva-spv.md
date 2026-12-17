@@ -1,6 +1,6 @@
 # Plan E2b: Arhiva SPV (facturi primite și emise, din zip-urile SPV)
 
-Starea planului: **decis 17.12.2026** (toate cele 4 întrebări: varianta recomandată). Implementarea se face în sesiune nouă, după „Cum se lucrează la o etapă” din `plan-aplicatie-portabila.md`.
+Starea planului: **amânat 17.12.2026** (Marius: utilizatorul nu descarcă zip-uri din SPV de mână; ar fi util doar cu descărcare automată, care cere server). Deciziile de mai jos rămân valabile dacă se reia, de ex. cu descărcare automată pe o instalare proprie. Implementarea se face în sesiune nouă, după „Cum se lucrează la o etapă” din `plan-aplicatie-portabila.md`.
 Machete: https://claude.ai/artifact/PUF7tpN6pDEv5RkdJGQV1E (1 A/B unde stau primitele, Import + raport, 2 A/B fișa facturii primite, 3 A emisele din SPV).
 Precondiție gata: escaparea textului din XML + Content-Security-Policy (beta-65).
 
