@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9-beta-65 - 17.12.2026
+
+### Security
+- Textul din XML (nume, adrese, denumiri, coduri, IBAN, motive, UM) ajunge în pagină doar ca text: escapat în editor, în tipărire (`js/print.js`), în Facturi / Clienți / Produse. Înainte, un XML cu cod (de ex. `"><img onerror=…>`) îl rula în pagină și în fereastra de tipărire. Pregătire pentru E2b (facturi primite de la alții).
+- Content-Security-Policy în `index.html` și în paginile de tipărire: doar scripturi din fișierele aplicației, fără cod inline. Butoanele au `data-click` / `data-change` în loc de `onclick` / `onchange`. Scriptul paginilor de tipărire e în `js/print-page.js`.
+
 ## 0.9-beta-64 - 17.12.2026
 
 ### Changed (după primele observații pe telefon la E3, macheta https://claude.ai/artifact/GFGBiy6yYXeTDLTJu6ccGN)

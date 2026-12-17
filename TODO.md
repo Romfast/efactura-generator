@@ -73,7 +73,7 @@ Plan: `docs/plan-aplicatie-portabila.md`, machete: https://claude.ai/artifact/N5
 
 ## Calitate
 
-- [ ] **Escapare** în `js/print.js` (părți, articole, defalcare TVA) și peste tot unde textul din XML ajunge în HTML + Content-Security-Policy + test cu XML care conține cod. Înainte de E2b (facturi primite de la alții).
+- [x] **Escapare** (0.9-beta-65, 17.12.2026) în `js/print.js` (părți, articole, defalcare TVA) și peste tot unde textul din XML ajunge în HTML + Content-Security-Policy + test cu XML care conține cod. Înainte de E2b (facturi primite de la alții).
 - [ ] Restul de 16 `parseFloat` din `js/script.js` (citire XML, cote TVA, curs) → `numeric.js`/`Big`; apoi un pas în `.github/workflows/teste.yml` care pică dacă `parseFloat` reapare.
 - [ ] Buget `js/vendor/`: azi ≈185 KB gzip (big.js + JSZip + jsPDF + Pikaday + qrcodejs) + fontul DejaVu; fonturile Geist ≈135 KB separat în `styles/fonts/`; pas în CI care pică peste 256 KB, sau ridicăm pragul conștient.
 - [ ] `js/script.js` (~5.600 linii): la fiecare atingere a unei zone, mutare într-un modul separat (ca `anaf.js`, `mobile.js`, `pdf.js`). Fără rescriere mare.

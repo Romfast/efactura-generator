@@ -2,10 +2,10 @@
 // O singură listă: catalogul („Salvează în catalog”) + produsele din facturi (`fromInvoices`, fără preț de catalog).
 // Istoricul prețului se calculează din `invoices.lines`.
 
-import { tx, req, getAll, uuid, broadcast } from './db.js?v=0.9-beta-64';
-import { prodKey, fold, priceHistory, proposedPrice, formCustomerKey } from './adresar.js?v=0.9-beta-64';
-import { esc } from './ui.js?v=0.9-beta-64';
-import { Big, formatDp, parseStrict } from '../numeric.js?v=0.9-beta-64';
+import { tx, req, getAll, uuid, broadcast } from './db.js?v=0.9-beta-65';
+import { prodKey, fold, priceHistory, proposedPrice, formCustomerKey } from './adresar.js?v=0.9-beta-65';
+import { esc } from './ui.js?v=0.9-beta-65';
+import { Big, formatDp, parseStrict } from '../numeric.js?v=0.9-beta-65';
 
 const toast = (...a) => window.showToast?.(...a);
 const roIso = (s) => (s ? s.split('-').reverse().join('.') : '');
@@ -141,7 +141,7 @@ function renderCard(p) {
     f('#prod-f-unit').innerHTML = window.efacturaApi?.unitOptions?.(p.unit || 'EA') || `<option value="${esc(p.unit || 'EA')}">${esc(p.unit || 'EA')}</option>`;
     f('#prod-f-unit').value = p.unit || 'EA';
     const r = rate(p.vatRate || '21');
-    f('#prod-f-vat').innerHTML = [...new Set([...VAT_RATES, r])].map(v => `<option value="${v}">${v}%</option>`).join('');
+    f('#prod-f-vat').innerHTML = [...new Set([...VAT_RATES, r])].map(v => `<option value="${esc(v)}">${esc(v)}%</option>`).join('');
     f('#prod-f-vat').value = r;
     f('#prod-f-price').value = hasCatalogPrice(p) ? price(p.price) : '';
     // ultimul preț la fiecare client (istoricul e deja cel mai nou primul)

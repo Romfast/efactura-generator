@@ -2,6 +2,7 @@
 <html>
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <title>Factură</title>
     <style>
         /* Variables - Keep original colors */
@@ -294,8 +295,8 @@
 </head>
 <body>
     <div class="pdf-toolbar no-print">
-        <button class="btn-print" onclick="window.print()">Printează</button>
-        <button id="btnSavePdf" class="btn-pdf" onclick="savePdf()">Descarcă PDF</button>
+        <button class="btn-print">Printează</button>
+        <button id="btnSavePdf" class="btn-pdf">Descarcă PDF</button>
     </div>
     <div class="invoice-container" id="invoice-content">
         <div class="invoice-header">
@@ -409,24 +410,6 @@
         </div>
     </div>
 
-    <script>
-        // Descarcă PDF: același PDF cu text real ca butonul „Descarcă PDF” din editor (js/pdf.js),
-        // generat de fereastra editorului care a deschis-o pe aceasta.
-        async function savePdf() {
-            const btn = document.getElementById('btnSavePdf');
-            if (btn) { btn.disabled = true; btn.textContent = 'Generare…'; }
-            try {
-                const editor = window.opener;
-                if (!editor || editor.closed || typeof editor.downloadPDF !== 'function') {
-                    throw new Error('Fereastra editorului s-a închis. Folosiți „Descarcă PDF” din editor.');
-                }
-                await editor.downloadPDF();
-            } catch (err) {
-                alert('Eroare la generarea PDF: ' + err.message);
-            } finally {
-                if (btn) { btn.disabled = false; btn.textContent = 'Descarcă PDF'; }
-            }
-        }
-    </script>
+    <script src="../js/print-page.js?v=0.9-beta-65"></script>
 </body>
 </html>

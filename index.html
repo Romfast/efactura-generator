@@ -3,9 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- fără cod inline: butoanele au data-click / data-change (js/script.js), textul din XML se escapează -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' blob:">
     <title>Editor Factură Electronică</title>
     <link rel="stylesheet" href="./js/vendor/pikaday.min.css">
-    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-64">
+    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-65">
     <link rel="shortcut icon" href="./favicon.ico" type="image/x-icon" />
 </head>
 <body>
@@ -22,9 +24,9 @@
             </div>
             <div class="button-group">
                 <input type="file" id="fileInput" class="file-input" accept=".xml,.zip,application/zip,application/x-zip-compressed" multiple>
-                <button onclick="document.getElementById('fileInput').click()" class="button"><span class="d-only">Alege Fișier XML / ZIP</span><span class="m-only">Deschide XML</span></button>
-                <button onclick="window.openNewInvoiceModal()" class="button" title="Factură nouă cu numerotare automată">Factură Nouă</button>
-                <button onclick="handleStorno()" class="button button-danger">Stornează</button>
+                <button data-click="openFilePicker()" class="button"><span class="d-only">Alege Fișier XML / ZIP</span><span class="m-only">Deschide XML</span></button>
+                <button data-click="window.openNewInvoiceModal()" class="button" title="Factură nouă cu numerotare automată">Factură Nouă</button>
+                <button data-click="handleStorno()" class="button button-danger">Stornează</button>
             </div>
         </div>
 
@@ -101,11 +103,11 @@
                         Detalii Furnizor
                         <span class="card-actions" id="supplierProfileActions">
                             <button type="button" class="button button-secondary button-small"
-                                    id="btnSaveProfile" onclick="window.saveSupplierProfile()">Salvează profil</button>
+                                    id="btnSaveProfile" data-click="window.saveSupplierProfile()">Salvează profil</button>
                             <button type="button" class="button button-secondary button-small"
-                                    id="btnUseProfile" onclick="window.useSupplierProfile()">Folosește profil</button>
+                                    id="btnUseProfile" data-click="window.useSupplierProfile()">Folosește profil</button>
                             <button type="button" class="button button-secondary button-small"
-                                    id="btnDeleteProfile" onclick="window.deleteSupplierProfile()">Șterge profil</button>
+                                    id="btnDeleteProfile" data-click="window.deleteSupplierProfile()">Șterge profil</button>
                         </span>
                     </h2>
                     <div class="compact-grid">
@@ -117,7 +119,7 @@
                             <label class="form-label">Cod TVA</label>
                             <div class="input-with-action">
                                 <input type="text" class="form-input mono" name="supplierVAT" autocapitalize="characters" spellcheck="false" autocomplete="off" style="text-align:left">
-                                <button type="button" id="btnLookupSupplierCif" class="button button-secondary button-small anaf-cif-btn" style="display:none" onclick="window.lookupCif('supplier')" title="Caută date firmă din ANAF">Caută</button>
+                                <button type="button" id="btnLookupSupplierCif" class="button button-secondary button-small anaf-cif-btn" style="display:none" data-click="window.lookupCif('supplier')" title="Caută date firmă din ANAF">Caută</button>
                             </div>
                         </div>
                         <div class="form-group">
@@ -168,7 +170,7 @@
                             <label class="form-label">Cod TVA</label>
                             <div class="input-with-action">
                                 <input type="text" class="form-input mono" name="customerVAT" autocapitalize="characters" spellcheck="false" autocomplete="off" style="text-align:left">
-                                <button type="button" id="btnLookupCustomerCif" class="button button-secondary button-small anaf-cif-btn" style="display:none" onclick="window.lookupCif('customer')" title="Caută date firmă din ANAF">Caută</button>
+                                <button type="button" id="btnLookupCustomerCif" class="button button-secondary button-small anaf-cif-btn" style="display:none" data-click="window.lookupCif('customer')" title="Caută date firmă din ANAF">Caută</button>
                             </div>
                         </div>
                         <div class="form-group">
@@ -216,7 +218,7 @@
                         <input type="checkbox" id="pricesInclVat">
                         Prețuri cu TVA inclus
                     </label>
-                    <button type="button" class="button button-small" onclick="addLineItem()">
+                    <button type="button" class="button button-small" data-click="addLineItem()">
                         Adaugă Articol
                     </button>
                 </h2>
@@ -239,7 +241,7 @@
                 <div class="form-section" id="deliverySection" data-m-sec="delivery">
                     <h2 class="section-title">
                         Livrare (opțional)
-                        <button type="button" class="button button-small" id="btnToggleDelivery" onclick="window.toggleDelivery()">▼ Afișează</button>
+                        <button type="button" class="button button-small" id="btnToggleDelivery" data-click="window.toggleDelivery()">▼ Afișează</button>
                     </h2>
                     <div class="compact-grid" id="deliveryFields" style="display:none">
                         <div class="form-group">
@@ -281,7 +283,7 @@
                 <div class="form-section" id="paymentMeansSection" data-m-sec="payment" data-m-step="2">
                     <h2 class="section-title">
                         Modalități de Plată
-                        <button type="button" class="button button-small" onclick="window.addPaymentMeansRow()">+ Adaugă</button>
+                        <button type="button" class="button button-small" data-click="window.addPaymentMeansRow()">+ Adaugă</button>
                     </h2>
                     <div id="paymentMeansRows"></div>
                 </div>
@@ -290,7 +292,7 @@
                 <div class="allowance-charges" id="allowanceCharges" data-m-sec="charges" data-m-step="4">
                     <h2 class="section-title">
                         Reduceri și Taxe Suplimentare
-                        <button type="button" class="button button-small" onclick="addAllowanceCharge()">
+                        <button type="button" class="button button-small" data-click="addAllowanceCharge()">
                             Adaugă Reducere/Taxă
                         </button>
                     </h2>
@@ -321,10 +323,10 @@
                     <h3 class="section-title">Defalcare TVA</h3>
                     <div id="vatBreakdownRows"></div>
                     <div class="vat-tools">
-                        <button type="button" class="button button-small" onclick="window.addVATRate()">
+                        <button type="button" class="button button-small" data-click="window.addVATRate()">
                             Adaugă Cotă TVA
                         </button>
-                        <button type="button" class="button button-small button-secondary" onclick="refreshTotals()">Recalculează Totaluri</button>
+                        <button type="button" class="button button-small button-secondary" data-click="refreshTotals()">Recalculează Totaluri</button>
                     </div>
                     <div class="vat-total-group">
                         <div class="total-row">
@@ -343,8 +345,8 @@
                 </div>
                 <div class="doc-actions">
                     <div class="doc-save-row">
-                        <button type="button" id="btnSave" class="button button-secondary doc-store" onclick="saveInvoice()" title="Salvează factura în lista Facturi">Salvează</button>
-                        <button type="button" class="button doc-save" onclick="saveXML()">Generează XML</button>
+                        <button type="button" id="btnSave" class="button button-secondary doc-store" data-click="saveInvoice()" title="Salvează factura în lista Facturi">Salvează</button>
+                        <button type="button" class="button doc-save" data-click="saveXML()">Generează XML</button>
                     </div>
                     <div class="doc-actions-row">
                         <div class="actions-menu-wrapper">
@@ -377,13 +379,13 @@
             <button type="button" class="button button-secondary m-bar-back" data-label="Înapoi" aria-label="Înapoi"></button>
             <span class="m-bar-total mono"></span>
             <button type="button" class="m-bar-err" aria-controls="br-panel"></button>
-            <button type="button" class="button button-secondary m-bar-store" onclick="saveInvoice()" aria-label="Salvează"></button>
-            <button type="button" class="button m-bar-save" onclick="saveXML()" aria-label="Generează XML"></button>
+            <button type="button" class="button button-secondary m-bar-store" data-click="saveInvoice()" aria-label="Salvează"></button>
+            <button type="button" class="button m-bar-save" data-click="saveXML()" aria-label="Generează XML"></button>
             <button type="button" class="button m-bar-next"></button>
         </div>
 
         <footer class="app-footer">
-            <span id="app-version">v0.9-beta-64</span>
+            <span id="app-version">v0.9-beta-65</span>
             <div class="footer-brand">
                 <a href="https://romfast.ro" target="_blank" rel="noopener" class="footer-logo-link" title="romfast.ro">
                     <img src="./assets/romfast_logo.png" alt="Romfast" class="footer-logo">
@@ -394,7 +396,7 @@
     </div>
 
     <script src="./js/vendor/pikaday.min.js"></script>
-    <script type="module" src="./js/script.js?v=0.9-beta-64"></script> 
+    <script type="module" src="./js/script.js?v=0.9-beta-65"></script> 
 
 
 </body>

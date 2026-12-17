@@ -5,7 +5,9 @@
 // Imaginile (PNG, JPG, BMP, WebP, SVG — ce poate desena browserul) se micșorează printr-un canvas,
 // li se taie marginile albe/transparente și se salvează PNG. XML-ul facturii nu se schimbă.
 
-import { getJSON, setJSON } from './storage.js?v=0.9-beta-64';
+import { getJSON, setJSON } from './storage.js?v=0.9-beta-65';
+// escapare locală: editorul nu depinde de js/app/ (merge și dacă modulul e blocat)
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export const BRANDING_KEY = 'efactura.branding.v1';
 export const MODELS = { clasic: 'Clasic', antet: 'Antet lat', centrat: 'Centrat' };
@@ -157,7 +159,7 @@ function ensureDialog() {
 }
 
 function chip(src, alt, del) {
-    return `<span class="branding-chip"><img src="${src}" alt="${alt}">` +
+    return `<span class="branding-chip"><img src="${esc(src)}" alt="${alt}">` +
         `<button type="button" class="branding-del" data-branding="${del}" aria-label="Șterge ${alt}" title="Șterge">✕</button></span>`;
 }
 

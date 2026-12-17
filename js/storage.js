@@ -140,7 +140,7 @@ export function cacheSet(key, value) {
  * @returns {Promise<IDBDatabase>}
  */
 export async function openCatalog() {
-    const { openDb } = await import('./app/db.js?v=0.9-beta-64');
+    const { openDb } = await import('./app/db.js?v=0.9-beta-65');
     return openDb();
 }
 

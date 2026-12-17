@@ -52,6 +52,7 @@ Am ales eu (nu au fost întrebări; se pot schimba la cerere):
 - (E3, 17.12.2026) „Produs nou” e un formular în pagina Produse. Prețul de catalog al unui produs se pune din rândul deschis (sub istoric). Liniile din memorie au și `vatType`.
 - (beta-64, 17.12.2026) Fișa produsului arată doar ultimul preț la fiecare client (decis de Marius: tot istoricul nu ajută). „Produs nou” deschide fișa goală, ca la Clienți. Denumirea nu se poate schimba la un produs fără cod care e pe facturi (s-ar rupe legătura cu prețurile lui).
 - (beta-64, 17.12.2026) Breadcrumb varianta A: butonul înapoi la factură rămâne „← număr” (nu ✎), ca testele vechi `app-crumb` să rămână neschimbate.
+- (beta-65, 17.12.2026) Content-Security-Policy prin `<meta>` (merge și pe GitHub Pages, unde nu putem pune antete). Butoanele cheamă funcțiile prin `data-click="fn(args)"` citit de un singur ascultător, fără eval; `style-src` păstrează `'unsafe-inline'` (stilurile inline sunt multe și nu rulează cod). Editorul își are escaparea lui (nu importă din `js/app/`), ca să meargă și cu modulul blocat.
 - (E3, 17.12.2026) Clienți și Produse folosesc aceeași clasă `body.app-view-list` ca pagina Facturi (formularul, pașii și bara de jos ascunse).
 
 ## Arhitectura comună

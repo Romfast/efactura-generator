@@ -1,13 +1,15 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-64';
-import { getBranding } from './branding.js?v=0.9-beta-64';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-65';
+import { getBranding } from './branding.js?v=0.9-beta-65';
+// escapare locală: editorul nu depinde de js/app/ (merge și dacă modulul e blocat)
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export class InvoicePrintHandler {
     constructor() {
         this.printWindow = null;
         this.formatter = new InvoiceFormatter();
         this.templates = {
-            standard: './templates/print.html?v=0.9-beta-64',
-            compact: './templates/print-compact.html?v=0.9-beta-64'
+            standard: './templates/print.html?v=0.9-beta-65',
+            compact: './templates/print-compact.html?v=0.9-beta-65'
         };
         this.currentTemplate = 'standard';
     }
@@ -109,15 +111,15 @@ export class InvoicePrintHandler {
 
     createPartyHTML(party) {
         return `
-            <p><strong>${party.name}</strong></p>
-            <p>CUI: ${party.vat}</p>
-            <p>Nr. Reg. Com.: ${party.companyId}</p>
-            <p>${party.address}</p>
-            <p>${party.city}${party.county ? ', ' + party.county : ''}</p>
-            <p>${party.country}</p>
-            ${party.phone ? `<p>Tel: ${party.phone}</p>` : ''}
-            ${party.contactName ? `<p>Contact: ${party.contactName}</p>` : ''}
-            ${party.email ? `<p>Email: ${party.email}</p>` : ''}
+            <p><strong>${esc(party.name)}</strong></p>
+            <p>CUI: ${esc(party.vat)}</p>
+            <p>Nr. Reg. Com.: ${esc(party.companyId)}</p>
+            <p>${esc(party.address)}</p>
+            <p>${esc(party.city)}${party.county ? ', ' + esc(party.county) : ''}</p>
+            <p>${esc(party.country)}</p>
+            ${party.phone ? `<p>Tel: ${esc(party.phone)}</p>` : ''}
+            ${party.contactName ? `<p>Contact: ${esc(party.contactName)}</p>` : ''}
+            ${party.email ? `<p>Email: ${esc(party.email)}</p>` : ''}
         `;
     }
 
@@ -243,7 +245,7 @@ export class InvoicePrintHandler {
         if (b.certs.length) {
             const certs = doc.createElement('div');
             certs.className = 'print-certs';
-            certs.innerHTML = b.certs.map((c, i) => `<img src="${c}" alt="Certificare ${i + 1}">`).join('');
+            certs.innerHTML = b.certs.map((c, i) => `<img src="${esc(c)}" alt="Certificare ${i + 1}">`).join('');
             if (b.model === 'antet' && header) header.appendChild(certs);
             else {
                 // subsol pe fiecare pagină: rândul fix (position: fixed se repetă la tipărire) + un tfoot gol
@@ -314,15 +316,15 @@ export class InvoicePrintHandler {
         }
         doc.getElementById('print-items').innerHTML = data.items.map(item => `
             <tr>
-                <td>${item.number}</td>
-                <td>${item.description}</td>
-                <td>${item.unit}</td>
-                <td class="number-cell">${item.quantity}</td>
-                <td class="number-cell">${item.price}</td>
-                ${incl ? `<td class="number-cell">${item.priceGross}</td>` : ''}
-                ${hasDiscount ? `<td class="number-cell">${item.discount ? '-' + item.discount : ''}</td>` : ''}
-                <td class="number-cell">${item.vatRate}%</td>
-                <td class="number-cell">${item.totalAmount}</td>
+                <td>${esc(item.number)}</td>
+                <td>${esc(item.description)}</td>
+                <td>${esc(item.unit)}</td>
+                <td class="number-cell">${esc(item.quantity)}</td>
+                <td class="number-cell">${esc(item.price)}</td>
+                ${incl ? `<td class="number-cell">${esc(item.priceGross)}</td>` : ''}
+                ${hasDiscount ? `<td class="number-cell">${item.discount ? '-' + esc(item.discount) : ''}</td>` : ''}
+                <td class="number-cell">${esc(item.vatRate)}%</td>
+                <td class="number-cell">${esc(item.totalAmount)}</td>
             </tr>
         `).join('');
 
@@ -335,10 +337,10 @@ export class InvoicePrintHandler {
 
         // VAT Breakdown - use values directly from display
         doc.getElementById('print-vat-breakdown').innerHTML = data.vatBreakdown.map(vat => `
-            <div>${this.getVATTypeLabel(vat.type)}</div>
-            <div>${vat.rate}%</div>
-            <div>${vat.base}</div>
-            <div>${vat.amount}</div>
+            <div>${esc(this.getVATTypeLabel(vat.type))}</div>
+            <div>${esc(vat.rate)}%</div>
+            <div>${esc(vat.base)}</div>
+            <div>${esc(vat.amount)}</div>
         `).join('');
 
         // VAT totals

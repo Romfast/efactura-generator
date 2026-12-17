@@ -267,3 +267,10 @@ mobil 412x915 (preturi cu TVA inclus, antet + totaluri, articole, erori Furnizor
 - Butoanele ANAF din aplicatie (Validare ANAF, Cauta CIF, PDF ANAF; cer receiver.php si cont) se simuleaza cu `page.route`; live cu `RUN_ANAF_LIVE=1`. Validarea XML la ANAF e reala (vezi randurile 72-76).
 - Dialogul nativ de tiparire al browserului (`window.print` e inlocuit; se verifica doar sablonul si datele).
 - Continutul vizual al PDF-ului generat (se verifica doar tipul/dimensiunea fisierului).
+
+## Securitate (beta-65, `securitate-xss.spec.ts`)
+
+| # | Ce | Test |
+|---|----|------|
+| S1 | XML cu cod in nume, adresa, denumire, descriere, cod articol, IBAN, UM, motiv reducere: valorile apar ca text in editor, tiparire, Facturi, Clienți, Produse; codul nu ruleaza | securitate-xss |
+| S2 | Content-Security-Policy activa: nicio incalcare in aplicatie si la tiparire; cod inline strecurat nu ruleaza | securitate-xss |

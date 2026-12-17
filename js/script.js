@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-64';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-65';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2, formatDp,
     setRaw, getRaw, markDirty, DP_QTY, DP_PRICE, DP_RATE, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-64';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-64';
+} from './numeric.js?v=0.9-beta-65';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-65';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-64';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-64';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-64';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-64';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-64';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-64';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-65';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-65';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-65';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-65';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-65';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-65';
 
 // Constants
 const XML_NAMESPACES = {
@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     // Memorie, ciornă, backup (js/app/). Dacă modulul nu pornește, editorul merge ca până acum.
-    import('./app/index.js?v=0.9-beta-64').catch(err => console.warn('[app] modulul nou nu a pornit:', err));
+    import('./app/index.js?v=0.9-beta-65').catch(err => console.warn('[app] modulul nou nu a pornit:', err));
 });
 
 // Initialize event listeners for existing line items
@@ -855,7 +855,7 @@ function createAllowanceChargeHTML(index, charge) {
             <div class="grid">
                 <div class="form-group">
                     <label class="form-label">Tip</label>
-                    <select class="form-input" name="chargeType${index}" onchange="updateReasonCodeOptions(${index})">
+                    <select class="form-input" name="chargeType${index}" data-change="updateReasonCodeOptions(${index})">
                         <option value="true" ${charge.isCharge ? 'selected' : ''}>Taxă</option>
                         <option value="false" ${!charge.isCharge ? 'selected' : ''}>Reducere</option>
                     </select>
@@ -869,17 +869,17 @@ function createAllowanceChargeHTML(index, charge) {
                 <div class="form-group">
                     <label class="form-label">Motiv</label>
                     <input type="text" class="form-input" name="chargeReason${index}" 
-                           value="${charge.reason || ''}">
+                           value="${_escapeHtml(charge.reason || '')}">
                 </div>
                 <div class="form-group">
                     <label class="form-label">Valoare<span class="iv"> cu TVA</span></label>
                     <input type="text" inputmode="decimal" class="form-input num" name="chargeAmount${index}"
-                           value="${charge.amount}" onchange="updateTotals()">
+                           value="${_escapeHtml(charge.amount)}" data-change="updateTotals()">
                 </div>
                 <div class="form-group m-rare">
                     <label class="form-label" title="Opțional: suma la care se aplică procentul reducerii/taxei. Nu schimbă totalul; în XML se scriu baza și procentul.">Bază (pentru %)<span class="iv"> cu TVA</span></label>
                     <input type="text" inputmode="decimal" class="form-input num" name="chargeBaseAmount${index}"
-                           value="${charge.baseAmount ?? ''}" onchange="updateTotals()">
+                           value="${_escapeHtml(charge.baseAmount)}" data-change="updateTotals()">
                 </div>
                 <div class="form-group">
                     <label class="form-label">Tip TVA</label>
@@ -892,11 +892,11 @@ function createAllowanceChargeHTML(index, charge) {
                 <div class="form-group">
                     <label class="form-label">Cotă TVA (%)</label>
                     <input type="text" inputmode="decimal" class="form-input num" name="chargeVatRate${index}"
-                           value="${charge.vatRate}" ${charge.vatTypeId !== 'S' ? 'disabled' : ''}>
+                           value="${_escapeHtml(charge.vatRate)}" ${charge.vatTypeId !== 'S' ? 'disabled' : ''}>
                 </div>
                 <button type="button" class="m-more-btn" data-m-more>Mai multe</button>
             </div>
-            <button type="button" class="button button-small button-danger remove-line-item" onclick="removeAllowanceCharge(${index})">
+            <button type="button" class="button button-small button-danger remove-line-item" data-click="removeAllowanceCharge(${index})">
                 ✕
             </button>
         </div>
@@ -936,14 +936,14 @@ function createLineItemHTML(index, description = '', quantity = '1', price = '0'
                 <div class="form-group">
                     <label class="form-label">Denumire</label>
                     <div class="description-wrapper">
-                        <input type="text" class="form-input" name="description${index}" value="${description}"
+                        <input type="text" class="form-input" name="description${index}" value="${_escapeHtml(description)}"
                                autocomplete="off" data-catalog-input="${index}">
                     </div>
                 </div>
                 <div class="form-group m-half">
                     <label class="form-label">Cantitate</label>
                     <input type="text" class="form-input num" name="quantity${index}"
-                        value="${quantity}" onchange="updateTotals()">
+                        value="${_escapeHtml(quantity)}" data-change="updateTotals()">
                 </div>
                 <div class="form-group m-half">
                     <label class="form-label">UM</label>
@@ -954,12 +954,12 @@ function createLineItemHTML(index, description = '', quantity = '1', price = '0'
                 <div class="form-group">
                     <label class="form-label">Preț<span class="iv"> cu TVA</span></label>
                     <input type="text" inputmode="decimal" class="form-input num" name="price${index}"
-                        value="${price}" onchange="updateTotals()">
+                        value="${_escapeHtml(price)}" data-change="updateTotals()">
                 </div>
                 <div class="form-group m-rare l-disc">
                     <label class="form-label">Discount<span class="iv"> cu TVA</span></label>
                     <input type="text" inputmode="decimal" class="form-input num" name="lineDiscount${index}"
-                        value="${lineDiscount}" onchange="updateTotals()">
+                        value="${_escapeHtml(lineDiscount)}" data-change="updateTotals()">
                 </div>
                 <div class="form-group m-rare l-reason">
                     <label class="form-label">Cod Motiv Reducere</label>
@@ -977,7 +977,7 @@ function createLineItemHTML(index, description = '', quantity = '1', price = '0'
                 </div>
                 <div class="form-group l-vat-src">
                     <label class="form-label">Tip TVA</label>
-                    <select class="form-input" name="vatType${index}" onchange="handleVatTypeChange(${index})">
+                    <select class="form-input" name="vatType${index}" data-change="handleVatTypeChange(${index})">
                         ${Object.entries(VAT_TYPES).map(([key, value]) => 
                             `<option value="${key}" ${key === vatTypeId ? 'selected' : ''}>${value}</option>`
                         ).join('')}
@@ -986,7 +986,7 @@ function createLineItemHTML(index, description = '', quantity = '1', price = '0'
                 <div class="form-group l-vat-src">
                     <label class="form-label">Cotă TVA (%)</label>
                     <input type="number" step="1" inputmode="decimal" class="form-input num" name="vatRate${index}"
-                        value="${vatRate}" onchange="updateTotals()">
+                        value="${_escapeHtml(vatRate)}" data-change="updateTotals()">
                 </div>
             </div>
 
@@ -999,11 +999,11 @@ function createLineItemHTML(index, description = '', quantity = '1', price = '0'
 
             <div class="optional-details-toggle">
                 <button type="button" class="button button-secondary"
-                    onclick="toggleOptionalDetails(${index})">
+                    data-click="toggleOptionalDetails(${index})">
                     ▼ Detalii Suplimentare
                 </button>
                 <button type="button" class="button button-secondary"
-                        onclick="window.saveLineToLocalCatalog(${index})"
+                        data-click="window.saveLineToLocalCatalog(${index})"
                         title="Salvează articolul curent în catalogul local (IndexedDB)">
                     Salvează în catalog
                 </button>
@@ -1013,7 +1013,7 @@ function createLineItemHTML(index, description = '', quantity = '1', price = '0'
                 <div class="optional-details-content">
                     <div class="form-group description-group">
                         <label class="form-label">Descriere</label>
-                        <textarea class="form-input" name="itemDescription${index}" rows="2">${itemDescription}</textarea>
+                        <textarea class="form-input" name="itemDescription${index}" rows="2">${_escapeHtml(itemDescription)}</textarea>
                     </div>
                     <div class="identifications-container" id="identifications${index}">
                         <div class="identifications-header">
@@ -1021,7 +1021,7 @@ function createLineItemHTML(index, description = '', quantity = '1', price = '0'
                             <div class="identification-buttons">
                                 ${Object.entries(IDENTIFICATION_TYPES).map(([type, info]) => `
                                     <button type="button" class="button button-small" 
-                                            onclick="window.addIdentification(${index}, '${type}')">
+                                            data-click="window.addIdentification(${index}, '${type}')">
                                         + ${info.label}
                                     </button>
                                 `).join('')}
@@ -1032,7 +1032,7 @@ function createLineItemHTML(index, description = '', quantity = '1', price = '0'
                 </div>
             </div>
 
-            <button type="button" class="button button-small button-danger remove-line-item" onclick="removeLineItem(${index})">
+            <button type="button" class="button button-small button-danger remove-line-item" data-click="removeLineItem(${index})">
                 ✕
             </button>
         </div>
@@ -1061,37 +1061,37 @@ function addVATBreakdownRow(rate, baseAmount, vatAmount, vatType = 'S', existing
             <div class="total-row">
                 <div class="vat-inputs">
                     <label>Tip</label>
-                    <select class="form-input vat-type" onchange="window.updateVATRow('${rowId}', 'manual')">
+                    <select class="form-input vat-type" data-change="window.updateVATRow('${rowId}', 'manual')">
                         ${Object.entries(VAT_TYPES).map(([key, value]) =>
                             `<option value="${key}" ${key === vatType ? 'selected' : ''}>${value}</option>`
                         ).join('')}
                     </select>
                     <label>Cotă %</label>
-                    <input type="text" inputmode="decimal" class="form-input vat-rate num" value="${rate}"
-                           onchange="window.updateVATRow('${rowId}', 'manual')">
+                    <input type="text" inputmode="decimal" class="form-input vat-rate num" value="${_escapeHtml(rate)}"
+                           data-change="window.updateVATRow('${rowId}', 'manual')">
                     <label>Bază</label>
-                    <input type="text" class="form-input vat-base num" value="${baseAmount}"
-                           onchange="window.updateVATRow('${rowId}', 'manual')">
+                    <input type="text" class="form-input vat-base num" value="${_escapeHtml(baseAmount)}"
+                           data-change="window.updateVATRow('${rowId}', 'manual')">
                     <label>TVA</label>
-                    <input type="text" class="form-input vat-amount num" value="${vatAmount}"
-                           onchange="window.updateVATRowFromAmount('${rowId}')">
+                    <input type="text" class="form-input vat-amount num" value="${_escapeHtml(vatAmount)}"
+                           data-change="window.updateVATRowFromAmount('${rowId}')">
                     <span class="badge vat-amount-badge"></span>
                 </div>
                 <div class="vat-exemption ${['E', 'K', 'G', 'O', 'AE'].includes(vatType) ? '' : 'hidden'}">
                     <div class="form-group">
                         <label>Cod Scutire:</label>
-                        <select class="form-input vat-exemption-code" onchange="window.updateExemptionReason('${rowId}')">
+                        <select class="form-input vat-exemption-code" data-change="window.updateExemptionReason('${rowId}')">
                             ${generateExemptionCodeOptions(vatType, exemptionCode)}
                         </select>
                     </div>
                     <div class="form-group">
                         <label>Motiv Scutire:</label>
-                        <input type="text" class="form-input vat-exemption-reason" value="${exemptionReason}"
+                        <input type="text" class="form-input vat-exemption-reason" value="${_escapeHtml(exemptionReason)}"
                                placeholder="Motiv scutire TVA">
                     </div>
                 </div>
                 <button type="button" class="button button-small button-danger delete-identification"
-                        onclick="window.removeVATRow('${rowId}')">✕</button>
+                        data-click="window.removeVATRow('${rowId}')">✕</button>
             </div>
         </div>
     `;
@@ -1903,7 +1903,7 @@ function addUnitCode(code) {
 function createUnitCodeOptionsHTML(selectedCode = 'EA') {
     return Array.from(UNIT_CODES.entries())
         .map(([code, description]) => 
-            `<option value="${code}" ${code === selectedCode ? 'selected' : ''}>${description}</option>`
+            `<option value="${_escapeHtml(code)}" ${code === selectedCode ? 'selected' : ''}>${_escapeHtml(description)}</option>`
         )
         .join('');
 }
@@ -2307,10 +2307,10 @@ function createPaymentMeansRowHTML(index, code = '30', iban = '') {
                 <div class="form-group">
                     <label class="form-label">IBAN</label>
                     <input type="text" class="form-input mono" name="paymentMeansIBAN${index}"
-                           value="${iban}" placeholder="RO49AAAA1B31007593840000" autocapitalize="characters" spellcheck="false" autocomplete="off" style="text-align:left">
+                           value="${_escapeHtml(iban)}" placeholder="RO49AAAA1B31007593840000" autocapitalize="characters" spellcheck="false" autocomplete="off" style="text-align:left">
                 </div>
                 <button type="button" class="button button-small button-danger"
-                        onclick="window.removePaymentMeansRow(${index})" style="align-self:flex-end">✕</button>
+                        data-click="window.removePaymentMeansRow(${index})" style="align-self:flex-end">✕</button>
             </div>
         </div>
     `;
@@ -2568,7 +2568,7 @@ function parseAllowanceCharges(xmlDoc) {
 
 function displayAllowanceCharges(charges) {
     const container = document.getElementById('allowanceCharges');
-    container.innerHTML = '<h2 class="section-title">Reduceri și Taxe Suplimentare <button type="button" class="button button-small" onclick="addAllowanceCharge()">Adaugă Reducere/Taxă</button></h2>';
+    container.innerHTML = '<h2 class="section-title">Reduceri și Taxe Suplimentare <button type="button" class="button button-small" data-click="addAllowanceCharge()">Adaugă Reducere/Taxă</button></h2>';
 
     charges.forEach((charge, index) => {
         const html = createAllowanceChargeHTML(index, charge);
@@ -3909,16 +3909,16 @@ function addExchangeRateField() {
                 container.id = 'exchangeRateContainer';
                 container.className = 'form-group';
                 container.innerHTML = `
-                    <label class="form-label">Curs Valutar ${documentCurrency}/${taxCurrency}</label>
+                    <label class="form-label">Curs Valutar ${_escapeHtml(documentCurrency)}/${_escapeHtml(taxCurrency)}</label>
                     <input type="number" class="form-input" name="exchangeRate" 
                            step="0.0001" min="0" value="1" 
-                           onchange="refreshTotals()">
+                           data-change="refreshTotals()">
                 `;
                 taxCurrencyInput.parentNode.after(container);
             } else {
                 // Update label if currencies changed
                 const label = exchangeRateContainer.querySelector('label');
-                label.textContent = `Curs Valutar ${documentCurrency}/${taxCurrency}`;
+                label.textContent = `Curs Valutar ${_escapeHtml(documentCurrency)}/${_escapeHtml(taxCurrency)}`;
             }
         } else if (exchangeRateContainer) {
             exchangeRateContainer.remove();
@@ -4098,10 +4098,10 @@ function renumberLineItems() {
     });
 }
 
-// după ștergere, onclick/onchange/id/data-* rămân pe indexul vechi: le aliniem la noul index
+// după ștergere, data-click/data-change/id/data-* rămân pe indexul vechi: le aliniem la noul index
 function reindexHandlers(root, newIndex) {
-    root.querySelectorAll('[onclick], [onchange], [id], [data-catalog-input], [data-line-total-index], [data-line-badge-index]').forEach(el => {
-        for (const a of ['onclick', 'onchange']) {
+    root.querySelectorAll('[data-click], [data-change], [id], [data-catalog-input], [data-line-total-index], [data-line-badge-index]').forEach(el => {
+        for (const a of ['data-click', 'data-change']) {
             const v = el.getAttribute(a);
             if (v) el.setAttribute(a, v.replace(/\((\d+)/, `(${newIndex}`));
         }
@@ -4129,9 +4129,9 @@ function createIdentificationHTML(index, type, value = '', schemeId = '') {
                         ).join('')}
                     </select>
                     <input type="text" class="form-input" name="value_${id}" 
-                           value="${value}" placeholder="${typeInfo.label}">
+                           value="${_escapeHtml(value)}" placeholder="${typeInfo.label}">
                     <button type="button" class="button button-small button-danger delete-identification" 
-                            onclick="removeIdentification('${id}')">✕</button>
+                            data-click="removeIdentification('${id}')">✕</button>
                 </div>
             </div>`;
     }
@@ -4141,9 +4141,9 @@ function createIdentificationHTML(index, type, value = '', schemeId = '') {
             <div class="identification-content">
                 ${type === 'STANDARD' ? `<input type="hidden" name="scheme_${id}" value="0160">` : ''}
                 <input type="text" class="form-input" name="value_${id}" 
-                       value="${value}" placeholder="${typeInfo.label}">
+                       value="${_escapeHtml(value)}" placeholder="${typeInfo.label}">
                 <button type="button" class="button button-small button-danger delete-identification" 
-                        onclick="removeIdentification('${id}')">✕</button>
+                        data-click="removeIdentification('${id}')">✕</button>
             </div>
         </div>`;
 }
@@ -4692,12 +4692,33 @@ function _updateBRPanel() {
     });
 }
 
+// Content-Security-Policy (index.html) oprește codul inline: butoanele scriu data-click="fn(1, 'x')"
+// și data-change="…"; aici se cheamă window.fn cu argumentele (numere sau texte între ''), fără eval.
+function _runInlineAction(spec, el) {
+    const m = /^\s*(?:window\.)?([\w$]+)\((.*)\)\s*$/.exec(spec || '');
+    const fn = m && window[m[1]];
+    if (typeof fn !== 'function') { console.warn('[acțiune] necunoscută:', spec, el); return; }
+    const args = m[2].trim() ? m[2].split(',').map(a => {
+        a = a.trim();
+        return /^'.*'$/.test(a) ? a.slice(1, -1) : Number(a);
+    }) : [];
+    return fn(...args);
+}
+for (const [type, attr] of [['click', 'data-click'], ['change', 'data-change']]) {
+    document.addEventListener(type, (e) => {
+        const el = e.target.closest?.(`[${attr}]`);
+        if (el && !el.disabled) _runInlineAction(el.getAttribute(attr), el);
+    });
+}
+window.openFilePicker = () => document.getElementById('fileInput').click();
+
 function _escapeHtml(str) {
-    return String(str)
+    return String(str ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 // ============================================================================
@@ -4957,8 +4978,8 @@ window.lookupCif = async function(party) {
 // ============================================================================
 // Descarcă PDF: PDF cu text real (jsPDF + font DejaVu cu diacritice), vezi js/pdf.js.
 // ============================================================================
-import { buildInvoicePdf } from './pdf.js?v=0.9-beta-64';
-import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-64';
+import { buildInvoicePdf } from './pdf.js?v=0.9-beta-65';
+import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-65';
 
 window.downloadPDF = async function() {
     if (!currentInvoice) {
@@ -5332,10 +5353,10 @@ function _checkYearRollover() {
     Alegeți cum să continuați numerotarea în ${year}.
 </p>
 <div class="banner-actions">
-    <button type="button" class="button button-small button-secondary" onclick="window.yearRolloverContinue()">
+    <button type="button" class="button button-small button-secondary" data-click="window.yearRolloverContinue()">
         Continuă cu ${seq.contor}
     </button>
-    <button type="button" class="button button-small" onclick="window.yearRolloverReset()">
+    <button type="button" class="button button-small" data-click="window.yearRolloverReset()">
         Resetează la 1
     </button>
 </div>`;
@@ -5595,7 +5616,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-64';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-65';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

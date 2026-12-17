@@ -1,10 +1,10 @@
 // js/app/clients.js — adresarul de clienți (E3): sugestii la Nume / Cod TVA, pagina Clienți, fișa clientului.
 // Desktop: tabel; telefon: carduri (CSS). Datele: sertarul `clients` + facturile din memorie (număr, total, ultima).
 
-import { tx, req, getAll, customerKeyOf, broadcast } from './db.js?v=0.9-beta-64';
-import { CUSTOMER_FIELDS, clientKeys, fold, fillCustomer } from './adresar.js?v=0.9-beta-64';
-import { esc } from './ui.js?v=0.9-beta-64';
-import { Big, format2 } from '../numeric.js?v=0.9-beta-64';
+import { tx, req, getAll, customerKeyOf, broadcast } from './db.js?v=0.9-beta-65';
+import { CUSTOMER_FIELDS, clientKeys, fold, fillCustomer } from './adresar.js?v=0.9-beta-65';
+import { esc } from './ui.js?v=0.9-beta-65';
+import { Big, format2 } from '../numeric.js?v=0.9-beta-65';
 
 const api = () => window.efacturaApi;
 const toast = (...a) => window.showToast?.(...a);
