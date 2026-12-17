@@ -21,7 +21,7 @@ Istoricul a ce s-a făcut e în `CHANGELOG.md`; aici stă doar ce urmează.
   - Exemple reale de logo (Argenta, Romfast, stemă, Rompetrol, IQNet, ISO 9001/14001, OHSAS) în macheta de mai sus — de folosit ca fixturi anonimizate/generice în teste.
 - [x] **Preț cu TVA inclus** (B2C) — gata în v0.9-beta-54 (17.12.2026) — decis cu Marius pe 17.12.2026, plan: `docs/plan-pret-cu-tva-inclus.md`, machete: https://claude.ai/artifact/EVM6MPuLv8W1y2viyydTAx
   - Comutator pe toată factura (implicit din profil), calcul ca la bonul fiscal (TVA pe articol), reducerile pe factură tot cu TVA, coloana „Preț cu TVA” la tipărire/PDF.
-- [ ] **Pikaday local** → mutat în planul aplicației portabile ca **E0 Fără CDN** (Pikaday + fonturi + QR).
+- [x] **Pikaday local** (făcut în E0, beta-55) → mutat în planul aplicației portabile ca **E0 Fără CDN** (Pikaday + fonturi + QR).
 - [ ] **Erorile JavaScript ale utilizatorilor** (`window.onerror`, `unhandledrejection`) trimise la `receiver.php` → `error_log`, cu limită de rată.
 - [ ] **Limite upload în `receiver.php`:** mărime maximă XML, număr maxim de fișiere în `temp/`.
 - [ ] **Subsol „Date și confidențialitate”** (decis 17.12.2026, `docs/analiza-server-spv.md`): ce rămâne în browser, ce trimite fiecare buton (Caută CIF, Validare/PDF ANAF), prin ce adresă `receiver.php` și că nu se rețin date; pe GitHub Pages: indisponibile, pagina nu are `receiver.php`.
@@ -48,7 +48,7 @@ Plan: `docs/plan-aplicatie-portabila.md`, machete: https://claude.ai/artifact/N5
 - [x] **E1 Memorie + backup:** gata în v0.9-beta-56 (17.12.2026) — ciornă automată restaurată la redeschidere; la „Salvează XML” factura intră în memorie; Salvează backup (.zip) / Restaurează; amintire backup.
 - [x] **E2 Listă facturi** (0.9-beta-57, 17.12.2026; stările vin în E4): căutare, filtru perioadă/client/stare, redeschidere, duplicare, storno din listă.
 - [x] **Salvează + Generează XML** (beta-60; decis 17.12.2026, `docs/plan-salveaza-genereaza-xml.md`, macheta https://claude.ai/artifact/Ump7kFatxVVffLFt7U4g4g): varianta A, salvare și cu erori (cip „Cu erori”), contorul la prima salvare, cip „Fără XML” în listă.
-- [ ] **E3 Adresar clienți + produse:** reținute automat la emitere, completare la tastare; istoric prețuri produse.
+- [ ] **E3 Adresar clienți + produse** (decis 17.12.2026, `docs/plan-e3-adresar.md`, macheta https://claude.ai/artifact/4CK1enB4WcLiyeyZ8cZEAp): reținute la orice salvare, facturile vechi citite o dată; sugestii la tastare; preț propus: ultimul la client > catalog > ultimul; ☰ Clienți și Produse, cu breadcrumb potrivit.
 - [ ] **E2b Arhiva SPV** (propus 17.12.2026): import zip-uri SPV (unul, mai multe, folder), Emise / Primite după CUI, zip-ul original păstrat, dubluri o singură dată; sertar separat `received` (migrare); vezi orice factură, cu atașamente. Înainte: escaparea din „Calitate”.
 - [ ] **Memorie sigură + sincronizare între dispozitive** (înainte de E4; detalii în `docs/analiza-server-spv.md`). Fără server, nimic prin Romfast.
   - `navigator.storage.persist()` + stare în meniu („Memorie protejată”, „Ultima sincronizare: acum 2 min”).

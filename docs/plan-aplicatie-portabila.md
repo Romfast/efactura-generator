@@ -193,6 +193,8 @@ Azi pagina ia trei lucruri de pe alte servere (CDN): calendarul Pikaday (`cdnjs`
 
 ## E3 — Adresar clienți + produse
 
+> Plan detaliat și decizii (17.12.2026): `docs/plan-e3-adresar.md`.
+
 **Ce vede:**
 - La tastare în Nume și Cod TVA client: sugestii din adresar (nume, CUI, localitate, număr de facturi). Alegerea completează tot clientul și reface validările.
 - La Denumire articol: sugestiile catalogului, plus produsele reținute din facturi, cu prețul propus (ultimul preț la acest client, altfel ultimul preț).
