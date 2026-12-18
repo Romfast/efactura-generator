@@ -38,3 +38,12 @@ Implementarea: sesiune nouă, după „Cum se lucrează la o etapă” din `docs
 ## În afara planului
 
 Curs BCE, cursul băncii comerciale (art. 290 alin. 2), încasări în valută, diferențe de curs.
+
+## Am ales eu (implementare, 18.12.2026, beta-77)
+
+- **Cursul din XML** nu e scris în XML (CIUS-RO): la încărcare se calculează din cele două TaxTotal (TVA RON / TVA în valută, 4 zecimale) și e considerat scris de mână. Înainte câmpul nici nu apărea, iar TVA-ul în RON ieșea cu cursul 1.
+- **Schimbarea Monedei Factură** cere cursul noii monede și peste unul scris de mână (moneda s-a schimbat, cursul vechi nu mai e bun). Un curs BNR al altei monede se golește cât se așteaptă răspunsul.
+- **Câmpul de curs pornește gol** (nu 1), ca fără receiver să rămână „de completat de mână”.
+- **Cache**: fișierul anual e „complet” pentru o cerere dacă are deja cursul din ziua dinaintea facturii, sau e un an trecut descărcat după 1 ianuarie următor; altfel se cere din nou, cel mult o dată pe oră pe an (marcaj `temp/bnr/nbrfxrates<an>.try`, și pentru anii lipsă). BNR căzut → ce era în cache.
+- **Teste vechi schimbate** (cu acordul lui Marius, 18.12.2026): `currency.spec` (EUR, minuscule) și `ui-buttons-form` (număr + monedă) primesc cursul BNR simulat (`mockBnr` în `helpers/ui.ts`); testul EUR așteaptă și al doilea TaxTotal, în RON. `confidentialitate.spec` nu s-a schimbat: rândul Curs BNR are test nou în `curs-bnr.spec.ts`.
+- Fixturile BNR stau ca `fixtures/bnr/*.bnr` (nu `.xml`: round-trip-ul ANAF ia toate `.xml`-urile din fixtures drept facturi).

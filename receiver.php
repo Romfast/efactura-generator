@@ -8,6 +8,7 @@
 //      ?action=pdf      — proxy transformare XmlToPdf ANAF (PDF binary; anaf_token opțional)
 //      ?action=cif      — lookup contribuabil după CIF (nu necesită token OAuth)
 //      ?action=log      — erorile JavaScript din pagină → error_log (max. 60 pe oră)
+//      ?action=bnr      — cursul BNR (ultimul publicat înainte de o dată), cache în temp/bnr/
 //   3. Curățare fișiere temporare (?cleanup=xml_XXXX.xml)
 // ============================================================================
 
@@ -20,6 +21,7 @@
 //   ANAF_TEMP_LIFETIME  — ore păstrare fișiere temp (default 1)
 //   ANAF_TEMP_MAX_FILES — câte XML-uri pot sta în temp/ deodată (default 200)
 //   ANAF_LOG_PER_HOUR   — câte erori din pagină se scriu pe oră, pe tot site-ul (default 60)
+//   ANAF_BNR_URL        — sursa cursurilor BNR, {an} = anul (default curs.bnr.ro; testele dau un fișier local)
 $configPath = dirname(__FILE__) . '/config.json';
 $config = file_exists($configPath) ? json_decode(file_get_contents($configPath), true) : [];
 if (!is_array($config)) $config = [];
@@ -119,6 +121,93 @@ function handleJsLog() {
     exit;
 }
 
+/**
+ * Cursul BNR pentru o factură: ultimul publicat ÎNAINTE de data ei (art. 290 Cod fiscal).
+ * GET ?action=bnr&data=YYYY-MM-DD&moneda=EUR → {"moneda":"EUR","curs":"4.9775","data":"2026-03-09"}
+ * Cursul e textul BNR (pentru multiplicator 100 se mută virgula: cursul unei unități), fără float.
+ * Sursa: fișierul anual BNR, păstrat în temp/bnr/; se cere din nou cel mult o dată pe oră pe an.
+ */
+function handleBnr() {
+    $date = (string) ($_GET['data'] ?? '');
+    $cur = (string) ($_GET['moneda'] ?? '');
+    $tz = new DateTimeZone('Europe/Bucharest');
+    $d = DateTime::createFromFormat('!Y-m-d', $date, $tz);
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !$d || $d->format('Y-m-d') !== $date
+        || $date > (new DateTime('now', $tz))->format('Y-m-d') || !preg_match('/^[A-Z]{3}$/', $cur)) {
+        jsonExit(400, ['error' => 'Dată sau monedă invalidă']);
+    }
+    $y = intval(substr($date, 0, 4));
+    $prev = (clone $d)->modify('-1 day')->format('Y-m-d');
+    $down = false;
+    // anul facturii; dacă n-are niciun curs înainte de dată (început de ianuarie), anul dinainte
+    foreach ([$y, $y - 1] as $year) {
+        if ($year < 2005) break; // BNR are fișiere anuale din 2005
+        $xml = bnrYear($year, $prev);
+        if ($xml === null) { $down = true; continue; }
+        $best = null;
+        preg_match_all('/<Cube date="(\d{4}-\d{2}-\d{2})">(.*?)<\/Cube>/s', $xml, $cubes, PREG_SET_ORDER);
+        foreach ($cubes as $c) {
+            if ($c[1] >= $date) continue;
+            if (preg_match('/<Rate currency="' . $cur . '"(?: multiplier="(\d+)")?>\s*(\d+(?:\.\d+)?)\s*<\/Rate>/', $c[2], $r)
+                && ($best === null || $c[1] > $best[0])) {
+                $best = [$c[1], $r[2], $r[1] ?? ''];
+            }
+        }
+        if ($best) {
+            $curs = $best[1];
+            if ($best[2] !== '' && $best[2] !== '1') {
+                if (!preg_match('/^10+$/', $best[2])) jsonExit(502, ['error' => 'Multiplicator BNR neașteptat']);
+                $curs = bnrShift($curs, strlen($best[2]) - 1);
+            }
+            jsonExit(200, ['moneda' => $cur, 'curs' => $curs, 'data' => $best[0]]);
+        }
+    }
+    if ($down) jsonExit(502, ['error' => 'BNR indisponibil']);
+    jsonExit(404, ['error' => "Fără curs BNR pentru $cur înainte de $date"]);
+}
+
+/** „1.3156” cu virgula mutată $k locuri la stânga („0.013156”), fără float. */
+function bnrShift($s, $k) {
+    $p = explode('.', $s . '.');
+    $digits = str_pad($p[0], $k + 1, '0', STR_PAD_LEFT) . $p[1];
+    $int = substr($digits, 0, strlen($digits) - strlen($p[1]) - $k);
+    $frac = rtrim(substr($digits, strlen($int)), '0');
+    return ltrim($int, '0') === '' ? '0' . ($frac !== '' ? ".$frac" : '') : ltrim($int, '0') . ($frac !== '' ? ".$frac" : '');
+}
+
+/**
+ * Fișierul anual BNR (text) sau null dacă nu e nici în cache, nici la BNR.
+ * Din cache fără întrebare dacă e complet pentru cerere: are deja cursul din $prev (ziua dinaintea facturii)
+ * sau e un an trecut descărcat după ce s-a încheiat. Altfel se cere din nou, cel mult o dată pe oră.
+ */
+function bnrYear($year, $prev) {
+    $dir = dirname(__FILE__) . '/temp/bnr/';
+    if (!file_exists($dir)) @mkdir($dir, 0755, true);
+    $file = $dir . "nbrfxrates$year.xml";
+    $tried = $dir . "nbrfxrates$year.try";
+    $xml = file_exists($file) ? (string) file_get_contents($file) : null;
+    if ($xml !== null) {
+        $last = preg_match_all('/<Cube date="(\d{4}-\d{2}-\d{2})"/', $xml, $m) ? max($m[1]) : '';
+        if ($last >= $prev || filemtime($file) >= mktime(0, 0, 0, 1, 1, $year + 1)) return $xml;
+    }
+    if (file_exists($tried) && time() - filemtime($tried) < 3600) return $xml;
+    @touch($tried);
+    $url = str_replace('{an}', $year, getenv('ANAF_BNR_URL') ?: 'https://curs.bnr.ro/files/xml/years/nbrfxrates{an}.xml');
+    $body = '';
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_FOLLOWLOCATION => true]);
+        $body = (string) curl_exec($ch);
+        $code = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        curl_close($ch);
+        if ($code >= 400) $body = '';
+    }
+    if (strpos($body, '<Cube date=') === false) return $xml; // BNR indisponibil: ce era în cache
+    file_put_contents($file . '.tmp', $body);
+    rename($file . '.tmp', $file);
+    return $body;
+}
+
 /** Validează structura XML și namespace-urile UBL. */
 function validateXML($xmlContent) {
     libxml_use_internal_errors(true);
@@ -216,6 +305,10 @@ if ($action === 'cif') {
 // Erorile din pagină: de la orice vizitator, deci tot înainte de verificarea IP
 if ($action === 'log') {
     handleJsLog();
+}
+// Cursul BNR: date publice, ca `cif`
+if ($action === 'bnr') {
+    handleBnr();
 }
 
 // === 4. Auth ================================================================

@@ -9,6 +9,7 @@ import { validateCIF } from './validation/cif.js?v=0.9-beta-70';
 import { validateIBAN } from './validation/iban.js?v=0.9-beta-70';
 import { runBRRules } from './validation/br-ro.js?v=0.9-beta-75';
 import { probeReceiver, sendErrorsTo, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-74';
+import { bnrFill, bnrCurrencyChanged, bnrTaxCurrencyTyped, bnrMarkManual } from './bnr.js?v=0.9-beta-77';
 import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-76';
 import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-70';
 
@@ -2041,7 +2042,19 @@ function populateBasicDetails(xmlDoc) {
     const taxCurrencyCode = getXMLValue(xmlDoc, 'cbc\\:TaxCurrencyCode, TaxCurrencyCode', '');
     
     document.querySelector('[name="documentCurrencyCode"]').value = documentCurrencyCode;
-    document.querySelector('[name="taxCurrencyCode"]').value = taxCurrencyCode;
+    const taxCurEl = document.querySelector('[name="taxCurrencyCode"]');
+    taxCurEl.value = taxCurrencyCode;
+    delete taxCurEl.dataset.auto;
+    _updateExchangeRateField();
+    // Cursul din XML (nu e scris în XML: TVA în moneda TVA / TVA în moneda facturii, 4 zecimale) e al omului
+    const rateEl = document.querySelector('[name="exchangeRate"]');
+    if (rateEl) {
+        const vatIn = (c) => parseStrict([...xmlDoc.querySelectorAll('TaxTotal > TaxAmount')]
+            .find(e => (e.getAttribute('currencyID') || '').toUpperCase() === c.toUpperCase())?.textContent);
+        const a = vatIn(documentCurrencyCode), b = vatIn(taxCurrencyCode);
+        rateEl.value = a && b && !a.eq(0) ? b.div(a).round(4, Big.roundHalfUp).toFixed(4) : '';
+        bnrMarkManual(rateEl);
+    }
     
     // Store original totals and display them
     storeOriginalTotals(xmlDoc);
@@ -3894,6 +3907,10 @@ function getExchangeRate(fromCurrency, toCurrency) {
 }
 
 // Update the invoice form to include exchange rate when tax currency is different
+// Cursul BNR completat prin cod: TVA în RON și erorile BR se recalculează (br-fresh.spec.ts)
+const _bnrFilled = () => { updateTotals(); _updateBRPanel(); };
+let _updateExchangeRateField = () => {};
+
 function addExchangeRateField() {
     const taxCurrencyInput = document.querySelector('[name="taxCurrencyCode"]');
     const documentCurrencyInput = document.querySelector('[name="documentCurrencyCode"]');
@@ -3910,8 +3927,8 @@ function addExchangeRateField() {
                 container.className = 'form-group';
                 container.innerHTML = `
                     <label class="form-label">Curs Valutar ${_escapeHtml(documentCurrency)}/${_escapeHtml(taxCurrency)}</label>
-                    <input type="number" class="form-input" name="exchangeRate" 
-                           step="0.0001" min="0" value="1" 
+                    <input type="number" class="form-input mono" name="exchangeRate" 
+                           step="0.0001" min="0" value="" 
                            data-change="refreshTotals()">
                 `;
                 taxCurrencyInput.parentNode.after(container);
@@ -3925,8 +3942,17 @@ function addExchangeRateField() {
         }
     }
 
-    taxCurrencyInput.addEventListener('input', updateExchangeRateVisibility);
-    documentCurrencyInput.addEventListener('input', updateExchangeRateVisibility);
+    _updateExchangeRateField = updateExchangeRateVisibility;
+    taxCurrencyInput.addEventListener('input', () => { bnrTaxCurrencyTyped(); updateExchangeRateVisibility(); });
+    // Monedă Factură în valută: Monedă TVA RON și cursul BNR (js/bnr.js)
+    documentCurrencyInput.addEventListener('input', () => {
+        bnrCurrencyChanged();
+        updateExchangeRateVisibility();
+        bnrFill({ force: true, onFilled: _bnrFilled });
+    });
+    document.addEventListener('input', (e) => { if (e.isTrusted && e.target.name === 'exchangeRate') bnrMarkManual(e.target); });
+    // Altă Dată a Emiterii: cursul noii date, doar dacă nu e scris de mână (Pikaday trimite și el 'change')
+    document.querySelector('[name="issueDate"]')?.addEventListener('change', () => bnrFill({ onFilled: _bnrFilled }));
     
     // Initial check
     updateExchangeRateVisibility();
@@ -5323,6 +5349,7 @@ window.generateNewInvoice = function({ keep = false } = {}) {
     if (!keep) addLineItem();
     mobileStartWizard();
     _updateBRPanel();
+    bnrFill({ force: true, onFilled: _bnrFilled }); // factură în valută: cursul pentru data de azi
     showToast(`Factură nouă creată: ${invoiceNumber}`, 'success', 'Contorul crește când salvezi XML-ul.');
 };
 

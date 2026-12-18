@@ -154,6 +154,14 @@ test.describe('erorile BR nu raman vechi dupa nicio actiune (desktop)', () => {
     await expectFresh(page, 'reducere');
   });
 
+  test('Curs BNR completat prin cod (factura in EUR)', async ({ page }) => {
+    await page.route(/receiver\.php\?action=bnr/, (r: any) => r.fulfill({ json: { moneda: 'EUR', curs: '4.9775', data: '2026-03-09' } }));
+    await openWithFixture(page);
+    await setField(page, 'documentCurrencyCode', 'EUR');
+    await expect(page.locator('[name="exchangeRate"]')).toHaveValue('4.9775');
+    await expectFresh(page, 'curs BNR');
+  });
+
   test('formular golit: fiecare camp are cel mult un mesaj (fara dubluri BR-01/BR-RO-003)', async ({ page }) => {
     await openApp(page);
     for (const n of ['invoiceNumber', 'documentCurrencyCode', 'supplierName', 'supplierVAT', 'supplierAddress', 'supplierCity',

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataSet xmlns="http://www.bnr.ro/xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.bnr.ro/xsd nbrfxrates.xsd">
+<Header><Publisher>National Bank of Romania</Publisher><PublishingDate>TEST</PublishingDate><MessageType>DR</MessageType></Header>
+<Body><Subject>Reference rates</Subject><OrigCurrency>RON</OrigCurrency>
+<Cube date="2025-12-30">
+<Rate currency="EUR">5.0900</Rate>
+<Rate currency="HUF" multiplier="100">1.3101</Rate>
+<Rate currency="USD">4.3500</Rate>
+</Cube>
+<Cube date="2025-12-31">
+<Rate currency="EUR">5.0985</Rate>
+<Rate currency="HUF" multiplier="100">1.3102</Rate>
+<Rate currency="USD">4.3600</Rate>
+</Cube>
+</Body></DataSet>

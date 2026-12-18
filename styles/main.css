@@ -3786,6 +3786,8 @@ body.is-offline :is(.anaf-cif-btn, #btnValidateAnaf, #btnPdfAnaf, .m-tool-anaf) 
 .cif-note__line { margin: 2px 0 0; font-size: 12px; line-height: 1.4; display: flex; align-items: baseline; gap: 6px; color: var(--text-muted); }
 .cif-note__line.is-warn { color: #92400e; }
 .cif-note__line.is-warn::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--warning); transform: translateY(-1px); }
+/* Curs BNR automat: rândul „BNR, 09.03.2026” sub Curs Valutar (docs/plan-curs-bnr.md) */
+.bnr-note { margin: 6px 0 0; font-size: 12px; line-height: 1.4; color: var(--text-muted); }
 
 /* Facturi: filele Emise / Primite, Importă… / Export ZIP (pe telefon în ⋯), fereastra după import, fișa primitei
    (docs/plan-import-export-zip.md, macheta 18.12.2026) */

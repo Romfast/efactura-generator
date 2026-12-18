@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataSet xmlns="http://www.bnr.ro/xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.bnr.ro/xsd nbrfxrates.xsd">
+<Header><Publisher>National Bank of Romania</Publisher><PublishingDate>TEST</PublishingDate><MessageType>DR</MessageType></Header>
+<Body><Subject>Reference rates</Subject><OrigCurrency>RON</OrigCurrency>
+<Cube date="2026-01-05">
+<Rate currency="EUR">5.0800</Rate>
+<Rate currency="HUF" multiplier="100">1.3200</Rate>
+<Rate currency="USD">4.3700</Rate>
+</Cube>
+<Cube date="2026-03-06">
+<Rate currency="EUR">5.0941</Rate>
+<Rate currency="HUF" multiplier="100">1.3150</Rate>
+<Rate currency="USD">4.4000</Rate>
+</Cube>
+<Cube date="2026-03-09">
+<Rate currency="EUR">4.9775</Rate>
+<Rate currency="HUF" multiplier="100">1.3156</Rate>
+<Rate currency="USD">4.4100</Rate>
+</Cube>
+<Cube date="2026-03-10">
+<Rate currency="EUR">4.9800</Rate>
+<Rate currency="HUF" multiplier="100">1.3160</Rate>
+<Rate currency="USD">4.4200</Rate>
+</Cube>
+<Cube date="2026-03-13">
+<Rate currency="EUR">5.0001</Rate>
+<Rate currency="HUF" multiplier="100">1.3029</Rate>
+<Rate currency="USD">4.4300</Rate>
+</Cube>
+<Cube date="2026-03-16">
+<Rate currency="EUR">5.0100</Rate>
+<Rate currency="HUF" multiplier="100">1.3030</Rate>
+<Rate currency="USD">4.4400</Rate>
+</Cube>
+</Body></DataSet>

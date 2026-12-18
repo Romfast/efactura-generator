@@ -1,7 +1,7 @@
 import { test, expect } from '../helpers/test';
 import {
   localOnly, openApp, openWithFixture, fx, getField, setField, saveXml, savedXml, xmlTexts, xmlQuery, readTotals, recalc, reveal,
-  newInvoiceFilled, addLine, fillHeader, fillParty, loadXmlFile, SUPPLIER_TEST, CUSTOMER_TEST,
+  newInvoiceFilled, addLine, fillHeader, fillParty, loadXmlFile, SUPPLIER_TEST, CUSTOMER_TEST, mockBnr,
 } from '../helpers/ui';
 import * as fs from 'fs';
 
@@ -105,6 +105,7 @@ test.describe('antet factura: tip, numar, moneda -> XML', () => {
   }
 
   test('numar factura si moneda editate: ajung in XML (moneda cu majuscule)', async ({ page }) => {
+    await mockBnr(page); // valută → Monedă TVA RON + curs BNR (beta-77)
     await newInvoiceFilled(page);
     await fillHeader(page, { number: 'FV-2026-77', currency: 'eur' });
     const xml = await savedXml(page);

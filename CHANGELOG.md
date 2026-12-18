@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9-beta-77 - 18.12.2026
+
+### Added
+- **Curs BNR automat** (`docs/plan-curs-bnr.md`, macheta https://claude.ai/artifact/24maupYJxsc49K6SUHRB9L, varianta A). Monedă Factură în valută → Monedă TVA devine RON singură (BR-RO-030) și cursul se completează cu ultimul curs BNR publicat **înainte** de Data Emiterii (art. 290 Cod fiscal: factură din 10.03 → cursul din 09.03, luni → cel de vineri). Sub câmp, rândul mic „BNR, 09.03.2026”. Scris de mână, cursul rămâne al omului și rândul dispare. Altă Dată a Emiterii → cursul noii date (doar dacă era din BNR). Înapoi la RON → Monedă TVA se golește dacă fusese pusă automat. Factură Nouă păstrând o factură în valută → cursul de azi.
+- `receiver.php?action=bnr&data=AAAA-LL-ZZ&moneda=EUR` (fără autentificare, ca `cif`): fișierul anual BNR păstrat în `temp/bnr/`, cerut din nou cel mult o dată pe oră; HUF/JPY (multiplicator 100) → cursul pentru o unitate, fără float. 400 / 404 / 502. `ANAF_BNR_URL` schimbă sursa (teste).
+- Subsolul „Date și confidențialitate”: rândul **Curs BNR** (data facturii și moneda, prin `receiver.php`, la BNR).
+
+### Fixed
+- XML încărcat cu Monedă TVA diferită: câmpul Curs Valutar nu apărea, iar la salvare TVA-ul în RON ieșea egal cu cel în valută (curs 1). Acum câmpul apare cu cursul din XML (TVA RON / TVA, 4 zecimale), fără cerere la BNR.
+
+### Modifications
+- Câmpul Curs Valutar pornește gol (nu 1); fără `receiver.php` (GitHub Pages) sau la eroare rămâne de completat de mână, fără mesaj.
+
 ## 0.9-beta-76 - 18.12.2026
 
 ### Added

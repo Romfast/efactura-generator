@@ -1,10 +1,12 @@
 import { test, expect } from '../helpers/test';
 import { localOnly, openWithFixture, saveXml, xmlQuery, xmlTexts, setField, readTotals } from '../helpers/app';
+import { mockBnr } from '../helpers/ui';
 
 localOnly(test);
 
 test.describe('moneda factura si curs valutar', () => {
   test('EUR: currencyID EUR pe toate sumele din XML, DocumentCurrencyCode EUR', async ({ page }) => {
+    await mockBnr(page); // valută → Monedă TVA RON + curs BNR (beta-77)
     await openWithFixture(page);
     await setField(page, 'documentCurrencyCode', 'EUR');
     const { xml, alerts } = await saveXml(page);
@@ -12,18 +14,21 @@ test.describe('moneda factura si curs valutar', () => {
     expect(await xmlTexts(page, xml, 'Invoice > DocumentCurrencyCode')).toEqual(['EUR']);
     const amounts = [
       'LegalMonetaryTotal > PayableAmount', 'LegalMonetaryTotal > TaxExclusiveAmount',
-      'TaxTotal > TaxAmount', 'TaxSubtotal > TaxableAmount', 'InvoiceLine > LineExtensionAmount', 'Price > PriceAmount',
+      'TaxSubtotal > TaxableAmount', 'InvoiceLine > LineExtensionAmount', 'Price > PriceAmount',
     ];
     for (const sel of amounts) {
       const nodes = await xmlQuery(page, xml, sel);
       expect(nodes.length, sel).toBeGreaterThan(0);
       for (const n of nodes) expect(n.attrs.currencyID, sel).toBe('EUR');
     }
+    // BR-RO-030: al doilea TaxTotal, TVA în RON (47.50 × 4.9775 = 236.43)
+    expect((await xmlQuery(page, xml, 'Invoice > TaxTotal > TaxAmount')).map(n => n.attrs.currencyID)).toEqual(['EUR', 'RON']);
     // suma nu se schimba doar pentru ca s-a schimbat moneda
     expect(await xmlTexts(page, xml, 'LegalMonetaryTotal > PayableAmount')).toEqual(['297.50']);
   });
 
   test('minusculele din moneda se scriu cu majuscule in XML', async ({ page }) => {
+    await mockBnr(page);
     await openWithFixture(page);
     await setField(page, 'documentCurrencyCode', 'usd');
     const { xml } = await saveXml(page);

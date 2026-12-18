@@ -94,6 +94,11 @@ export async function mockReceiver(page: Page, handlers: { validate?: object; ci
   if (handlers.cif) await page.route(/receiver\.php\?action=cif/, r => r.fulfill({ json: handlers.cif }));
 }
 
+/** receiver.php?action=bnr simulat: orice dată și monedă → cursul dat (Curs BNR automat, docs/plan-curs-bnr.md). */
+export async function mockBnr(page: Page, curs = '4.9775', data = '2026-03-09') {
+  await page.route(/receiver\.php\?action=bnr/, r => r.fulfill({ json: { moneda: new URL(r.request().url()).searchParams.get('moneda'), curs, data } }));
+}
+
 /** Salveaza si intoarce XML-ul parsat ca text; scurtatura pentru verificari pe continut. */
 export async function savedXml(page: Page): Promise<string> {
   const r = await saveXml(page);

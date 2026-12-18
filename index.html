@@ -7,7 +7,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' blob:">
     <title>Editor Factură Electronică</title>
     <link rel="stylesheet" href="./js/vendor/pikaday.min.css">
-    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-76">
+    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-77">
     <link rel="shortcut icon" href="./favicon.ico" type="image/x-icon" />
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
@@ -396,7 +396,7 @@
         </div>
 
         <footer class="app-footer">
-            <span id="app-version">v0.9-beta-76</span>
+            <span id="app-version">v0.9-beta-77</span>
             <div class="footer-brand">
                 <a href="https://romfast.ro" target="_blank" rel="noopener" class="footer-logo-link" title="romfast.ro">
                     <img src="./assets/romfast_logo.png" alt="Romfast" class="footer-logo">
@@ -409,9 +409,10 @@
                     <tr><th>Facturi, clienți, produse, ciornă</th><td>Se salvează doar în acest browser.</td></tr>
                     <tr><th>Încarcă XML, Salvează XML, Backup, Sincronizare</th><td>Fișierele se citesc și se salvează doar pe calculatorul tău (Sincronizare: în folderul ales de tine).</td></tr>
                     <tr class="if-receiver"><th>Caută (CIF)</th><td>Trimite CIF-ul la ANAF prin <span class="receiver-url"></span>. Nu se rețin date.</td></tr>
+                    <tr class="if-receiver"><th>Curs BNR</th><td>La facturile în valută trimite data facturii și moneda la BNR prin <span class="receiver-url"></span>. Nu se rețin date.</td></tr>
                     <tr class="if-receiver"><th>Validare ANAF, PDF ANAF</th><td>Trimit factura (XML) la ANAF prin <span class="receiver-url"></span>. Nu se rețin date.</td></tr>
                     <tr class="if-receiver"><th>Erori din pagină</th><td>Mesajul erorii, locul din cod, versiunea și browserul ajung la <span class="receiver-url"></span>, ca să le reparăm. Factura nu se trimite.</td></tr>
-                    <tr class="if-no-receiver"><th>Caută (CIF), Validare ANAF, PDF ANAF</th><td>Indisponibile aici: pagina nu are <code>receiver.php</code> (serverul care le trimite la ANAF).</td></tr>
+                    <tr class="if-no-receiver"><th>Caută (CIF), Curs BNR, Validare ANAF, PDF ANAF</th><td>Indisponibile aici: pagina nu are <code>receiver.php</code> (serverul care le trimite la ANAF și BNR).</td></tr>
                 </table>
                 <p class="if-receiver">Altceva nu se trimite nicăieri.</p>
                 <p class="if-no-receiver">Nu se trimite nimic nicăieri.</p>
@@ -420,7 +421,7 @@
     </div>
 
     <script src="./js/vendor/pikaday.min.js"></script>
-    <script type="module" src="./js/script.js?v=0.9-beta-76"></script> 
+    <script type="module" src="./js/script.js?v=0.9-beta-77"></script> 
 
 
 </body>

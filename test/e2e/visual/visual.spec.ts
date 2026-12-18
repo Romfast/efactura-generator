@@ -33,6 +33,17 @@ async function expectToggleLikeButton(page: any) {
   await expect(page.getByText('ca pe bonul fiscal')).toHaveCount(0);
 }
 
+/** receiver.php?action=bnr simulat (Curs BNR automat, docs/plan-curs-bnr.md). */
+const mockBnr = (page: any) => page.route(/receiver\.php\?action=bnr/, (r: any) =>
+  r.fulfill({ json: { moneda: 'EUR', curs: '4.9775', data: '2026-03-09' } }));
+
+/** Factură în EUR: Monedă TVA RON și cursul BNR cu rândul „BNR, 09.03.2026”. */
+async function eurWithBnr(page: any) {
+  await setField(page, 'documentCurrencyCode', 'EUR');
+  await expect(page.locator('#exchangeRateContainer .bnr-note')).toHaveText('BNR, 09.03.2026');
+  await page.locator('h1').first().click();
+}
+
 // Asezare in pagina, fara capturi de referinta: fiecare shot() verifica suprapuneri, iesiri din ecran,
 // butoane taiate si etichete fara camp (helpers/visual.ts) si salveaza captura in visual-shots/ pentru privit.
 // Ruleaza la fel pe orice calculator (Windows/Linux). Ceas inghetat (15.03.2026), viewport 1280x900.
@@ -137,6 +148,13 @@ test.describe('modale, meniuri, panouri', () => {
     expect(box!.y).toBeGreaterThanOrEqual(0);
     expect(box!.y + box!.height).toBeLessThanOrEqual(650);
     await shot(page, 'meniu-tipareste-deasupra');
+  });
+
+  test('curs BNR automat: factura in EUR, Detalii Factura', async ({ page, context }) => {
+    await mockBnr(page);
+    await openStableWithFixture(page, context);
+    await eurWithBnr(page);
+    await shot(page.locator('.invoice-details'), 'curs-bnr-detalii');
   });
 
   test('Date si confidentialitate deschis in subsol', async ({ page, context }) => {
@@ -309,6 +327,15 @@ test.describe('previzualizare tiparire', () => {
 test.describe('mobil 390x844', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
+  test('curs BNR automat: pasul Document in EUR (mobil 390)', async ({ page, context }) => {
+    await mockBnr(page);
+    await openStable(page, context);
+    await page.getByRole('button', { name: 'Factură Nouă' }).tap();
+    await eurWithBnr(page);
+    await page.locator('.toast').evaluateAll((els: Element[]) => els.forEach(e => e.remove()));
+    await shot(page.locator('[data-m-sec="doc"]'), 'mobil-curs-bnr');
+  });
+
   test('Date si confidentialitate deschis in subsol (mobil 390)', async ({ page, context }) => {
     await mockReceiver(page);
     await openStable(page, context);
@@ -389,6 +416,15 @@ test.describe('mobil 412x915', () => {
   test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
   const CIF = { found: true, cui: 1879855, denumire: 'ROMFAST SRL', nrRegCom: 'J13/626/1991', tvaActiv: true,
     strada: 'Bld. Mamaia 17', adresa: 'BLD. MAMAIA 17, CONSTANTA', oras: 'CONSTANTA', judetCod: 'RO-CT', codPostal: '900000' };
+
+  test('curs BNR automat: pasul Document in EUR (mobil 412)', async ({ page, context }) => {
+    await mockBnr(page);
+    await openStable(page, context);
+    await page.getByRole('button', { name: 'Factură Nouă' }).tap();
+    await eurWithBnr(page);
+    await page.locator('.toast').evaluateAll((els: Element[]) => els.forEach(e => e.remove()));
+    await shot(page.locator('[data-m-sec="doc"]'), 'mobil412-curs-bnr');
+  });
 
   test('Factura Noua: pasul Document cu ⚙ langa numar; Numerotare (mobil 412)', async ({ page, context }) => {
     await openStable(page, context);
