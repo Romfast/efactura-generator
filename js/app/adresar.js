@@ -9,8 +9,8 @@
 // ponytail: syncAdresar citește toate facturile la fiecare salvare; sub ~5.000 e instant,
 // peste: actualizare doar pentru clientul și produsele facturii salvate.
 
-import { tx, req, getMeta, customerKeyOf, uuid } from './db.js?v=0.9-beta-68';
-import { Big } from '../numeric.js?v=0.9-beta-68';
+import { tx, req, getMeta, customerKeyOf, uuid } from './db.js?v=0.9-beta-69';
+import { Big } from '../numeric.js?v=0.9-beta-69';
 
 /** Câmpurile clientului din formular (`customer` + nume), în ordinea în care se completează. */
 export const CUSTOMER_FIELDS = ['Name', 'VAT', 'CompanyId', 'Address', 'Country', 'CountrySubentity', 'City', 'Phone', 'ContactName', 'Email'];

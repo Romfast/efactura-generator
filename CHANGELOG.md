@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-69 - 18.12.2026
+
+### Changed
+- Telefon, pasul Verificare: Tipărește, PDF, Validare ANAF și PDF ANAF sunt iconițe cu nume în bara de jos, deasupra lui Salvează · Generează XML (macheta M2, https://claude.ai/artifact/D95wAWQsiR9nyhBHbzVyoc). Cardul cu totalul rămâne doar cu cifrele; meniul Tipărește se deschide deasupra barei. Pe ceilalți pași bara e ca înainte; pe Verificare nu mai e „Înapoi” (se merge din file).
+
 ## 0.9-beta-68 - 18.12.2026
 
 ### Fixed

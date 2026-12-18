@@ -2,18 +2,18 @@
 // Încărcat de script.js cu import(); orice eroare aici lasă editorul să meargă ca înainte.
 // Legătura cu editorul: evenimentele efactura:xml-saved / efactura:invoice-loaded și window.efacturaApi.
 
-import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast, count } from './db.js?v=0.9-beta-68';
-import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-68';
-import { saveBackup, buildBackup, readBackup, previewRestore, restore, storageInfo, supplierCui } from './backup.js?v=0.9-beta-68';
-import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-68';
-import { initList, showList, hideList, refreshList, openInvoice, okToReplace } from './list.js?v=0.9-beta-68';
-import { syncAdresar, backfillAdresar, refreshAdresar, fillCustomer } from './adresar.js?v=0.9-beta-68';
-import { initClients, showClients, showClient, hideClients, refreshClients } from './clients.js?v=0.9-beta-68';
-import { initProducts, showProducts, showProduct, hideProducts, refreshProducts, suggestProducts } from './products.js?v=0.9-beta-68';
-import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-68';
-import { payStateOf, toggleSpv, openPay } from './payments.js?v=0.9-beta-68';
-import { initRecurring, linkOnSave, afterSave, checkDue, repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-68';
-import { format2 } from '../numeric.js?v=0.9-beta-68';
+import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast, count } from './db.js?v=0.9-beta-69';
+import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-69';
+import { saveBackup, buildBackup, readBackup, previewRestore, restore, storageInfo, supplierCui } from './backup.js?v=0.9-beta-69';
+import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-69';
+import { initList, showList, hideList, refreshList, openInvoice, okToReplace } from './list.js?v=0.9-beta-69';
+import { syncAdresar, backfillAdresar, refreshAdresar, fillCustomer } from './adresar.js?v=0.9-beta-69';
+import { initClients, showClients, showClient, hideClients, refreshClients } from './clients.js?v=0.9-beta-69';
+import { initProducts, showProducts, showProduct, hideProducts, refreshProducts, suggestProducts } from './products.js?v=0.9-beta-69';
+import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-69';
+import { payStateOf, toggleSpv, openPay } from './payments.js?v=0.9-beta-69';
+import { initRecurring, linkOnSave, afterSave, checkDue, repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-69';
+import { format2 } from '../numeric.js?v=0.9-beta-69';
 
 const BACKUP_DAYS = 7;
 const SNOOZE_MS = 24 * 3600 * 1000;

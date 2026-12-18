@@ -284,6 +284,7 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | F6 | Telefon: prima deschidere pornește în pași, pe Document (beta-68) | `app-factura-noua.spec.ts` „prima deschidere pe telefon” |
 | F7 | Telefon 412: sugestia de produs cu client lung încape în ecran, denumirea întreagă (beta-68) | `app-adresar.spec.ts` „telefon 412: sugestia de produs” |
 | F8 | Telefon: bifa „Prețuri cu TVA inclus” pe Articole nu ascunde bara cu „Continuă” (beta-68) | `app-factura-noua.spec.ts` „bara de jos rămâne după o bifă” |
+| F9 | Telefon, Verificare: iconițele Tipărește · PDF · Validare · PDF ANAF în bara de jos fac ce făceau butoanele din card; meniul în ecran, deasupra barei; pe alți pași nu apar (beta-69) + așezare 390/412 `bara-verificare` | `app-factura-noua.spec.ts` „M2”, `visual.spec.ts` „bara de jos pe Verificare” |
 
 ## Verificare de asezare (visual/visual.spec.ts)
 

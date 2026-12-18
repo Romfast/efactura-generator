@@ -2,9 +2,9 @@
 // Soldul, scadența și „restantă” se calculează la afișare; în memorie se scriu doar `invoices.anaf` și `payments`.
 // Sumele doar cu Big; o încasare = { id, invoiceId, date: yyyy-mm-dd, amount: „123.45”, method: '', doc: '' }.
 
-import { tx, req, getAll, uuid, broadcast } from './db.js?v=0.9-beta-68';
-import { esc } from './ui.js?v=0.9-beta-68';
-import { Big, format2, parseStrict } from '../numeric.js?v=0.9-beta-68';
+import { tx, req, getAll, uuid, broadcast } from './db.js?v=0.9-beta-69';
+import { esc } from './ui.js?v=0.9-beta-69';
+import { Big, format2, parseStrict } from '../numeric.js?v=0.9-beta-69';
 
 const pad = (n) => String(n).padStart(2, '0');
 export const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

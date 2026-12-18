@@ -3666,3 +3666,25 @@ body.app-view-list .header .button-danger { display: none !important; }
     .description-wrapper > .catalog-dropdown { left: 0; right: 0; min-width: 0; }
     .catalog-dropdown-item.has-price .catalog-item-name { white-space: normal; overflow-wrap: anywhere; }
 }
+
+/* beta-69: pe telefon, pasul Verificare: Tipărește · PDF · Validare · PDF ANAF ca iconițe în bara de jos (macheta M2) */
+.m-bar-tools { display: none; }
+@media (max-width: 720px) {
+    body.m-wiz[data-m-step="5"] .m-bar { flex-wrap: wrap; row-gap: 4px; padding-top: 4px; }
+    body.m-wiz[data-m-step="5"] .m-bar-tools { display: flex; flex: 0 0 100%; }
+    body.m-wiz[data-m-step="5"] .m-bar-back { display: none; }
+    body.m-wiz[data-m-step="5"] { padding-bottom: calc(var(--m-bar-h) + 56px); }
+    .m-bar-tools button {
+        flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+        min-height: 44px; padding: 4px 0; background: none; border: 0; border-radius: var(--radius-sm);
+        font: inherit; font-size: 11px; color: var(--text-muted); cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    .m-bar-tools button:active { background: var(--surface-muted); }
+    .m-bar-tools .m-tool-anaf { color: var(--success, #15803d); }
+    .m-bar-tools svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    body:has(.actions-menu-anaf[hidden]) .m-tool-anaf { display: none; }
+    /* în card rămân doar cifrele; meniul Tipărește se deschide deasupra barei */
+    .doc-actions { margin-top: 0; gap: 0; }
+    .doc-actions-row > .button, #btnPrintMenu { display: none; }
+    #printMenu { position: fixed; left: 8px; right: 8px; top: auto; bottom: calc(var(--m-bar-h) + 64px); }
+}

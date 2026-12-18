@@ -7,7 +7,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' blob:">
     <title>Editor Factură Electronică</title>
     <link rel="stylesheet" href="./js/vendor/pikaday.min.css">
-    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-68">
+    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-69">
     <link rel="shortcut icon" href="./favicon.ico" type="image/x-icon" />
 </head>
 <body>
@@ -379,6 +379,12 @@
         </form>
 
         <div class="m-bar">
+            <div class="m-bar-tools">
+                <button type="button" data-m-proxy="btnPrintMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>Tipărește</button>
+                <button type="button" data-m-proxy="btnDownloadPDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/></svg>PDF</button>
+                <button type="button" class="m-tool-anaf" data-m-proxy="btnValidateAnaf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM8.5 12l2.5 2.5 4.5-5"/></svg>Validare</button>
+                <button type="button" class="m-tool-anaf" data-m-proxy="btnPdfAnaf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6"/></svg>PDF ANAF</button>
+            </div>
             <button type="button" class="button button-secondary m-bar-back" data-label="Înapoi" aria-label="Înapoi"></button>
             <span class="m-bar-total mono"></span>
             <button type="button" class="m-bar-err" aria-controls="br-panel"></button>
@@ -388,7 +394,7 @@
         </div>
 
         <footer class="app-footer">
-            <span id="app-version">v0.9-beta-68</span>
+            <span id="app-version">v0.9-beta-69</span>
             <div class="footer-brand">
                 <a href="https://romfast.ro" target="_blank" rel="noopener" class="footer-logo-link" title="romfast.ro">
                     <img src="./assets/romfast_logo.png" alt="Romfast" class="footer-logo">
@@ -399,7 +405,7 @@
     </div>
 
     <script src="./js/vendor/pikaday.min.js"></script>
-    <script type="module" src="./js/script.js?v=0.9-beta-68"></script> 
+    <script type="module" src="./js/script.js?v=0.9-beta-69"></script> 
 
 
 </body>

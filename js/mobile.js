@@ -1,7 +1,7 @@
 // Ergonomie: bară jos, foaie de erori, „Mai multe” (mobil ≤720px), plus comun cu desktopul:
 // lista TVA combinată (tip + cotă) a articolului și secțiunile opționale goale afișate ca cipuri.
 // Modulul doar comută clase/atribute; nu păstrează referințe la elemente (formularul se reconstruiește).
-import { getRaw, setRaw, format2, formatDp, DP_RATE } from './numeric.js?v=0.9-beta-68';
+import { getRaw, setRaw, format2, formatDp, DP_RATE } from './numeric.js?v=0.9-beta-69';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -403,6 +403,13 @@ document.addEventListener('input', (e) => {
 document.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#vatBreakdown > h3, [data-m-sec] > .section-title')) { e.preventDefault(); e.target.click(); }
 });
+
+// Bara de jos pe Verificare: iconițele trimit clicul la butoanele din card (același meniu, aceleași acțiuni).
+// Pe buton, nu pe document: meniul Tipărește se închide la orice clic din afara lui.
+$$('[data-m-proxy]').forEach(b => b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.getElementById(b.dataset.mProxy)?.click();
+}));
 
 // La pornire pe mobil: pașii, de la Document (o factură încărcată trece apoi pe Verificare prin mobileAfterLoad).
 // Pe desktop: acordeonul, fără efect vizual.

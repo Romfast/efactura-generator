@@ -8,8 +8,13 @@ import { seedDb, waitDraft, openBackupDialog, pickBackup, xmlWithNumber, waitInv
 import * as fs from 'fs';
 
 /** Logo + certificări încărcate prin fereastra din meniul „Tipărește / PDF”; fereastra rămâne deschisă. */
+async function openPrintMenu(page: any) {
+  const icon = page.locator('.m-bar-tools button', { hasText: 'Tipărește' });
+  if (await icon.isVisible()) await icon.click(); else await page.locator('#btnPrintMenu').click();
+}
+
 async function uploadBranding(page: any, certs = 4) {
-  await page.locator('#btnPrintMenu').click();
+  await openPrintMenu(page);
   await page.locator('#btnBranding').click();
   await page.locator('#branding-file-logo').setInputFiles(logoBmp());
   await expect(page.locator('#branding-logo img')).toBeVisible();
@@ -313,7 +318,6 @@ test.describe('mobil 390x844', () => {
 
   test('fereastra Logo si certificari (mobil 390)', async ({ page, context }) => {
     await openStableWithFixture(page, context);
-    await page.locator('#btnPrintMenu').scrollIntoViewIfNeeded();
     await uploadBranding(page, 6);
     await shot(page, 'mobil-dialog-logo-certificari');
   });
@@ -330,8 +334,7 @@ test.describe('mobil 390x844', () => {
 
   test('totaluri + meniul Tipareste (mobil)', async ({ page, context }) => {
     await openStableWithFixture(page, context);
-    await page.locator('#btnPrintMenu').scrollIntoViewIfNeeded();
-    await page.locator('#btnPrintMenu').click();
+    await openPrintMenu(page);
     await expect(page.locator('#printMenu')).toBeVisible();
     await shot(page, 'mobil-totaluri-tipareste');
   });
@@ -398,15 +401,13 @@ test.describe('mobil 412x915', () => {
 
   test('meniul Tipareste / PDF se deschide de jos (mobil 412)', async ({ page, context }) => {
     await openStableWithFixture(page, context);
-    await page.locator('#btnPrintMenu').scrollIntoViewIfNeeded();
-    await page.locator('#btnPrintMenu').click();
+    await openPrintMenu(page);
     await expect(page.locator('#printMenu')).toBeVisible();
     await shot(page, 'mobil412-meniu-tipareste');
   });
 
   test('fereastra Logo si certificari (mobil 412)', async ({ page, context }) => {
     await openStableWithFixture(page, context);
-    await page.locator('#btnPrintMenu').scrollIntoViewIfNeeded();
     await uploadBranding(page, 6);
     await shot(page, 'mobil412-dialog-logo-certificari');
   });
@@ -792,6 +793,28 @@ for (const [label, vp, pre] of [
       await expect(page.locator('[data-band="rec-run"]')).toContainText('Recurente: 1 din 2');
       await page.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll('.toast').forEach(e => e.remove()); });
       await shot(page, `${pre}recurente-1-din-2`);
+    });
+  });
+}
+
+// beta-69: Tipărește · PDF · Validare · PDF ANAF ca iconițe în bara de jos, pe Verificare (macheta M2)
+for (const [label, vp, pre] of [
+  ['mobil 390x844', { width: 390, height: 844 }, 'mobil-'],
+  ['mobil 412x915', { width: 412, height: 915 }, 'mobil412-'],
+] as const) {
+  test.describe(`bara de jos pe Verificare: ${label}`, () => {
+    test.use({ viewport: vp, hasTouch: true, isMobile: true });
+    test('iconițele, apoi meniul Tipărește deschis deasupra barei', async ({ page, context }) => {
+      await mockReceiver(page);
+      await openStableWithFixture(page, context);
+      await page.locator('.m-bar-store').tap();
+      await expect(page.locator('.m-bar-tools .m-tool-anaf').first()).toBeVisible();
+      await page.evaluate(() => { document.querySelectorAll('.toast').forEach(t => t.remove()); window.scrollTo(0, document.body.scrollHeight); });
+      await waitFonts(page);
+      await shot(page, `${pre}bara-verificare`);
+      await page.locator('.m-bar-tools button', { hasText: 'Tipărește' }).tap();
+      await expect(page.locator('#printMenu')).toBeVisible();
+      await shot(page, `${pre}bara-verificare-tiparire`);
     });
   });
 }
