@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9-beta-75 - 18.12.2026
+
+### Added
+- Subsolul **„Date și confidențialitate”** (decis 17.12.2026, `docs/analiza-server-spv.md`): un clic deschide sub subsol ce rămâne în browser (facturi, clienți, produse, ciornă; fișierele, Backup, Sincronizare) și ce trimite fiecare buton (Caută CIF, Validare/PDF ANAF, erorile din pagină), cu adresa reală a `receiver.php`. Pe GitHub Pages: „Indisponibile aici” și „Nu se trimite nimic nicăieri”.
+
+### Fixed
+- TVA în moneda TVA (XML și tipărire) rotunjit exact cu `Big`: 47.50 × 4.0100 = 190.48 (era 190.47 cu `Number`).
+- Tipărirea compactă: reducerea / taxa sub 1 leu (ex. 0,50) nu mai e ascunsă.
+- Meniul PDF ▾ cu pagina derulată la capăt (laptop): se deschide deasupra, întreg pe ecran; jumătatea de jos (Standard / Compact, Model) nu se putea alege.
+- Sugestiile (catalog la Denumire, adresar la client) nu se mai deschid după ieșirea din câmp: pe un calculator încărcat lista rămânea peste „Detalii Suplimentare”.
+
+### Changed
+- Fără `parseFloat` în `js/`: totul prin `numeric.js` (`parseStrict` / `Big`). `test/reguli.sh` (în `test/run.sh` și pe GitHub) pică dacă reapare `parseFloat(` sau dacă `js/vendor/` trece de 256 KB gzip (azi 181 KB).
+
 ## 0.9-beta-74 - 18.12.2026
 
 ### Added

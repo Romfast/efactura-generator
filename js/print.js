@@ -6,8 +6,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 
 // șabloanele de tipărire (relative la pagină); js/app/pwa.js le păstrează și pentru folosirea fără internet
 export const TEMPLATES = {
-    standard: './templates/print.html?v=0.9-beta-70',
-    compact: './templates/print-compact.html?v=0.9-beta-70'
+    standard: './templates/print.html?v=0.9-beta-75',
+    compact: './templates/print-compact.html?v=0.9-beta-75'
 };
 
 export class InvoicePrintHandler {

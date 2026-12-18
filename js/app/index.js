@@ -15,7 +15,7 @@ import { band, removeBand, daysSince, esc } from './ui.js?v=0.9-beta-70';
 import { payStateOf, toggleSpv, openPay } from './payments.js?v=0.9-beta-72';
 import { initRecurring, linkOnSave, afterSave, checkDue, repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-72';
 import { format2 } from '../numeric.js?v=0.9-beta-70';
-import { initPwa } from './pwa.js?v=0.9-beta-72';
+import { initPwa } from './pwa.js?v=0.9-beta-75';
 
 const BACKUP_DAYS = 7;
 const SNOOZE_MS = 24 * 3600 * 1000;
