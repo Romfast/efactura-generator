@@ -330,9 +330,7 @@ function setupInlineEditing(element) {
 function updateTotalDisplay(elementId, value) {
     const element = document.getElementById(elementId);
     if (element) {
-        // Convertim la număr folosind parseFloat pentru a evita probleme de truncare
-        const numValue = parseFloat(value);
-        element.textContent = formatter.formatCurrency(numValue);
+        element.textContent = formatter.formatCurrency(formatter.parseNumber(value));
     }
 }
 
@@ -369,7 +367,7 @@ function displayTotals(totals) {
                 const [rate, type] = key.split('-');
                 const ex = kept.get(key) || {};
                 addVATBreakdownRow(
-                    parseFloat(rate),
+                    formatter.parseNumber(rate),
                     data.baseAmount,
                     data.vatAmount,
                     type,
@@ -380,7 +378,7 @@ function displayTotals(totals) {
             });
         }
         manualRows.forEach(m => {
-            addVATBreakdownRow(parseFloat(m.rate), m.base, m.amount, m.type, m.id, m.code, m.reason);
+            addVATBreakdownRow(formatter.parseNumber(m.rate), m.base, m.amount, m.type, m.id, m.code, m.reason);
             document.getElementById(m.id).dataset.manual = '1';
         });
     }
@@ -1268,7 +1266,7 @@ function validateForm(silent = false) {
     
     if (taxCurrencyCode && taxCurrencyCode !== documentCurrencyCode) {
         const exchangeRate = document.querySelector('[name="exchangeRate"]');
-        if (!exchangeRate || !exchangeRate.value || parseFloat(exchangeRate.value) <= 0) {
+        if (!exchangeRate || !exchangeRate.value || parseStrictOr(exchangeRate.value).lte(0)) {
             exchangeRate.classList.add('invalid');
             isValid = false;
             if (!firstInvalidField) {
@@ -2403,7 +2401,7 @@ function populateLineItems(xmlDoc) {
         if (allowanceCharge) {
             const chargeIndicator = getXMLValue(allowanceCharge, 'cbc\\:ChargeIndicator, ChargeIndicator');
             if (chargeIndicator === 'false') {
-                lineDiscount = parseFloat(getXMLValue(allowanceCharge, 'cbc\\:Amount, Amount', '0'));
+                lineDiscount = formatter.parseNumber(getXMLValue(allowanceCharge, 'cbc\\:Amount, Amount', '0'));
                 discountReasonCode = getXMLValue(allowanceCharge, 'cbc\\:AllowanceChargeReasonCode, AllowanceChargeReasonCode', '');
             }
         }
@@ -2552,11 +2550,11 @@ function parseAllowanceCharges(xmlDoc) {
                     isCharge: getXMLValue(ac, 'cbc\\:ChargeIndicator, ChargeIndicator') === 'true',
                     reasonCode: reasonCode,
                     reason: getXMLValue(ac, 'cbc\\:AllowanceChargeReason, AllowanceChargeReason'),
-                    amount: parseFloat(amount) || 0,
-                    baseAmount: parseFloat(getXMLValue(ac, 'cbc\\:BaseAmount, BaseAmount')) || 0,
-                    vatRate: parseFloat(getXMLValue(ac, 'cac\\:TaxCategory cbc\\:Percent, TaxCategory Percent')) || 0,
+                    amount: formatter.parseNumber(amount),
+                    baseAmount: formatter.parseNumber(getXMLValue(ac, 'cbc\\:BaseAmount, BaseAmount')),
+                    vatRate: formatter.parseNumber(getXMLValue(ac, 'cac\\:TaxCategory cbc\\:Percent, TaxCategory Percent')),
                     vatTypeId: getXMLValue(ac, 'cac\\:TaxCategory cbc\\:ID, TaxCategory ID', 'S'),
-                    multiplierFactorNumeric: parseFloat(getXMLValue(ac, 'cbc\\:MultiplierFactorNumeric, MultiplierFactorNumeric')) || 0
+                    multiplierFactorNumeric: formatter.parseNumber(getXMLValue(ac, 'cbc\\:MultiplierFactorNumeric, MultiplierFactorNumeric'))
                 };
                 charges.push(charge);
             }
@@ -2791,7 +2789,7 @@ function handleStorno() {
     const typeSelect = document.querySelector('[name="invoiceTypeCode"]');
     if (typeSelect) typeSelect.value = '380';
 
-    // PR-A11: folosim getRaw/setRaw/markDirty în loc de parseFloat
+    // PR-A11: folosim getRaw/setRaw/markDirty (numeric.js), nu Number/parseFloat
     // pentru a păstra dataset.raw consistent cu input.value după negare.
     document.querySelectorAll('.line-item').forEach((item, index) => {
         const quantityInput = document.querySelector(`[name="quantity${index}"]`);
@@ -3110,7 +3108,7 @@ function updateVATBreakdown() {
     vatBreakdown.forEach((data, key) => {
         const [rate, type] = key.split('-');
         addVATBreakdownRow(
-            parseFloat(rate),
+            formatter.parseNumber(rate),
             data.baseAmount,
             data.vatAmount,
             type
@@ -3144,7 +3142,7 @@ function displayVATBreakdown(xmlDoc = null) {
         vatBreakdown.forEach((data, key) => {
             const [rate, type] = key.split('-');
             addVATBreakdownRow(
-                parseFloat(rate),
+                formatter.parseNumber(rate),
                 data.baseAmount,
                 data.vatAmount,
                 type
@@ -3824,8 +3822,10 @@ function updateTaxTotals(xmlDoc) {
         const taxCurrencyTotal = createXMLElement(xmlDoc, XML_NAMESPACES.cac, "cac:TaxTotal");
         
         const exchangeRateInput = document.querySelector('[name="exchangeRate"]');
-        const exchangeRate = exchangeRateInput ? parseFloat(exchangeRateInput.value) || 1 : 1;
-        const taxCurrencyVAT = uiTotalVat * exchangeRate;
+        const rate = parseStrict(exchangeRateInput?.value);
+        const exchangeRate = rate && rate.gt(0) ? rate : new Big(1);
+        // Big: 47.50 × 4.0100 = 190.475 → 190.48 (cu Number ieșea 190.47)
+        const taxCurrencyVAT = new Big(uiTotalVat.toFixed(2)).times(exchangeRate).round(2, Big.roundHalfUp);
 
         const taxCurrencyAmountElement = createXMLElement(xmlDoc, XML_NAMESPACES.cbc, "cbc:TaxAmount",
             taxCurrencyVAT.toFixed(2), { currencyID: taxCurrencyCode });
@@ -5707,6 +5707,11 @@ function setupActionsMenu() {
     const setOpen = (open) => {
         menu.hidden = !open;
         trigger.setAttribute('aria-expanded', String(open));
+        if (!open) return;
+        // jos nu încape (pagina derulată la capăt): deasupra, dacă acolo încape
+        menu.classList.remove('opens-up');
+        const r = menu.getBoundingClientRect();
+        if (r.bottom > innerHeight && trigger.getBoundingClientRect().top > r.height + 8) menu.classList.add('opens-up');
     };
 
     trigger.addEventListener('click', (e) => {

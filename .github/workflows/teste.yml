@@ -25,6 +25,8 @@ jobs:
         with:
           php-version: '7.3'
           extensions: curl, dom, libxml
+      - name: Reguli (fără parseFloat, js/vendor sub 256 KB gzip)
+        run: bash ../reguli.sh
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - name: Functionale + asezare

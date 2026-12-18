@@ -1,4 +1,5 @@
 import { InvoiceFormatter } from './formatter.js?v=0.9-beta-70';
+import { parseStrictOr } from './numeric.js?v=0.9-beta-70';
 import { getBranding } from './branding.js?v=0.9-beta-72';
 // escapare locală: editorul nu depinde de js/app/ (merge și dacă modulul e blocat)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,7 +32,7 @@ export class InvoicePrintHandler {
             dueDate: document.querySelector('[name="dueDate"]').value,
             documentCurrencyCode: document.querySelector('[name="documentCurrencyCode"]').value.toUpperCase() || 'RON',
             taxCurrencyCode: document.querySelector('[name="taxCurrencyCode"]').value.toUpperCase(),
-            exchangeRate: parseFloat(document.querySelector('[name="exchangeRate"]')?.value || 1),
+            exchangeRate: document.querySelector('[name="exchangeRate"]')?.value || '1',
 
             // Supplier details
             supplier: {
@@ -354,7 +355,7 @@ export class InvoicePrintHandler {
         if (data.taxCurrencyCode && data.taxCurrencyCode !== data.documentCurrencyCode) {
             secondaryVatRow.style.display = 'flex';
             doc.getElementById('print-vat-currency-secondary').textContent = data.taxCurrencyCode;
-            const vatInTaxCurrency = this.formatter.parseCurrency(data.totals.vat) * data.exchangeRate;
+            const vatInTaxCurrency = parseStrictOr(data.totals.vat).times(parseStrictOr(data.exchangeRate, '1')).round(2, 1);
             doc.getElementById('print-vat-secondary-amount').textContent = 
                 this.formatter.formatCurrency(vatInTaxCurrency);
         }

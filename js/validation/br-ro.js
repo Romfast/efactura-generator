@@ -13,6 +13,7 @@
 
 import { validateCIF } from './cif.js?v=0.9-beta-70';
 import { validateIBAN } from './iban.js?v=0.9-beta-70';
+import { parseStrict } from '../numeric.js?v=0.9-beta-70';
 
 // Coduri TVA valide per CIUS-RO
 const VALID_VAT_TYPES = ['S', 'AE', 'O', 'Z', 'E', 'K', 'G'];
@@ -34,13 +35,9 @@ const EU_COUNTRY_CODES = new Set([
 function parseNum(val) {
     if (val === null || val === undefined || val === '') return NaN;
     const s = String(val).trim().replace(/\s/g, '');
-    // Format ro-RO are virgulă ca separator zecimal ("1.234,56" sau "1,5").
-    // Doar când există virgulă tratăm punctele drept separator de mii.
-    // Altfel: parse canonical decimal-dot (dataset.raw, XML) — "1.000" = 1, NU 1000.
-    if (s.includes(',')) {
-        return parseFloat(s.replace(/\./g, '').replace(',', '.'));
-    }
-    return parseFloat(s);
+    // parseStrict: "1.234,56" / "1,5" (ro-RO) și "1.000" = 1 (dataset.raw, XML); "12abc" → NaN
+    const b = parseStrict(s);
+    return b === null ? NaN : Number(b);
 }
 
 /** Parsează o dată din format dd.mm.yyyy → Date object (sau null) */

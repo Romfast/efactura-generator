@@ -127,6 +127,18 @@ test.describe('modale, meniuri, panouri', () => {
     await shot(page, 'meniu-tipareste');
   });
 
+  test('meniul Tipareste cu pagina derulata la capat (se deschide deasupra, incape tot)', async ({ page, context }) => {
+    await page.setViewportSize({ width: 1366, height: 650 });
+    await openStableWithFixture(page, context);
+    await page.getByRole('button', { name: 'Adaugă Reducere/Taxă' }).click();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.locator('#btnPrintMenu').click();
+    const box = await page.locator('#printMenu').boundingBox();
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(650);
+    await shot(page, 'meniu-tipareste-deasupra');
+  });
+
   test('fereastra Logo si certificari (logo + 6 certificari)', async ({ page, context }) => {
     await openStableWithFixture(page, context);
     await uploadBranding(page, 6);

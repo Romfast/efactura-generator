@@ -3701,6 +3701,8 @@ body.app-view-list .header .button-danger { display: none !important; }
 .doc-tool.doc-store.is-saved { background: var(--success-soft); color: var(--success); border-color: transparent; }
 /* meniul se deschide sub PDF ▾, aliniat la dreapta cardului */
 .doc-actions .doc-tools .actions-menu { left: auto; right: 0; width: 290px; }
+/* fără loc sub PDF ▾ (pagina derulată jos pe un laptop): se deschide deasupra */
+@media (min-width: 721px) { .doc-actions .doc-tools .actions-menu.opens-up { top: auto; bottom: calc(100% + 4px); } }
 /* meniul PDF ▾: acțiunile cu iconiță, opțiunile (format, model) pe un rând */
 .actions-menu-item .tool-ic { width: 18px; height: 18px; margin-right: 10px; vertical-align: -4px; }
 #printMenu .actions-menu-item:has(> .tool-ic) { display: flex; flex-direction: row; align-items: flex-start; }

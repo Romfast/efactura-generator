@@ -24,8 +24,8 @@ function updateAllowancesChargesVisibility() {
     const allowancesRow = document.getElementById('print-allowances-row');
     const chargesRow = document.getElementById('print-charges-row');
     if (!allowancesRow || !chargesRow) return;
-    const allowancesAmount = parseFloat(document.getElementById('print-allowances').textContent) || 0;
-    const chargesAmount = parseFloat(document.getElementById('print-charges').textContent) || 0;
+    const allowancesAmount = /[1-9]/.test(document.getElementById('print-allowances').textContent) ? 1 : 0; // „0,50” e sumă, „0,00” nu
+    const chargesAmount = /[1-9]/.test(document.getElementById('print-charges').textContent) ? 1 : 0; // „0,50” e sumă, „0,00” nu
     allowancesRow.style.display = allowancesAmount > 0 ? 'block' : 'none';
     chargesRow.style.display = chargesAmount > 0 ? 'block' : 'none';
 }

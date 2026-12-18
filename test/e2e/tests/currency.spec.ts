@@ -57,6 +57,16 @@ test.describe('moneda factura si curs valutar', () => {
     expect(await xmlTexts(page, xml, 'Invoice > TaxCurrencyCode')).toEqual(['RON']);
   });
 
+  test('curs 4.0100: TVA in RON rotunjit exact (47.50 x 4.0100 = 190.475 -> 190.48, nu 190.47)', async ({ page }) => {
+    await openWithFixture(page);
+    await setField(page, 'documentCurrencyCode', 'EUR');
+    await setField(page, 'taxCurrencyCode', 'RON');
+    await setField(page, 'exchangeRate', '4.0100');
+    const { xml } = await saveXml(page);
+    const taxTotals = await xmlQuery(page, xml, 'Invoice > TaxTotal > TaxAmount');
+    expect(taxTotals[1].text).toBe('190.48');
+  });
+
   test('curs 0 sau gol blocheaza salvarea cu alerta de campuri obligatorii', async ({ page }) => {
     await openWithFixture(page);
     await setField(page, 'documentCurrencyCode', 'EUR');
