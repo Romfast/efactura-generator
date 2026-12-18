@@ -6,6 +6,7 @@
 # Native ESM (.mjs) require JavaScript MIME type pe Apache.
 <IfModule mod_mime.c>
     AddType text/javascript .mjs
+    AddType application/manifest+json .webmanifest
 </IfModule>
 
 # Secrete / diagnostic: niciodata servite public (config.json contine api_key)
@@ -17,6 +18,10 @@
 # JS/CSS au ?v=<versiune> in URL, deci pot ramane in cache.
 <IfModule mod_headers.c>
     <FilesMatch "\.html$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+    # sw.js și manifestul fără ?v=: se reverifică mereu, altfel o versiune veche ar rămâne în browser
+    <FilesMatch "^(sw\.js|manifest\.webmanifest)$">
         Header set Cache-Control "no-cache"
     </FilesMatch>
 </IfModule>

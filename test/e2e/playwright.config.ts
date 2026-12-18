@@ -26,6 +26,8 @@ export default defineConfig({
     ['html', { open: 'never', outputFolder: 'playwright-report' }],
   ],
   use: {
+    // sw.js (E7) ar servi fișierele din copie, pe lângă page.route; doar app-pwa.spec.ts îl pornește
+    serviceWorkers: 'block',
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },

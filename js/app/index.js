@@ -14,6 +14,7 @@ import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-70'
 import { payStateOf, toggleSpv, openPay } from './payments.js?v=0.9-beta-70';
 import { initRecurring, linkOnSave, afterSave, checkDue, repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-70';
 import { format2 } from '../numeric.js?v=0.9-beta-70';
+import { initPwa } from './pwa.js?v=0.9-beta-71';
 
 const BACKUP_DAYS = 7;
 const SNOOZE_MS = 24 * 3600 * 1000;
@@ -508,7 +509,10 @@ async function start() {
         { id: 'clients', label: 'Clienți', onClick: showClientsView },
         { id: 'products', label: 'Produse', onClick: showProductsView },
         { id: 'backup', label: 'Backup / Restaurare', sep: true, onClick: openBackupDialog },
+        { id: 'install', label: 'Instalează aplicația', sep: true, onClick: () => document.getElementById('app-menu-install')?.efacturaInstall?.() },
     ]);
+    setHint('install', matchMedia('(max-width:720px)').matches ? 'pictogramă pe ecran, merge și fără internet' : 'pictogramă pe desktop, merge și fără internet');
+    initPwa({ installItem: document.getElementById('app-menu-install') });
     // deschisă din listă așa cum e în memorie = „✓ Salvată”; Duplică / Stornează = factură nouă
     initList(saved => { showEditor(); setSaved(!!saved); });
     initClients({ openClient: showClientView, openInvoice: id => openInvoice(id), newInvoiceFor });

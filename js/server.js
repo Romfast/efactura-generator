@@ -10,7 +10,12 @@ const MIME_TYPES = {
     '.js': 'text/javascript',
     '.mjs': 'text/javascript',
     '.json': 'application/json',
-    '.xml': 'application/xml'
+    '.xml': 'application/xml',
+    '.webmanifest': 'application/manifest+json',
+    '.png': 'image/png',
+    '.ico': 'image/x-icon',
+    '.woff2': 'font/woff2',
+    '.ttf': 'font/ttf'
 };
 
 const server = http.createServer((req, res) => {

@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     // Memorie, ciornă, backup (js/app/). Dacă modulul nu pornește, editorul merge ca până acum.
-    import('./app/index.js?v=0.9-beta-70').catch(err => console.warn('[app] modulul nou nu a pornit:', err));
+    import('./app/index.js?v=0.9-beta-71').catch(err => console.warn('[app] modulul nou nu a pornit:', err));
 });
 
 // Initialize event listeners for existing line items
@@ -4415,7 +4415,7 @@ function validateMath() {
  * 3px semantic, slide-in 150ms, auto-dismiss success 4s / info 6s / warning 6s
  * / error persistent). NU bloca save — doar avertizează.
  */
-function showToast(message, variant = 'info', subtext = '', action = null) {
+function showToast(message, variant = 'info', subtext = '', action = null, duration = null) {
     let container = document.getElementById('toast-container');
     if (!container) {
         container = document.createElement('div');
@@ -4459,7 +4459,7 @@ function showToast(message, variant = 'info', subtext = '', action = null) {
     container.appendChild(toast);
 
     const timeouts = { success: 4000, info: 6000, warning: 6000, error: 0 };
-    const ms = timeouts[variant] ?? 6000;
+    const ms = duration ?? timeouts[variant] ?? 6000; // 0 = rămâne până la ✕ / acțiune
     if (ms > 0) {
         setTimeout(() => { if (toast.isConnected) toast.remove(); }, ms);
     }
@@ -5627,7 +5627,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-70';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-71';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

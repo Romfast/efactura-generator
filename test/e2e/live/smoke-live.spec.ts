@@ -37,14 +37,28 @@ test.describe('smoke live (read-only)', () => {
     expect(errors, errors.join('; ')).toHaveLength(0);
   });
 
-  test('cache-busting: css si script.js poarta ?v= = versiunea afisata', async ({ page }) => {
+  // din bump-version.mjs un fisier neschimbat isi pastreaza ?v= vechi: se compara cu index.html din repo
+  test('cache-busting: css si script.js poarta ?v= din index.html-ul din repo', async ({ page }) => {
     await page.goto('./');
     const srcs = await page.evaluate(() => [
       ...Array.from(document.querySelectorAll('script[src]')).map(s => s.getAttribute('src')),
       ...Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(s => s.getAttribute('href')),
     ].filter(u => u && u.includes('?v=')));
     expect(srcs.length).toBeGreaterThanOrEqual(2);
-    for (const s of srcs) expect(s, s!).toContain('?v=' + EXPECTED_VERSION);
+    const repoRefs = [...repoIndex.matchAll(/(?:src|href)="([^"]+\?v=[^"]+)"/g)].map(m => m[1]);
+    for (const s of srcs) expect(repoRefs, s!).toContain(s);
+  });
+
+  test.describe('E7', () => {
+  test.use({ serviceWorkers: 'allow' });
+  test('manifestul si sw.js raspund; sw.js se inregistreaza', async ({ page, request, baseURL }) => {
+    const base = baseURL!.endsWith('/') ? baseURL! : baseURL + '/';
+    for (const f of ['manifest.webmanifest', 'sw.js', 'assets/icon-192.png', 'assets/icon-512.png'])
+      expect((await request.get(base + f)).status(), f).toBe(200);
+    expect((await (await request.get(base + 'manifest.webmanifest')).json()).short_name).toBe('eFactura');
+    await openApp(page);
+    expect(await page.evaluate(() => navigator.serviceWorker.ready.then(r => !!r.active))).toBe(true);
+  });
   });
 
   test('se incarca o factura XML: antet, linii si totaluri corecte', async ({ page }) => {

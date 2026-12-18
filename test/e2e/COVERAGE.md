@@ -285,6 +285,7 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | F7 | Telefon 412: sugestia de produs cu client lung încape în ecran, denumirea întreagă (beta-68) | `app-adresar.spec.ts` „telefon 412: sugestia de produs” |
 | F8 | Telefon: bifa „Prețuri cu TVA inclus” pe Articole nu ascunde bara cu „Continuă” (beta-68) | `app-factura-noua.spec.ts` „bara de jos rămâne după o bifă” |
 | F9 | G4 (beta-70): desktop un rând de 4 sub Total, meniul PDF ▾ (Tipărește, Descarcă PDF, PDF ANAF, Format ținut minte, Compact → print-compact); telefon pe Verificare: Salvează · XML · Validare · PDF ▾ pe un rând, erori doar când există, meniul în ecran deasupra barei, Validare/PDF trimit și descarcă, iconița revine după încărcare + așezare 390/412 `bara-verificare` | `app-factura-noua.spec.ts` „G4”, `anaf-mocked.spec.ts`, `visual.spec.ts` „bara de jos pe Verificare” |
+| F10 | E7 (beta-71): manifest (nume, start_url, standalone, iconițe 192/512 reale); fără internet după o deschidere: se deschide, încarcă XML, Generează XML, Descarcă PDF, Tipărește compact; internetul cade cu pagina deschisă: eticheta în antet, ANAF estompat, mesaj, nicio cerere; Versiune nouă · Reîncarcă (rămâne, reîncarcă) și niciun anunț pe aceeași versiune; Instalează doar după `beforeinstallprompt`, pe iPhone pașii din Safari + așezare 1280/390/412 `fara-internet`, `meniu-instaleaza`, `versiune-noua`; live: manifest, sw.js, iconițe 200, sw.js activ | `app-pwa.spec.ts`, `visual.spec.ts` „E7”, `live/smoke-live.spec.ts` „E7” |
 
 ## Verificare de asezare (visual/visual.spec.ts)
 

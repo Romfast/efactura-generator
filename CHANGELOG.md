@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9-beta-71 - 18.12.2026
+
+### Added
+- **E7: aplicația se instalează și merge fără internet** (macheta https://claude.ai/artifact/QnekEoMFxxEHLJAFVkA4Wz):
+  - „Instalează aplicația” în meniul ☰, doar unde browserul permite (Chrome, Edge, Android); pe iPhone arată pașii din Safari (Partajare → Adaugă pe ecranul principal). Aplicația primește pictogramă și se deschide în fereastra ei.
+  - După o deschidere cu internet, aplicația se deschide și fără internet: facturi, Generează XML, Descarcă PDF, Tipărește, backup. Fără internet, în antet apare „Fără internet”; „Caută” ANAF, Validare și PDF ANAF sunt estompate și, la apăsare, spun că revin când apare conexiunea.
+  - Când pe server e o versiune nouă, jos apare „Versiune nouă · Reîncarcă” (rămâne până o apeși).
+  - Fișiere noi: `manifest.webmanifest`, `sw.js`, `js/app/pwa.js`, iconițele din `assets/`.
+
+### Changed
+- La un release, versiunea (`?v=`) se schimbă doar în fișierele modificate și în cele care le încarcă (`bump-version.mjs`): beta-71 a urcat 7 fișiere în loc de ~21. `test/run.sh` verifică întâi că fiecare fișier are peste tot același `?v=`.
+
 ## 0.9-beta-70 - 18.12.2026
 
 ### Changed

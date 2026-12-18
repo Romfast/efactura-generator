@@ -3,14 +3,17 @@ import { getBranding } from './branding.js?v=0.9-beta-70';
 // escapare locală: editorul nu depinde de js/app/ (merge și dacă modulul e blocat)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// șabloanele de tipărire (relative la pagină); js/app/pwa.js le păstrează și pentru folosirea fără internet
+export const TEMPLATES = {
+    standard: './templates/print.html?v=0.9-beta-70',
+    compact: './templates/print-compact.html?v=0.9-beta-70'
+};
+
 export class InvoicePrintHandler {
     constructor() {
         this.printWindow = null;
         this.formatter = new InvoiceFormatter();
-        this.templates = {
-            standard: './templates/print.html?v=0.9-beta-70',
-            compact: './templates/print-compact.html?v=0.9-beta-70'
-        };
+        this.templates = TEMPLATES;
         this.currentTemplate = 'standard';
     }
 

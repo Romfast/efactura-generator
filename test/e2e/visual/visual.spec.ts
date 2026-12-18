@@ -818,3 +818,33 @@ for (const [label, vp, pre] of [
     });
   });
 }
+
+// E7 (beta-71): „Fără internet” în antet, „Instalează aplicația” în ☰, „Versiune nouă · Reîncarcă” jos
+for (const [label, vp, pre] of [['desktop 1280', { width: 1280, height: 800 }, ''], ['mobil 390x844', { width: 390, height: 844 }, 'mobil-'], ['mobil 412x915', { width: 412, height: 915 }, 'mobil412-']] as const) {
+  test.describe(`E7 fără internet / instalare / versiune nouă: ${label}`, () => {
+    const mob = vp.width < 720;
+    test.use({ viewport: vp, hasTouch: mob, isMobile: mob });
+    test('eticheta Fără internet, meniul cu Instalează, anunțul Versiune nouă', async ({ page, context }) => {
+      await mockReceiver(page);
+      await openStableWithFixture(page, context);
+      await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
+      await context.setOffline(true);
+      await expect(page.locator('.offline-chip')).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await shot(page, `${pre}fara-internet`);
+      await context.setOffline(false);
+      await page.evaluate(() => {
+        const e: any = new Event('beforeinstallprompt', { cancelable: true });
+        e.prompt = () => Promise.resolve(); e.userChoice = Promise.resolve({ outcome: 'dismissed' });
+        dispatchEvent(e);
+      });
+      await page.locator('#btnAppMenu').click();
+      await expect(page.locator('#app-menu-install')).toBeVisible();
+      await shot(page, `${pre}meniu-instaleaza`);
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => (window as any).showToast('Versiune nouă', 'info', 'Facturile rămân salvate.', { label: 'Reîncarcă', onClick: () => {} }, 0));
+      await shot(page, `${pre}versiune-noua`);
+    });
+  });
+}
+
