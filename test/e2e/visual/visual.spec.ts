@@ -139,6 +139,14 @@ test.describe('modale, meniuri, panouri', () => {
     await shot(page, 'meniu-tipareste-deasupra');
   });
 
+  test('Date si confidentialitate deschis in subsol', async ({ page, context }) => {
+    await mockReceiver(page);
+    await openStable(page, context);
+    await page.getByRole('button', { name: 'Date și confidențialitate' }).click();
+    await page.locator('#privacyPanel').scrollIntoViewIfNeeded();
+    await shot(page.locator('.app-footer'), 'subsol-confidentialitate');
+  });
+
   test('fereastra Logo si certificari (logo + 6 certificari)', async ({ page, context }) => {
     await openStableWithFixture(page, context);
     await uploadBranding(page, 6);
@@ -301,6 +309,14 @@ test.describe('previzualizare tiparire', () => {
 test.describe('mobil 390x844', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
+  test('Date si confidentialitate deschis in subsol (mobil 390)', async ({ page, context }) => {
+    await mockReceiver(page);
+    await openStable(page, context);
+    await page.getByRole('button', { name: 'Date și confidențialitate' }).click();
+    await page.locator('#privacyPanel').scrollIntoViewIfNeeded();
+    await shot(page.locator('.app-footer'), 'mobil-subsol-confidentialitate');
+  });
+
   test('articol sters: toast cu Anuleaza (mobil 390)', async ({ page, context }) => {
     await openStableWithFixture(page, context);
     await page.locator('[data-m-sec="lines"] > .section-title').tap();
@@ -392,6 +408,17 @@ test.describe('mobil 412x915', () => {
     await page.evaluate(() => window.scrollTo(0, 0));
     await waitFonts(page);
     await shot(page, 'mobil412-editare-verificare');
+  });
+
+  test('Date si confidentialitate deschis in subsol (mobil 412)', async ({ page, context }) => {
+    await mockReceiver(page);
+    await openStable(page, context);
+    await page.getByRole('button', { name: 'Date și confidențialitate' }).click();
+    await page.locator('#privacyPanel').scrollIntoViewIfNeeded();
+    await shot(page.locator('.app-footer'), 'mobil412-subsol-confidentialitate');
+    // capătul panoului nu rămâne sub bara de jos
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await shot(page, 'mobil412-subsol-confidentialitate-capat');
   });
 
   test('articol sters: toast cu Anuleaza deasupra barei de jos (mobil 412)', async ({ page, context }) => {

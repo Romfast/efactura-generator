@@ -5006,6 +5006,10 @@ window.lookupCif = async function(party) {
 (async () => {
     const available = await probeReceiver().catch(() => false);
     sendErrorsTo(available);
+    // subsolul „Date și confidențialitate”: adresa reală a receiver.php, fără https://
+    document.body.classList.toggle('has-receiver', available);
+    const url = new URL('./receiver.php', location.href);
+    document.querySelectorAll('.receiver-url').forEach(el => { el.textContent = url.host + url.pathname; });
     if (available) {
         // Item-urile ANAF din meniul "Acțiuni" sunt grupate într-un wrapper hidden.
         document.querySelectorAll('.actions-menu-anaf').forEach(el => el.removeAttribute('hidden'));
@@ -5700,6 +5704,12 @@ document.addEventListener('DOMContentLoaded', () => {
  * Descarcă PDF, modelul facturii, Logo și certificări) și, cu receiver.php, Validare ANAF / PDF ANAF.
  * Toate au data-action.
  */
+document.querySelector('.footer-privacy-btn')?.addEventListener('click', (e) => {
+    const open = e.currentTarget.getAttribute('aria-expanded') !== 'true';
+    e.currentTarget.setAttribute('aria-expanded', String(open));
+    document.getElementById('privacyPanel').hidden = !open;
+});
+
 function setupActionsMenu() {
     const trigger = document.getElementById('btnPrintMenu');
     const menu = document.getElementById('printMenu');

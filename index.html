@@ -403,6 +403,19 @@
                 </a>
                 <a href="https://romfast.ro/menu/aplicatii-online.html" target="_blank" rel="noopener">Aplicații online</a>
             </div>
+            <button type="button" class="footer-privacy-btn" aria-expanded="false" aria-controls="privacyPanel">Date și confidențialitate</button>
+            <div id="privacyPanel" class="privacy-panel" hidden>
+                <table>
+                    <tr><th>Facturi, clienți, produse, ciornă</th><td>Se salvează doar în acest browser.</td></tr>
+                    <tr><th>Încarcă XML, Salvează XML, Backup, Sincronizare</th><td>Fișierele se citesc și se salvează doar pe calculatorul tău (Sincronizare: în folderul ales de tine).</td></tr>
+                    <tr class="if-receiver"><th>Caută (CIF)</th><td>Trimite CIF-ul la ANAF prin <span class="receiver-url"></span>. Nu se rețin date.</td></tr>
+                    <tr class="if-receiver"><th>Validare ANAF, PDF ANAF</th><td>Trimit factura (XML) la ANAF prin <span class="receiver-url"></span>. Nu se rețin date.</td></tr>
+                    <tr class="if-receiver"><th>Erori din pagină</th><td>Mesajul erorii, locul din cod, versiunea și browserul ajung la <span class="receiver-url"></span>, ca să le reparăm. Factura nu se trimite.</td></tr>
+                    <tr class="if-no-receiver"><th>Caută (CIF), Validare ANAF, PDF ANAF</th><td>Indisponibile aici: pagina nu are <code>receiver.php</code> (serverul care le trimite la ANAF).</td></tr>
+                </table>
+                <p class="if-receiver">Altceva nu se trimite nicăieri.</p>
+                <p class="if-no-receiver">Nu se trimite nimic nicăieri.</p>
+            </div>
         </footer>
     </div>
 

@@ -24,7 +24,7 @@ Istoricul a ce s-a făcut e în `CHANGELOG.md`; aici stă doar ce urmează.
 - [x] **Pikaday local** (făcut în E0, beta-55) → mutat în planul aplicației portabile ca **E0 Fără CDN** (Pikaday + fonturi + QR).
 - [x] **Erorile JavaScript ale utilizatorilor** → `receiver.php?action=log` → `error_log` (0.9-beta-74; 5 pe deschidere, 60 pe oră).
 - [x] **Limite upload în `receiver.php`:** 10 MB, `temp/` max. 200 și curățat la upload, nume aleatoare (0.9-beta-74).
-- [ ] **Subsol „Date și confidențialitate”** (decis 17.12.2026, `docs/analiza-server-spv.md`): ce rămâne în browser, ce trimite fiecare buton (Caută CIF, Validare/PDF ANAF) și erorile din pagină (din beta-74, în `error_log`), prin ce adresă `receiver.php` și că nu se rețin date; pe GitHub Pages: indisponibile, pagina nu are `receiver.php`.
+- [x] **Subsol „Date și confidențialitate”** (beta-75; + rândurile Sincronizare și Erori din pagină) (decis 17.12.2026, `docs/analiza-server-spv.md`): ce rămâne în browser, ce trimite fiecare buton (Caută CIF, Validare/PDF ANAF) și erorile din pagină (din beta-74, în `error_log`), prin ce adresă `receiver.php` și că nu se rețin date; pe GitHub Pages: indisponibile, pagina nu are `receiver.php`.
 - [ ] **Curs BNR automat** prin `receiver.php` (`?action=bnr&data=`, cache o zi) pentru facturile în valută (era A3 în „amânate”).
 - [x] **La „Caută” (CIF):** avertisment client inactiv / radiat / TVA la încasare (0.9-beta-73, rândul sub Cod TVA).
 
