@@ -231,7 +231,7 @@ test.describe('Preturi cu TVA inclus: tiparire si PDF', () => {
       await inclInvoice(page, EX1);
       await page.locator('#btnPrintMenu').click();
       const popupPromise = context.waitForEvent('page', { timeout: 15000 });
-      await page.locator(`[data-action="print"][data-template="${tpl}"]`).click();
+      await page.locator(`[data-action="format"][data-format="${tpl}"]`).click(); await page.locator('[data-action="print"]').click();
       const popup = await popupPromise;
       const row = popup.locator('#print-items tr').first();
       await expect(row).toContainText('Abonament', { timeout: 10000 });
@@ -261,7 +261,7 @@ test.describe('Preturi cu TVA inclus: tiparire si PDF', () => {
     await newInvoiceFilled(page);
     await page.locator('#btnPrintMenu').click();
     const popupPromise = context.waitForEvent('page', { timeout: 15000 });
-    await page.locator('[data-action="print"][data-template="standard"]').click();
+    await page.locator('[data-action="format"][data-format="standard"]').click(); await page.locator('[data-action="print"]').click();
     const popup = await popupPromise;
     await expect(popup.locator('#print-items tr').first()).toContainText('Serviciu test', { timeout: 10000 });
     await expect(popup.locator('.items-table thead')).not.toContainText('cu TVA');

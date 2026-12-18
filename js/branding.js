@@ -5,7 +5,7 @@
 // Imaginile (PNG, JPG, BMP, WebP, SVG — ce poate desena browserul) se micșorează printr-un canvas,
 // li se taie marginile albe/transparente și se salvează PNG. XML-ul facturii nu se schimbă.
 
-import { getJSON, setJSON } from './storage.js?v=0.9-beta-69';
+import { getJSON, setJSON } from './storage.js?v=0.9-beta-70';
 // escapare locală: editorul nu depinde de js/app/ (merge și dacă modulul e blocat)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -24,6 +24,7 @@ export function getBranding() {
         logo: typeof b.logo === 'string' && b.logo.startsWith('data:image/') ? b.logo : null,
         certs: (Array.isArray(b.certs) ? b.certs : []).filter(c => typeof c === 'string' && c.startsWith('data:image/')).slice(0, MAX_CERTS),
         model: MODELS[b.model] ? b.model : DEFAULT_MODEL,
+        format: b.format === 'compact' ? 'compact' : 'standard', // tipărirea: print.html / print-compact.html
     };
 }
 

@@ -53,7 +53,7 @@ test.describe('actiunile de sub total: tiparire si PDF', () => {
       await loadXmlFile(page, fx('factura-baza.xml'));
       await page.locator('#btnPrintMenu').click();
       const popupPromise = context.waitForEvent('page', { timeout: 15000 });
-      await page.locator(`[data-action="print"][data-template="${label.toLowerCase()}"]`).click();
+      await page.locator(`[data-action="format"][data-format="${label.toLowerCase()}"]`).click(); await page.locator('[data-action="print"]').click();
       const popup = await popupPromise;
       await popup.waitForLoadState('domcontentloaded');
       expect(popup.url()).toContain(tpl);
@@ -75,7 +75,7 @@ test.describe('actiunile de sub total: tiparire si PDF', () => {
         await loadXmlFile(page, fx(withDelivery ? 'factura-k-livrare.xml' : 'factura-baza.xml'));
         await page.locator('#btnPrintMenu').click();
         const popupPromise = context.waitForEvent('page', { timeout: 15000 });
-        await page.locator(`[data-action="print"][data-template="${label.toLowerCase()}"]`).click();
+        await page.locator(`[data-action="format"][data-format="${label.toLowerCase()}"]`).click(); await page.locator('[data-action="print"]').click();
         const popup = await popupPromise;
         await popup.waitForLoadState('domcontentloaded');
         expect(popup.url()).toContain(tpl);
@@ -115,7 +115,7 @@ test.describe('actiunile de sub total: tiparire si PDF', () => {
       await setNum(page, 'lineDiscount0', '20');
       await page.locator('#btnPrintMenu').click();
       const popupPromise = context.waitForEvent('page', { timeout: 15000 });
-      await page.locator(`[data-action="print"][data-template="${label.toLowerCase()}"]`).click();
+      await page.locator(`[data-action="format"][data-format="${label.toLowerCase()}"]`).click(); await page.locator('[data-action="print"]').click();
       const popup = await popupPromise;
       await expect(popup.locator('#print-items tr').first()).toContainText('Produs Alfa', { timeout: 10000 });
       await expect(popup.locator('.items-table thead')).toContainText('Reducere');
@@ -208,7 +208,7 @@ test.describe('actiunile de sub total: tiparire si PDF', () => {
       await loadXmlFile(page, fx('factura-baza.xml'));
       await page.locator('#btnPrintMenu').click();
       const popupPromise = context.waitForEvent('page', { timeout: 15000 });
-      await page.locator(`[data-action="print"][data-template="${label.toLowerCase()}"]`).click();
+      await page.locator(`[data-action="format"][data-format="${label.toLowerCase()}"]`).click(); await page.locator('[data-action="print"]').click();
       const popup = await popupPromise;
       await expect(popup.locator('#print-invoice-number')).toHaveText('TST 0001', { timeout: 10000 });
       const dl = page.waitForEvent('download', { timeout: 45000 });

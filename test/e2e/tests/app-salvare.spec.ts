@@ -21,7 +21,7 @@ async function downloads(page: Page, fn: () => Promise<void>) {
 }
 
 async function expectSaved(page: Page, saved: boolean) {
-  await expect(btnSave(page)).toHaveText(saved ? '✓ Salvată' : 'Salvează');
+  await expect(btnSave(page)).toHaveText(saved ? 'Salvată' : 'Salvează');
   if (saved) await expect(btnSave(page)).toBeDisabled(); else await expect(btnSave(page)).toBeEnabled();
 }
 

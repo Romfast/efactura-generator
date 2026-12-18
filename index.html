@@ -7,7 +7,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' blob:">
     <title>Editor Factură Electronică</title>
     <link rel="stylesheet" href="./js/vendor/pikaday.min.css">
-    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-69">
+    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-70">
     <link rel="shortcut icon" href="./favicon.ico" type="image/x-icon" />
 </head>
 <body>
@@ -347,32 +347,33 @@
                     </span>
                 </div>
                 <div class="doc-actions">
-                    <div class="doc-save-row">
-                        <button type="button" id="btnSave" class="button button-secondary doc-store" data-click="saveInvoice()" title="Salvează factura în lista Facturi">Salvează</button>
-                        <button type="button" class="button doc-save" data-click="saveXML()">Generează XML</button>
-                    </div>
-                    <div class="doc-actions-row">
+                    <!-- G4 (18.12.2026): Salvează · XML · Validare · PDF ▾, iconiță + nume; pe telefon aceleași în bara de jos -->
+                    <div class="doc-tools">
+                        <button type="button" id="btnSave" class="doc-tool doc-store" data-click="saveInvoice()" title="Salvează factura în lista Facturi"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7"/></svg><span>Salvează</span></button>
+                        <button type="button" class="doc-tool doc-save" data-click="saveXML()" aria-label="Generează XML" title="Generează XML: salvează, verifică și descarcă fișierul"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg><span>XML</span></button>
+                        <button id="btnValidateAnaf" type="button" class="doc-tool is-success actions-menu-anaf" data-action="validateAnaf" aria-label="Validare ANAF" title="Validare prin API ANAF a XML-ului din editor (necesită receiver.php)" hidden><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM8.5 12l2.5 2.5 4.5-5"/></svg><span>Validare</span></button>
                         <div class="actions-menu-wrapper">
-                            <button id="btnPrintMenu" type="button" class="button button-secondary" aria-haspopup="menu" aria-expanded="false" aria-controls="printMenu">Tipărește / PDF <span class="actions-menu-chevron" aria-hidden="true">▾</span></button>
+                            <button id="btnPrintMenu" type="button" class="doc-tool" aria-haspopup="menu" aria-expanded="false" aria-controls="printMenu" aria-label="Tipărește / PDF"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg><span>PDF <span class="actions-menu-chevron" aria-hidden="true">▾</span></span></button>
                             <div id="printMenu" class="actions-menu" role="menu" aria-labelledby="btnPrintMenu" hidden>
-                                <button type="button" role="menuitem" class="actions-menu-item" data-action="print" data-template="standard">Tipărește standard</button>
-                                <button type="button" role="menuitem" class="actions-menu-item" data-action="print" data-template="compact">Tipărește compact</button>
-                                <button id="btnDownloadPDF" type="button" role="menuitem" class="actions-menu-item actions-menu-strong" data-action="downloadPdf">Descarcă PDF</button>
+                                <button type="button" role="menuitem" class="actions-menu-item" data-action="print"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg><span>Tipărește<small>cu previzualizare, la imprimantă</small></span></button>
+                                <button id="btnDownloadPDF" type="button" role="menuitem" class="actions-menu-item actions-menu-strong" data-action="downloadPdf"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/></svg><span>Descarcă PDF<small>fișierul direct, fără previzualizare</small></span></button>
+                                <button id="btnPdfAnaf" type="button" role="menuitem" class="actions-menu-item is-success actions-menu-anaf" data-action="pdfAnaf" title="PDF oficial generat de ANAF din XML (necesită receiver.php)" hidden><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6"/></svg><span>PDF ANAF<small>PDF-ul oficial făcut de ANAF din XML</small></span></button>
                                 <div class="actions-menu-divider" role="separator"></div>
+                                <div class="actions-menu-label" id="printFormatLabel">Format la tipărire</div>
+                                <div role="group" aria-labelledby="printFormatLabel" class="actions-menu-inline">
+                                    <button type="button" role="menuitemradio" aria-checked="true" class="actions-menu-item actions-menu-radio" data-action="format" data-format="standard">Standard</button>
+                                    <button type="button" role="menuitemradio" aria-checked="false" class="actions-menu-item actions-menu-radio" data-action="format" data-format="compact">Compact</button>
+                                </div>
                                 <div class="actions-menu-label" id="printModelLabel">Model</div>
-                                <div role="group" aria-labelledby="printModelLabel">
+                                <div role="group" aria-labelledby="printModelLabel" class="actions-menu-inline">
                                     <button type="button" role="menuitemradio" aria-checked="true" class="actions-menu-item actions-menu-radio" data-action="model" data-model="clasic">Clasic</button>
                                     <button type="button" role="menuitemradio" aria-checked="false" class="actions-menu-item actions-menu-radio" data-action="model" data-model="antet">Antet lat</button>
                                     <button type="button" role="menuitemradio" aria-checked="false" class="actions-menu-item actions-menu-radio" data-action="model" data-model="centrat">Centrat</button>
                                 </div>
                                 <div class="actions-menu-divider" role="separator"></div>
-                                <button id="btnBranding" type="button" role="menuitem" class="actions-menu-item" data-action="branding">Logo și certificări… <span class="actions-menu-count" id="brandingCount"></span></button>
+                                <button id="btnBranding" type="button" role="menuitem" class="actions-menu-item" data-action="branding"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.5 9.5h.01"/></svg><span>Logo și certificări… <span class="actions-menu-count" id="brandingCount"></span></span></button>
                             </div>
                         </div>
-                    </div>
-                    <div class="doc-actions-row actions-menu-anaf" hidden>
-                        <button id="btnValidateAnaf" type="button" class="button button-secondary is-success" data-action="validateAnaf" title="Validare prin API ANAF (necesită receiver.php)">Validare ANAF</button>
-                        <button id="btnPdfAnaf" type="button" class="button button-secondary is-success" data-action="pdfAnaf" title="PDF oficial generat de ANAF din XML (necesită receiver.php)">PDF ANAF</button>
                     </div>
                 </div>
             </div>
@@ -380,21 +381,19 @@
 
         <div class="m-bar">
             <div class="m-bar-tools">
-                <button type="button" data-m-proxy="btnPrintMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>Tipărește</button>
-                <button type="button" data-m-proxy="btnDownloadPDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/></svg>PDF</button>
-                <button type="button" class="m-tool-anaf" data-m-proxy="btnValidateAnaf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM8.5 12l2.5 2.5 4.5-5"/></svg>Validare</button>
-                <button type="button" class="m-tool-anaf" data-m-proxy="btnPdfAnaf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6"/></svg>PDF ANAF</button>
+                <button type="button" class="m-tool-anaf" data-m-proxy="btnValidateAnaf" aria-label="Validare ANAF"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM8.5 12l2.5 2.5 4.5-5"/></svg><span>Validare</span></button>
+                <button type="button" data-m-proxy="btnPrintMenu" aria-label="Tipărește / PDF"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg><span>PDF ▾</span></button>
             </div>
             <button type="button" class="button button-secondary m-bar-back" data-label="Înapoi" aria-label="Înapoi"></button>
             <span class="m-bar-total mono"></span>
             <button type="button" class="m-bar-err" aria-controls="br-panel"></button>
-            <button type="button" class="button button-secondary m-bar-store" data-click="saveInvoice()" aria-label="Salvează"></button>
-            <button type="button" class="button m-bar-save" data-click="saveXML()" aria-label="Generează XML"></button>
+            <button type="button" class="button button-secondary m-bar-store" data-click="saveInvoice()" aria-label="Salvează"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7"/></svg></button>
+            <button type="button" class="button m-bar-save" data-click="saveXML()" aria-label="Generează XML"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg></button>
             <button type="button" class="button m-bar-next"></button>
         </div>
 
         <footer class="app-footer">
-            <span id="app-version">v0.9-beta-69</span>
+            <span id="app-version">v0.9-beta-70</span>
             <div class="footer-brand">
                 <a href="https://romfast.ro" target="_blank" rel="noopener" class="footer-logo-link" title="romfast.ro">
                     <img src="./assets/romfast_logo.png" alt="Romfast" class="footer-logo">
@@ -405,7 +404,7 @@
     </div>
 
     <script src="./js/vendor/pikaday.min.js"></script>
-    <script type="module" src="./js/script.js?v=0.9-beta-69"></script> 
+    <script type="module" src="./js/script.js?v=0.9-beta-70"></script> 
 
 
 </body>

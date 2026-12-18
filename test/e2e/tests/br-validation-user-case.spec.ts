@@ -64,7 +64,7 @@ test.describe('User-reported BR validation false positives', () => {
 
     // Click Salvează XML — așteptăm download, NU alert.
     const downloadPromise = page.waitForEvent('download', { timeout: 5000 }).catch(() => null);
-    await page.getByText('Generează XML', { exact: false }).click();
+    await page.getByRole('button', { name: 'Generează XML' }).click();
     const download = await downloadPromise;
 
     expect(alerts.filter(a => /câmpurile obligatorii/i.test(a)), 'Nu trebuie să apară alert despre câmpuri obligatorii').toHaveLength(0);

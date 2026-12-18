@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9-beta-70 - 18.12.2026
+
+### Changed
+- Butoanele facturii (macheta G4, https://claude.ai/artifact/D95wAWQsiR9nyhBHbzVyoc), la fel pe desktop (sub Total) și pe telefon (bara de jos, pe Verificare): un rând cu iconiță + nume, **Salvează** (principal, plin; după salvare „Salvată” verde, cu bifă) · **XML** (Generează XML) · **Validare** (ANAF; merge și pe un XML doar încărcat) · **PDF ▾**. Pe telefon „N erori” apare primul doar când există erori.
+- Meniul PDF ▾: sus acțiunile cu iconiță, cu o explicație scurtă (Tipărește: cu previzualizare, la imprimantă; Descarcă PDF: fișierul direct; PDF ANAF: PDF-ul oficial făcut de ANAF din XML). Standard / Compact nu mai sunt două feluri de „Tipărește”, ci opțiunea „Format la tipărire”, lângă Model, ținută minte ca modelul. Logo și certificări are iconiță.
+
+### Fixed
+- Un buton cu iconiță care arată „se încarcă” (Validare, Descarcă PDF, PDF ANAF) își pune la loc iconița după.
+
 ## 0.9-beta-69 - 18.12.2026
 
 ### Changed

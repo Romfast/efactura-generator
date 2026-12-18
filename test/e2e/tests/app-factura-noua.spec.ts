@@ -140,43 +140,92 @@ test.describe('telefon: bara de jos rămâne după o bifă', () => {
   });
 });
 
-test.describe('telefon: Tipărește · PDF · Validare · PDF ANAF în bara de jos, pe Verificare (M2)', () => {
-  test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
-  const tool = (page: any, n: string) => page.locator('.m-bar-tools button', { hasText: n });
+test.describe('G4: Salvează · XML · Validare · PDF ▾, iconiță + nume (beta-70)', () => {
+  const anaf = async (page: any) => {
+    await page.route(/https?:\/\/[^/]*anaf\.ro\//, (r: any) => r.abort());
+    await page.route(/receiver\.php\?action=ping/, (r: any) => r.fulfill({ json: { pong: true } }));
+  };
 
-  test('pe Verificare iconițele fac ce făceau butoanele din card; pe Articole nu apar', async ({ page }) => {
-    await page.route(/https?:\/\/[^/]*anaf\.ro\//, r => r.abort());
-    await page.route(/receiver\.php\?action=ping/, r => r.fulfill({ json: { pong: true } }));
-    let sent = '';
-    await page.route(/receiver\.php\?action=validate/, async r => { sent = r.request().postData() || ''; await r.fulfill({ json: { stare: 'ok', trace_id: 't' } }); });
+  test('desktop: un rând de 4 sub Total; meniul PDF ▾ are Tipărește, Descarcă PDF, PDF ANAF, formatul și modelul', async ({ page }) => {
+    await anaf(page);
     await openApp(page);
     await loadXmlFile(page, fx('factura-baza.xml'));
-    await expect(page.locator('body')).toHaveAttribute('data-m-step', '5');
-    for (const n of ['Tipărește', 'PDF', 'Validare', 'PDF ANAF']) await expect(tool(page, n).first()).toBeVisible();
-    // în card nu mai sunt butoane, iar bara rămâne în ecran
-    await expect(page.locator('#btnPrintMenu')).toBeHidden();
-    await expect(page.locator('#btnValidateAnaf')).toBeHidden();
-    await expect(page.locator('.m-bar-save')).toBeVisible();
-    // Tipărește: același meniu, deschis deasupra barei, în ecran
-    await tool(page, 'Tipărește').tap();
+    await expect(page.locator('#btnValidateAnaf')).toBeVisible();
+    const tops = await page.locator('.doc-tools > :visible').evaluateAll((els: Element[]) => els.map(e => Math.round(e.getBoundingClientRect().top)));
+    expect(tops.length).toBe(4);
+    expect(new Set(tops).size).toBe(1);
+    await expect(page.locator('.doc-tools > :visible')).toHaveText(['Salvează', 'XML', 'Validare', /PDF/]);
+    await page.locator('#btnPrintMenu').click();
     const menu = page.locator('#printMenu');
+    await expect(menu.locator('[role=menuitem]:visible')).toHaveText([/^Tipărește/, /^Descarcă PDF/, /^PDF ANAF/, /^Logo și certificări/]);
+    // formatul e o opțiune: meniul rămâne deschis și se ține minte
+    await menu.getByRole('menuitemradio', { name: 'Compact' }).click();
     await expect(menu).toBeVisible();
-    const mb = (await menu.boundingBox())!, bar = (await page.locator('.m-bar').boundingBox())!;
-    expect(mb.x).toBeGreaterThanOrEqual(0);
-    expect(mb.x + mb.width).toBeLessThanOrEqual(412);
-    expect(mb.y + mb.height).toBeLessThanOrEqual(bar.y);
-    await page.locator('.totals').tap({ position: { x: 20, y: 20 } });
-    await expect(menu).toBeHidden();
-    // PDF descarcă
-    const dl = page.waitForEvent('download');
-    await tool(page, 'PDF').first().tap();
-    expect((await dl).suggestedFilename()).toMatch(/\.pdf$/);
-    // Validare trimite XML-ul curent
-    await tool(page, 'Validare').tap();
-    await expect(page.locator('.toast-success').last()).toContainText('Factură validă ANAF');
-    expect(sent).toContain('<cbc:ID>TST 0001</cbc:ID>');
-    // pe Articole: nu
-    await page.locator('[data-m-goto="4"]').tap();
-    await expect(page.locator('.m-bar-tools')).toBeHidden();
+    await page.reload();
+    await page.locator('#btnPrintMenu').click();
+    await expect(page.getByRole('menuitemradio', { name: 'Compact' })).toHaveAttribute('aria-checked', 'true');
+    // Tipărește deschide șablonul compact
+    const popup = page.waitForEvent('popup');
+    await page.locator('[data-action="print"]').click();
+    expect((await popup).url()).toContain('print-compact.html');
+  });
+
+  test.describe('telefon 412, pe Verificare', () => {
+    test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
+    const bar = (page: any) => page.locator('.m-bar');
+
+    test('bara: Salvează (principal) · XML · Validare · PDF ▾; erorile doar când există; PDF ANAF în meniu', async ({ page }) => {
+      await anaf(page);
+      let sent = '';
+      await page.route(/receiver\.php\?action=validate/, async (r: any) => { sent = r.request().postData() || ''; await r.fulfill({ json: { stare: 'ok', trace_id: 't' } }); });
+      await openApp(page);
+      await loadXmlFile(page, fx('factura-baza.xml'));
+      await expect(page.locator('body')).toHaveAttribute('data-m-step', '5');
+      const items = bar(page).locator(':scope > :visible, .m-bar-tools > :visible');
+      await expect(page.locator('.m-bar-tools .m-tool-anaf')).toBeVisible();
+      // fără erori: patru, pe un rând, în ordinea G4
+      const order = await items.evaluateAll((els: Element[]) => els.filter(e => !e.classList.contains('m-bar-tools'))
+        .map(e => ({ x: Math.round(e.getBoundingClientRect().left), y: Math.round(e.getBoundingClientRect().top), n: e.getAttribute('aria-label') }))
+        .sort((a, b) => a.x - b.x));
+      expect(order.map(o => o.n)).toEqual(['Salvează', 'Generează XML', 'Validare ANAF', 'Tipărește / PDF']);
+      expect(new Set(order.map(o => o.y)).size).toBe(1);
+      await expect(page.locator('.m-bar-err')).toBeHidden();
+      await expect(page.locator('.m-bar-back')).toBeHidden();
+      // în card nu sunt butoane
+      await expect(page.locator('.doc-tools > .doc-tool:visible')).toHaveCount(0);
+      // PDF ▾: același meniu, în ecran, deasupra barei, cu PDF ANAF
+      await page.locator('.m-bar-tools button', { hasText: 'PDF' }).tap();
+      const menu = page.locator('#printMenu');
+      await expect(menu).toBeVisible();
+      await expect(menu.locator('#btnPdfAnaf')).toBeVisible();
+      const mb = (await menu.boundingBox())!, bb = (await bar(page).boundingBox())!;
+      expect(mb.x).toBeGreaterThanOrEqual(0);
+      expect(mb.x + mb.width).toBeLessThanOrEqual(412);
+      expect(mb.y + mb.height).toBeLessThanOrEqual(bb.y + 1);
+      const dl = page.waitForEvent('download');
+      await menu.locator('#btnDownloadPDF').tap();
+      expect((await dl).suggestedFilename()).toMatch(/\.pdf$/);
+      // Validare: trimite XML-ul din editor (și unul doar încărcat, nesalvat)
+      await page.locator('.m-bar-tools .m-tool-anaf').tap();
+      await expect(page.locator('.toast-success').last()).toContainText('Factură validă ANAF');
+      expect(sent).toContain('<cbc:ID>TST 0001</cbc:ID>');
+      await expect(page.locator('#btnValidateAnaf svg')).toHaveCount(1);
+      // cu erori apare primul „N erori”
+      await page.locator('[data-m-goto="1"]').tap();
+      await page.locator('[name="invoiceNumber"]').fill('');
+      await page.locator('[data-m-goto="5"]').tap();
+      await expect(page.locator('.m-bar-err')).toBeVisible();
+      await expect(page.locator('.m-bar-err')).toContainText('eroare');
+      // salvată: „Salvată”, cu bifă
+      await page.locator('[data-m-goto="1"]').tap();
+      await page.locator('[name="invoiceNumber"]').fill('TST 0001');
+      await page.locator('[data-m-goto="5"]').tap();
+      await page.locator('.m-bar-store').tap();
+      await expect(page.locator('.m-bar-store')).toHaveAccessibleName('Salvată');
+      // pe Articole: Înapoi · Continuă, fără iconițe
+      await page.locator('[data-m-goto="4"]').tap();
+      await expect(page.locator('.m-bar-tools > :visible')).toHaveCount(0);
+      await expect(page.locator('.m-bar-next')).toBeVisible();
+    });
   });
 });

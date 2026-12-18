@@ -89,7 +89,9 @@ test.describe('validare / PDF ANAF (receiver simulat)', () => {
     await page.locator('#btnValidateAnaf').click();
     await expect(page.locator('.toast-error')).toContainText('Eroare validare ANAF');
     await expect(page.locator('#btnValidateAnaf')).toBeEnabled();
-    await expect(page.locator('#btnValidateAnaf')).toHaveText('Validare ANAF');
+    // revine cu iconița și numele (din beta-70 eticheta e „Validare”)
+    await expect(page.locator('#btnValidateAnaf')).toHaveText('Validare');
+    await expect(page.locator('#btnValidateAnaf svg')).toHaveCount(1);
   });
 
   test('PDF ANAF: raspuns application/pdf -> descarca TST_0001_ANAF.pdf', async ({ page }) => {
@@ -98,6 +100,7 @@ test.describe('validare / PDF ANAF (receiver simulat)', () => {
       status: 200, headers: { 'Content-Type': 'application/pdf' }, body: PDF_BYTES,
     }));
     const dl = page.waitForEvent('download', { timeout: 10000 });
+    await page.locator('#btnPrintMenu').click(); // din beta-70 PDF ANAF e în meniul PDF ▾
     await page.locator('#btnPdfAnaf').click();
     const download = await dl;
     expect(download.suggestedFilename()).toBe('TST_0001_ANAF.pdf');
@@ -113,6 +116,7 @@ test.describe('validare / PDF ANAF (receiver simulat)', () => {
     }));
     let downloaded = false;
     page.on('download', () => { downloaded = true; });
+    await page.locator('#btnPrintMenu').click(); // din beta-70 PDF ANAF e în meniul PDF ▾
     await page.locator('#btnPdfAnaf').click();
     await expect(page.locator('.toast-error')).toContainText('ANAF a respins XML-ul');
     await expect(page.locator('.toast-error')).toContainText('Element lipsa BT-10');

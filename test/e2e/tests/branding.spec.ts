@@ -49,7 +49,7 @@ function imageDrawsPerPage(buf: Buffer): number[] {
 async function openPrint(page: Page, context: BrowserContext, template = 'standard') {
   await page.locator('#btnPrintMenu').click();
   const popupP = context.waitForEvent('page', { timeout: 15000 });
-  await page.locator(`[data-action="print"][data-template="${template}"]`).click();
+  await page.locator(`[data-action="format"][data-format="${template}"]`).click(); await page.locator('[data-action="print"]').click();
   const popup = await popupP;
   await expect(popup.locator('#print-invoice-number')).toHaveText('TST 0001', { timeout: 10000 });
   return popup;
@@ -60,8 +60,11 @@ test.describe('meniul Tipareste / PDF', () => {
     await openApp(page);
     await page.locator('#btnPrintMenu').click();
     const menu = page.locator('#printMenu');
-    for (const n of ['Tipărește standard', 'Tipărește compact', 'Descarcă PDF', /Logo și certificări/])
+    // din beta-70: Tipărește o singură dată; Standard / Compact e „Format la tipărire”, ca modelul
+    for (const n of [/^Tipărește/, /^Descarcă PDF/, /Logo și certificări/])
       await expect(menu.getByRole('menuitem', { name: n })).toBeVisible();
+    await expect(menu.getByRole('menuitemradio', { name: 'Standard' })).toHaveAttribute('aria-checked', 'true');
+    await expect(menu.getByRole('menuitemradio', { name: 'Compact' })).toHaveAttribute('aria-checked', 'false');
     await expect(menu.getByRole('menuitemradio', { name: 'Clasic' })).toHaveAttribute('aria-checked', 'true');
     await expect(menu.getByRole('menuitemradio', { name: 'Antet lat' })).toHaveAttribute('aria-checked', 'false');
     await expect(menu.getByRole('menuitemradio', { name: 'Centrat' })).toHaveAttribute('aria-checked', 'false');

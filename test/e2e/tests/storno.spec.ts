@@ -32,7 +32,7 @@ test('storno flips quantities and totals', async ({ page }, testInfo) => {
   // Save XML
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByText('Generează XML', { exact: false }).click(),
+    page.getByRole('button', { name: 'Generează XML' }).click(),
   ]);
   const savedPath = await download.path();
   expect(savedPath).toBeTruthy();

@@ -9,7 +9,7 @@ import * as fs from 'fs';
 
 /** Logo + certificări încărcate prin fereastra din meniul „Tipărește / PDF”; fereastra rămâne deschisă. */
 async function openPrintMenu(page: any) {
-  const icon = page.locator('.m-bar-tools button', { hasText: 'Tipărește' });
+  const icon = page.locator('.m-bar-tools button', { hasText: 'PDF' });
   if (await icon.isVisible()) await icon.click(); else await page.locator('#btnPrintMenu').click();
 }
 
@@ -229,7 +229,7 @@ test.describe('previzualizare tiparire', () => {
       await openStableWithFixture(page, context);
       await page.locator('#btnPrintMenu').click();
       const popupP = context.waitForEvent('page');
-      await page.locator(`[data-action="print"][data-template="${label}"]`).click();
+      await page.locator(`[data-action="format"][data-format="${label}"]`).click(); await page.locator('[data-action="print"]').click();
       const popup = await popupP;
       await popup.waitForLoadState('load');
       await expect(popup.locator('body')).toContainText('TST 0001');
@@ -246,7 +246,7 @@ test.describe('previzualizare tiparire', () => {
       await page.locator('#btnPrintMenu').click();
       await page.locator(`[data-model="${model}"]`).click();
       const popupP = context.waitForEvent('page');
-      await page.locator(`[data-action="print"][data-template="${label}"]`).click();
+      await page.locator(`[data-action="format"][data-format="${label}"]`).click(); await page.locator('[data-action="print"]').click();
       const popup = await popupP;
       await popup.waitForLoadState('load');
       await expect(popup.locator('.print-logo')).toBeVisible();
@@ -264,7 +264,7 @@ test.describe('previzualizare tiparire', () => {
       await page.locator('h1').click();
       await page.locator('#btnPrintMenu').click();
       const popupP = context.waitForEvent('page');
-      await page.locator(`[data-action="print"][data-template="${label}"]`).click();
+      await page.locator(`[data-action="format"][data-format="${label}"]`).click(); await page.locator('[data-action="print"]').click();
       const popup = await popupP;
       await popup.waitForLoadState('load');
       await expect(popup.locator('.items-table thead')).toContainText('Preț cu TVA');
@@ -276,7 +276,7 @@ test.describe('previzualizare tiparire', () => {
       await openStableWithFixture(page, context, 'factura-k-livrare.xml');
       await page.locator('#btnPrintMenu').click();
       const popupP = context.waitForEvent('page');
-      await page.locator(`[data-action="print"][data-template="${label}"]`).click();
+      await page.locator(`[data-action="format"][data-format="${label}"]`).click(); await page.locator('[data-action="print"]').click();
       const popup = await popupP;
       await popup.waitForLoadState('load');
       await expect(popup.locator('#print-delivery')).toBeVisible();
@@ -812,7 +812,7 @@ for (const [label, vp, pre] of [
       await page.evaluate(() => { document.querySelectorAll('.toast').forEach(t => t.remove()); window.scrollTo(0, document.body.scrollHeight); });
       await waitFonts(page);
       await shot(page, `${pre}bara-verificare`);
-      await page.locator('.m-bar-tools button', { hasText: 'Tipărește' }).tap();
+      await page.locator('.m-bar-tools button', { hasText: 'PDF' }).tap();
       await expect(page.locator('#printMenu')).toBeVisible();
       await shot(page, `${pre}bara-verificare-tiparire`);
     });

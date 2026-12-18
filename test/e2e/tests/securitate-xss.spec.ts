@@ -60,7 +60,7 @@ test.describe('securitate: XML cu cod', () => {
     // tipărirea (fereastră nouă, completată din editor)
     await page.locator('#btnPrintMenu').click();
     const popupP = context.waitForEvent('page');
-    await page.locator('[data-action="print"][data-template="standard"]').click();
+    await page.locator('[data-action="format"][data-format="standard"]').click(); await page.locator('[data-action="print"]').click();
     const popup = await popupP;
     await expect(popup.locator('#print-items')).toContainText(`Alfa ${CODE}`);
     await expect(popup.locator('#print-customer-details img, #print-items img')).toHaveCount(0);

@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-69';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-70';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2, formatDp,
     setRaw, getRaw, markDirty, DP_QTY, DP_PRICE, DP_RATE, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-69';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-69';
+} from './numeric.js?v=0.9-beta-70';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-70';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-69';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-69';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-69';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-69';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-69';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-69';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-70';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-70';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-70';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-70';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-70';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-70';
 
 // Constants
 const XML_NAMESPACES = {
@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     // Memorie, ciornă, backup (js/app/). Dacă modulul nu pornește, editorul merge ca până acum.
-    import('./app/index.js?v=0.9-beta-69').catch(err => console.warn('[app] modulul nou nu a pornit:', err));
+    import('./app/index.js?v=0.9-beta-70').catch(err => console.warn('[app] modulul nou nu a pornit:', err));
 });
 
 // Initialize event listeners for existing line items
@@ -4765,16 +4765,19 @@ function _currentXMLStringCore() {
 }
 
 /** Setează starea loading pe un buton (spinner braille + disabled). */
+// conținutul original (iconiță + nume, din index.html) se pune la loc întreg, nu doar textul
+const _btnOrig = new WeakMap();
 function _btnLoading(btn, label) {
     btn.disabled = true;
-    btn.dataset.origText = btn.textContent;
+    if (!_btnOrig.has(btn)) _btnOrig.set(btn, [...btn.childNodes].map(n => n.cloneNode(true)));
     btn.innerHTML = `<span class="spinner-mono"></span> ${label}`;
 }
 
 /** Restaurează starea normală a unui buton. */
 function _btnDone(btn) {
     btn.disabled = false;
-    btn.textContent = btn.dataset.origText || btn.textContent;
+    const orig = _btnOrig.get(btn);
+    if (orig) { btn.replaceChildren(...orig.map(n => n.cloneNode(true))); _btnOrig.delete(btn); }
 }
 
 /**
@@ -4970,7 +4973,7 @@ window.lookupCif = async function(party) {
     const available = await probeReceiver().catch(() => false);
     if (available) {
         // Item-urile ANAF din meniul "Acțiuni" sunt grupate într-un wrapper hidden.
-        document.querySelector('.actions-menu-anaf')?.removeAttribute('hidden');
+        document.querySelectorAll('.actions-menu-anaf').forEach(el => el.removeAttribute('hidden'));
         document.querySelectorAll('.anaf-cif-btn').forEach(b => b.style.removeProperty('display'));
     }
 })();
@@ -4978,8 +4981,8 @@ window.lookupCif = async function(party) {
 // ============================================================================
 // Descarcă PDF: PDF cu text real (jsPDF + font DejaVu cu diacritice), vezi js/pdf.js.
 // ============================================================================
-import { buildInvoicePdf } from './pdf.js?v=0.9-beta-69';
-import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-69';
+import { buildInvoicePdf } from './pdf.js?v=0.9-beta-70';
+import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-70';
 
 window.downloadPDF = async function() {
     if (!currentInvoice) {
@@ -5624,7 +5627,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-69';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-70';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();
@@ -5691,6 +5694,8 @@ function setupActionsMenu() {
     const syncBranding = (b = getBranding()) => {
         menu.querySelectorAll('[data-action="model"]').forEach(el =>
             el.setAttribute('aria-checked', String(el.dataset.model === b.model)));
+        menu.querySelectorAll('[data-action="format"]').forEach(el =>
+            el.setAttribute('aria-checked', String(el.dataset.format === b.format)));
         const count = document.getElementById('brandingCount');
         if (count) count.textContent = b.logo || b.certs.length ? `${b.logo ? 1 : 0} + ${b.certs.length}` : '';
     };
@@ -5706,13 +5711,19 @@ function setupActionsMenu() {
             syncBranding();
             return;
         }
+        if (item.dataset.action === 'format') {
+            // „Format la tipărire” e o opțiune, ca modelul: meniul rămâne deschis
+            setBranding({ format: item.dataset.format });
+            syncBranding();
+            return;
+        }
         setOpen(false);
         switch (item.dataset.action) {
             case 'branding':
                 openBrandingDialog();
                 break;
             case 'print':
-                printHandler.setTemplate(item.dataset.template || 'standard');
+                printHandler.setTemplate(getBranding().format);
                 printHandler.print();
                 break;
             case 'downloadPdf':

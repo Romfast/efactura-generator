@@ -55,7 +55,7 @@ test.describe('fara CDN: toate cererile catre alte domenii blocate', () => {
       await loadXmlFile(page, fx('factura-baza.xml'));
       await page.locator('#btnPrintMenu').click();
       const popupPromise = context.waitForEvent('page', { timeout: 15000 });
-      await page.locator(`[data-action="print"][data-template="${tpl}"]`).click();
+      await page.locator(`[data-action="format"][data-format="${tpl}"]`).click(); await page.locator('[data-action="print"]').click();
       const popup: Page = await popupPromise;
       await expect(popup.locator('body')).toContainText('TST 0001', { timeout: 10000 });
       await expect(popup.locator('#qrcode canvas, #qrcode img').first()).toBeAttached();
