@@ -108,7 +108,6 @@ test.describe('pagina Facturi', () => {
     const { xml } = await saveXml(page);
     await waitInvoices(page, 1);
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#btnGenerateInvoice').click();
     await openList(page);
     await page.locator('#list-period').selectOption('all');
     await rows(page).filter({ hasText: 'TST 0001' }).click();
@@ -234,7 +233,6 @@ test.describe('pagina Facturi', () => {
   test('Factură Nouă sau un fișier XML deschis din listă întorc la editor', async ({ page }) => {
     await seeded(page);
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#btnGenerateInvoice').click();
     await expect(page.locator('#invoiceForm')).toBeVisible();
     await expect(page.locator('#app-list')).toBeHidden();
   });
@@ -259,7 +257,6 @@ test.describe('pagina Facturi', () => {
     const number = await page.locator('[name="invoiceNumber"]').inputValue();
     await waitInvoices(page, 1);
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#btnGenerateInvoice').click();
     await page.locator('#pricesInclVat').uncheck();
 
     await openList(page);

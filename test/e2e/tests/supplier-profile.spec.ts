@@ -100,7 +100,6 @@ test.describe('profil furnizor (localStorage)', () => {
     await page.reload();
     await page.waitForFunction(() => typeof (window as any).openNewInvoiceModal === 'function');
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#btnGenerateInvoice').click();
     expect(await getField(page, 'supplierName')).toBe('FURNIZOR TEST SRL');
     expect(await getField(page, 'supplierVAT')).toBe('RO76543210');
   });

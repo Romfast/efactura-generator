@@ -23,7 +23,7 @@ async function fillMinimal(page: any) {
 test.describe('factura noua si numerotare automata', () => {
   test('modalul: se deschide cu valorile implicite si previzualizare', async ({ page }) => {
     await openApp(page);
-    await page.getByRole('button', { name: 'Factură Nouă' }).click();
+    await page.locator('#btnNumbering').click(); // beta-67: numerotarea e la ⚙ lângă număr
     const modal = page.locator('#modal-new-invoice');
     await expect(modal).toHaveClass(/is-open/);
     await expect(page.locator('#seq-serie')).toHaveValue('RFT');
@@ -35,7 +35,7 @@ test.describe('factura noua si numerotare automata', () => {
 
   test('previzualizarea urmareste seria, contorul, cifrele si optiunea de an', async ({ page }) => {
     await openApp(page);
-    await page.getByRole('button', { name: 'Factură Nouă' }).click();
+    await page.locator('#btnNumbering').click();
     await page.fill('#seq-serie', 'abc');
     await page.fill('#seq-counter', '42');
     await expect(page.locator('#seq-preview')).toHaveText(`ABC ${year}0042`);
@@ -47,17 +47,18 @@ test.describe('factura noua si numerotare automata', () => {
 
   test('genereaza: numarul ajunge in formular, secventa salvata, contorul NU creste inca', async ({ page }) => {
     await openApp(page);
-    await page.getByRole('button', { name: 'Factură Nouă' }).click();
+    await page.locator('#btnNumbering').click();
     await page.fill('#seq-serie', 'tst');
     await page.fill('#seq-counter', '7');
-    await page.locator('#btnGenerateInvoice').click();
-    await expect(page.locator('#modal-new-invoice')).not.toHaveClass(/is-open/);
+    await page.locator('#btnSaveNumbering').click();
+    await expect(page.locator('#modal-new-invoice.is-open')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Factură Nouă' }).click();
     expect(await getField(page, 'invoiceNumber')).toBe(`TST ${year}0007`);
     expect(await getField(page, 'invoiceTypeCode')).toBe('380');
     expect(await getField(page, 'documentCurrencyCode')).toBe('RON');
     const seq = await readSeq(page);
     expect(seq).toMatchObject({ serie: 'TST', contor: 7, an: year, includeAn: true, cifre: 4 });
-    await expect(page.locator('.toast-success')).toContainText(`TST ${year}0007`);
+    await expect(page.locator('.toast-success').last()).toContainText(`TST ${year}0007`);
   });
 
   // Bug: contorul crestea la „Genereaza”; o factura abandonata lasa gaura in serie.
@@ -65,7 +66,6 @@ test.describe('factura noua si numerotare automata', () => {
     await openApp(page);
     const genereaza = async () => {
       await page.getByRole('button', { name: 'Factură Nouă' }).click();
-      await page.locator('#btnGenerateInvoice').click();
       return getField(page, 'invoiceNumber');
     };
     expect(await genereaza()).toBe(`RFT ${year}0001`);
@@ -80,28 +80,28 @@ test.describe('factura noua si numerotare automata', () => {
 
   test('fara an in numar si cu 5 cifre', async ({ page }) => {
     await openApp(page);
-    await page.getByRole('button', { name: 'Factură Nouă' }).click();
+    await page.locator('#btnNumbering').click();
     await page.uncheck('#seq-include-an');
     await page.fill('#seq-cifre', '5');
-    await page.locator('#btnGenerateInvoice').click();
+    await page.locator('#btnSaveNumbering').click();
+    await page.getByRole('button', { name: 'Factură Nouă' }).click();
     expect(await getField(page, 'invoiceNumber')).toBe('RFT 00001');
   });
 
   test('Anulare si Escape inchid modalul fara sa incrementeze contorul', async ({ page }) => {
     await openApp(page);
-    await page.getByRole('button', { name: 'Factură Nouă' }).click();
+    await page.locator('#btnNumbering').click();
     await page.locator('#btnCloseNewInvoice').click();
-    await expect(page.locator('#modal-new-invoice')).not.toHaveClass(/is-open/);
-    await page.getByRole('button', { name: 'Factură Nouă' }).click();
+    await expect(page.locator('#modal-new-invoice.is-open')).toHaveCount(0);
+    await page.locator('#btnNumbering').click();
     await page.keyboard.press('Escape');
-    await expect(page.locator('#modal-new-invoice')).not.toHaveClass(/is-open/);
+    await expect(page.locator('#modal-new-invoice.is-open')).toHaveCount(0);
     expect(await readSeq(page)).toBeNull();
   });
 
   test('factura noua e salvabila dupa completare minima si numarul ajunge in XML', async ({ page }) => {
     await openApp(page);
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#btnGenerateInvoice').click();
     await fillMinimal(page);
     const { xml, alerts } = await saveXml(page);
     expect(alerts).toEqual([]);
@@ -143,11 +143,7 @@ test.describe('factura noua si numerotare automata', () => {
     await openWithFixture(page);
     // referinta (sub „Mai multe”) completata prin cod: nu trebuie sa treaca in factura noua
     await page.locator('[name="billingRefId"]').evaluate((el: HTMLInputElement) => { el.value = 'VECHE 1'; });
-    await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await expect(page.locator('#seq-keep-row')).toBeVisible();
-    await expect(page.locator('#seq-keep')).not.toBeChecked();
-    await page.locator('#seq-keep').check();
-    await page.locator('#btnGenerateInvoice').click();
+    await page.evaluate(() => (window as any).generateNewInvoice({ keep: true })); // beta-67: drumul lui Duplică
     const pad = (n: number) => String(n).padStart(2, '0');
     const d = (x: Date) => `${pad(x.getDate())}.${pad(x.getMonth() + 1)}.${x.getFullYear()}`;
     const now = new Date();
@@ -168,14 +164,9 @@ test.describe('factura noua si numerotare automata', () => {
     expect(xml).toContain('RO08TEST0000000000000001');
   });
 
-  test('Pastreaza clientul si articolele: optiunea lipseste cand formularul e gol; fara bifa factura e goala', async ({ page }) => {
-    await openApp(page);
-    await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await expect(page.locator('#seq-keep-row')).toBeHidden();
-    await page.locator('#btnCloseNewInvoice').click();
+  test('Factura Noua cu o factura deschisa: factura goala', async ({ page }) => {
     await openWithFixture(page);
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#btnGenerateInvoice').click();
     expect(await getField(page, 'customerName')).toBe('');
     await expect(page.locator('.line-item')).toHaveCount(1);
   });

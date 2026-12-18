@@ -13,8 +13,7 @@ async function newInvoice(page: any, supplierVat?: string) {
     await page.evaluate((v: string) => localStorage.setItem('efactura.profil.v1', JSON.stringify({ supplierVAT: v })), supplierVat);
   }
   await page.getByRole('button', { name: 'Factură Nouă' }).click();
-  await page.locator('#btnGenerateInvoice').click();
-  await expect(page.locator('#modal-new-invoice')).not.toHaveClass(/is-open/);
+  await expect(page.locator('#modal-new-invoice.is-open')).toHaveCount(0);
 }
 
 async function fillAll(page: any) {

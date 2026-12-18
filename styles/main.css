@@ -3620,3 +3620,40 @@ body.app-view-list .header .button-danger { display: none !important; }
     .pay-actions .button { min-height: 44px; }
     .pay-fields .form-input { font-size: 16px; }
 }
+
+/* ---------------------------------------------------------------------------
+   E5 (beta-67): recurente — fereastra „Repetă”, fereastra „Facturi recurente de emis”
+   --------------------------------------------------------------------------- */
+.rep-day { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.rep-day .form-group { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.rep-day[hidden], .rep-day [hidden] { display: none; }
+.rep-day .form-group:first-child:last-child, .rep-day .form-group:first-child:has(+ [hidden]) { grid-column: 1 / -1; }
+#rep-n, #rep-dayn { text-align: right; }
+.pay-actions .rep-stop { grid-column: 1 / -1; }
+.rec-list { border-top: 1px solid var(--border); }
+.rec-item {
+    display: grid; grid-template-columns: 24px minmax(0, 1fr) auto;
+    grid-template-areas: "cb client total" "cb num sold";
+    column-gap: var(--space-3); row-gap: 2px; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; cursor: pointer;
+}
+.rec-item input { grid-area: cb; width: 18px; height: 18px; margin: 0; }
+.rec-client { grid-area: client; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-total { grid-area: total; text-align: right; font-weight: 600; }
+.rec-num { grid-area: num; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-sold { grid-area: sold; text-align: right; }
+.rec-sold.is-over { color: var(--danger); }
+.rec-sold.is-zero { color: var(--success); }
+#btnRecEmit:disabled { opacity: .5; cursor: default; }
+@media (max-width: 720px) {
+    .rep-day .form-input, #rep-n, #rep-unit { font-size: 16px; }
+}
+
+/* beta-67: plăcile SPV · Sold · Repetă; ⚙ Numerotare lângă Număr Factură */
+.app-state { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.num-gear { font-size: 17px; line-height: 1; }
+@media (max-width: 720px) {
+    .app-tile { padding: 10px; }
+    .app-tile__head { gap: 4px; }
+    .num-gear { min-width: 44px; }
+}

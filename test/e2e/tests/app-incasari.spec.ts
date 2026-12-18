@@ -192,7 +192,6 @@ test.describe('E4: încasări și SPV', () => {
     expect(d.invoices[0].anaf.sent).toBe(true);
     expect(d.payments).toHaveLength(1);
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#btnGenerateInvoice').click();
     await expect(tiles).toBeHidden();
   });
 

@@ -25,8 +25,8 @@ test.describe('breadcrumb Facturi', () => {
     await expectEditorCrumb(page, 'TST 0001');
     await setField(page, 'invoiceNote', 'modificat');
     await expectEditorCrumb(page, 'TST 0001');
+    page.once('dialog', d => d.accept()); // beta-67: Factură Nouă direct întreabă de modificările nesalvate
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#btnGenerateInvoice').click();
     await expectEditorCrumb(page, 'Factură nouă');
   });
 
@@ -52,7 +52,6 @@ test.describe('breadcrumb Facturi', () => {
     await page.locator('#btnSave').click();
     await waitInvoices(page, 1);
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#btnGenerateInvoice').click();
     await crumb(page).getByRole('link', { name: 'Facturi' }).click();
     await expect(crumb(page).getByRole('link')).toHaveText('← Factură nouă');
     await page.locator('#list-period').selectOption('all');

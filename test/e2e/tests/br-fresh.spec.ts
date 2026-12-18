@@ -45,15 +45,12 @@ test.describe('erorile BR nu raman vechi dupa nicio actiune (desktop)', () => {
   test('Factura Noua', async ({ page }) => {
     await openWithFixture(page);
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#btnGenerateInvoice').click();
     await expectFresh(page, 'factura noua');
   });
 
   test('Factura Noua cu „Pastreaza clientul si articolele”', async ({ page }) => {
     await openWithFixture(page);
-    await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#seq-keep').check();
-    await page.locator('#btnGenerateInvoice').click();
+    await page.evaluate(() => (window as any).generateNewInvoice({ keep: true })); // Duplică / recurente
     await expectFresh(page, 'factura noua + pastreaza');
   });
 
@@ -61,7 +58,6 @@ test.describe('erorile BR nu raman vechi dupa nicio actiune (desktop)', () => {
     await page.addInitScript((p) => localStorage.setItem('efactura.profil.v1', JSON.stringify(p)), PROFILE);
     await openApp(page);
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#btnGenerateInvoice').click();
     await expect(page.locator('[name="supplierName"]')).toHaveValue('ROMFAST SRL');
     expect((await codes(page)).filter(c => c.includes('supplier'))).toEqual([]);
     await expectFresh(page, 'factura noua + profil');
@@ -137,9 +133,7 @@ test.describe('erorile BR nu raman vechi dupa nicio actiune (desktop)', () => {
     await page.locator('.catalog-dropdown .catalog-dropdown-item').first().dispatchEvent('mousedown');
     await expect(page.locator('[name="price2"]')).toHaveValue('181,50');
     await expectFresh(page, 'catalog cu TVA inclus');
-    await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#seq-keep').check();
-    await page.locator('#btnGenerateInvoice').click();
+    await page.evaluate(() => (window as any).generateNewInvoice({ keep: true })); // Duplică / recurente
     await expect(page.locator('#pricesInclVat')).toBeChecked();
     await expectFresh(page, 'factura noua + pastreaza, cu TVA inclus');
     await page.locator('#pricesInclVat').uncheck();
@@ -176,7 +170,6 @@ test.describe('erorile BR pe mobil: actuale si vizibile in sectiune', () => {
 
   const startWizard = async (page: any) => {
     await page.getByRole('button', { name: 'Factură Nouă' }).tap();
-    await page.locator('#btnGenerateInvoice').tap();
   };
 
   // fiecare eroare cu câmp dintr-o secțiune apare și în lista secțiunii (deci se vede ce anume e greșit)
@@ -278,7 +271,6 @@ test.describe('Factura Noua pe mobil: primul articol urmeaza furnizorul', () => 
   test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
   const newInvoice = async (page: any) => {
     await page.getByRole('button', { name: 'Factură Nouă' }).tap();
-    await page.locator('#btnGenerateInvoice').tap();
     await page.locator('[data-m-goto="2"]').tap();
   };
 
@@ -391,8 +383,8 @@ test.describe('erorile BR dupa actiunile din pagina Facturi (E2)', () => {
         const rec = db.newInvoiceRecord(db.invoiceFromXml(xml), 'restore');
         await db.tx(['invoices'], 'readwrite', (s: any) => db.req(s.invoices.put(rec)));
       }, xml);
+      page.once('dialog', d => d.accept()); // beta-67: Factură Nouă direct întreabă de modificările nesalvate
       await page.getByRole('button', { name: 'Factură Nouă' }).click();
-      await page.locator('#btnGenerateInvoice').click();
       await page.locator('#btnAppMenu').click();
       await page.locator('#app-menu-list').click();
       await page.locator('#list-period').selectOption('all');
@@ -414,7 +406,6 @@ test.describe('erorile BR dupa alegerea din adresar (E3)', () => {
       r.onsuccess = () => { const q = r.result.transaction('clients').objectStore('clients').count(); q.onsuccess = () => { r.result.close(); res(q.result); }; };
     }))).toBe(1);
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#btnGenerateInvoice').click();
     expect((await codes(page)).some(c => c.includes('customer'))).toBe(true);
     await page.locator('[name="customerName"]').pressSequentially('CLI');
     await page.locator('.catalog-dropdown .catalog-dropdown-item').first().dispatchEvent('mousedown');

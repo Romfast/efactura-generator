@@ -107,12 +107,12 @@ test.describe('defalcare TVA', () => {
 });
 
 test.describe('modale, meniuri, panouri', () => {
-  test('modal Factura Noua', async ({ page, context }) => {
-    await openStable(page, context);
-    await page.getByRole('button', { name: 'Factură Nouă' }).click();
+  test('Numerotare (⚙ lângă Număr Factură)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('#btnNumbering').click();
     await expect(page.locator('#modal-new-invoice')).toHaveClass(/is-open/);
     await waitFonts(page);
-    await shot(page, 'modal-factura-noua');
+    await shot(page, 'modal-numerotare');
   });
 
   test('meniul Tipareste deschis (sub total)', async ({ page, context }) => {
@@ -170,12 +170,12 @@ test.describe('modale, meniuri, panouri', () => {
     await shot(page.locator('#year-rollover-banner'), 'banner-an-nou');
   });
 
-  test('modal Factura Noua cu „Pastreaza clientul si articolele” (factura deschisa)', async ({ page, context }) => {
-    await openStableWithFixture(page, context);
+  test('Factura Noua: direct factura goala, ⚙ langa numar', async ({ page, context }) => {
+    await openStable(page, context);
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#seq-keep').check();
+    await expect(page.locator('#btnNumbering')).toBeVisible();
     await waitFonts(page);
-    await shot(page.locator('#modal-new-invoice .modal-box'), 'modal-factura-noua-pastreaza');
+    await shot(page, 'factura-noua-directa');
   });
 
   test('toast „Articol sters” cu Anuleaza', async ({ page, context }) => {
@@ -198,7 +198,6 @@ test.describe('modale, meniuri, panouri', () => {
   test('panou de validare BR extins (factura cu erori)', async ({ page, context }) => {
     await openStable(page, context);
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#btnGenerateInvoice').click();
     await addLine(page, { description: 'Articol fara date furnizor', quantity: '1', price: '10' });
     await page.keyboard.press('Escape');
     await page.locator('#vatBreakdown').click({ position: { x: 5, y: 5 } });
@@ -347,7 +346,6 @@ test.describe('mobil 390x844', () => {
   test('Factura Noua, pasul Furnizor (mobil)', async ({ page, context }) => {
     await openStable(page, context);
     await page.getByRole('button', { name: 'Factură Nouă' }).tap();
-    await page.locator('#btnGenerateInvoice').tap();
     await page.locator('.m-bar-next').tap();
     await expect(page.locator('body')).toHaveAttribute('data-m-step', '2');
     await shot(page, 'mobil-pas-furnizor');
@@ -361,12 +359,24 @@ test.describe('mobil 412x915', () => {
   const CIF = { found: true, cui: 1879855, denumire: 'ROMFAST SRL', nrRegCom: 'J13/626/1991', tvaActiv: true,
     strada: 'Bld. Mamaia 17', adresa: 'BLD. MAMAIA 17, CONSTANTA', oras: 'CONSTANTA', judetCod: 'RO-CT', codPostal: '900000' };
 
-  test('Factura Noua cu „Pastreaza clientul si articolele” (mobil 412)', async ({ page, context }) => {
-    await openStableWithFixture(page, context);
+  test('Factura Noua: pasul Document cu ⚙ langa numar; Numerotare (mobil 412)', async ({ page, context }) => {
+    await openStable(page, context);
     await page.getByRole('button', { name: 'Factură Nouă' }).tap();
-    await page.locator('#seq-keep').check();
+    await expect(page.locator('#btnNumbering')).toBeVisible();
     await waitFonts(page);
-    await shot(page, 'mobil412-factura-noua-pastreaza');
+    await shot(page, 'mobil412-factura-noua-numar');
+    await page.locator('#btnNumbering').tap();
+    await expect(page.locator('#modal-new-invoice')).toHaveClass(/is-open/);
+    await shot(page, 'mobil412-numerotare');
+  });
+
+  test('factura deschisa pe telefon: pasii, pe Verificare, placile SPV · Sold · Repeta (mobil 412)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('.m-bar-store').tap();
+    await expect(page.locator('.app-tile')).toHaveCount(3);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await waitFonts(page);
+    await shot(page, 'mobil412-editare-verificare');
   });
 
   test('articol sters: toast cu Anuleaza deasupra barei de jos (mobil 412)', async ({ page, context }) => {
@@ -472,7 +482,6 @@ test.describe('mobil 412x915', () => {
   test('Factura Noua, pasul 5 Verificare cu Furnizor deschis', async ({ page, context }) => {
     await openStable(page, context);
     await page.getByRole('button', { name: 'Factură Nouă' }).tap();
-    await page.locator('#btnGenerateInvoice').tap();
     await page.locator('[data-m-goto="5"]').tap();
     await page.locator('[data-m-sec="supplier"] > .section-title').tap();
     await page.evaluate(() => { const s = document.querySelector('[name="supplierCity"]')!; window.scrollTo(0, s.getBoundingClientRect().top + scrollY - 250); });
@@ -622,8 +631,7 @@ for (const [label, vp, pre] of [
       await openStable(page, context);
       await seedDb(page, SET);
       await page.getByRole('button', { name: 'Factură Nouă' }).click();
-      await page.locator('#btnGenerateInvoice').click();
-      await quiet(page);
+        await quiet(page);
       // pe telefon Factură Nouă merge pe pași: 3 = Client, 4 = Articole
       if (pre) await page.locator('.m-steps button').nth(2).tap();
       await page.locator('[name="customerName"]').pressSequentially('cl');
@@ -727,6 +735,62 @@ for (const [label, vp, pre] of [
       await page.locator('#list-body .list-row', { hasText: 'RFT 20260007' }).click();
       await expect(page.locator('#app-state [data-tile="pay"] .app-tile__val')).toHaveText('900,00');
       await shot(page, `${pre}editor-placi`);
+    });
+  });
+}
+
+// E5: „Repetă” în Factură Nouă, fereastra Repetă, ⋯ cu „Repetă”, banda „de emis”, fereastra cu bife, banda „1 din 2”.
+for (const [label, vp, pre] of [
+  ['desktop 1280', null, ''], ['mobil 390x844', { width: 390, height: 844 }, 'mobil-'], ['mobil 412x915', { width: 412, height: 915 }, 'mobil412-'],
+] as const) {
+  test.describe(`recurente (E5): ${label}`, () => {
+    if (vp) test.use({ viewport: vp, hasTouch: true, isMobile: true });
+
+    test('Repetă, banda, fereastra de emis, emiterea 1 din 2', async ({ page, context }) => {
+      const base = fs.readFileSync(fx('factura-baza.xml'), 'utf8');
+      const one = (n: string, name: string) =>
+        xmlWithNumber(base, n).replace('<cbc:IssueDate>2026-03-10</cbc:IssueDate>', '<cbc:IssueDate>2026-02-02</cbc:IssueDate>')
+          .replace(/<cbc:DueDate>[^<]*</, '<cbc:DueDate>2026-02-17<').replaceAll('CLIENT TEST SRL', name);
+      await openStable(page, context);
+      await seedDb(page, [one('RFT 20260004', 'MIMOZA SRL'), one('RFT 20260005', 'GAMA COM SRL'), one('RFT 20260006', 'BETA SERV SRL CU UN NUME FOARTE LUNG DE FIRMĂ')]);
+      await page.evaluate(async () => {
+        const db = await import('/js/app/db.js');
+        await db.tx(['invoices', 'payments'], 'readwrite', async (s: any) => {
+          for (const r of await db.req(s.invoices.getAll())) {
+            const rule = r.number === 'RFT 20260006' ? { n: 2, unit: 'month', day: 'last', next: '2026-02-28' } : { n: 1, unit: 'month', day: 2, next: '2026-03-02' };
+            await db.req(s.invoices.put({ ...r, recurring: rule }));
+            if (r.number !== 'RFT 20260005') await db.req(s.payments.put({ id: 'p' + r.id, invoiceId: r.id, date: '2026-02-20', amount: r.totals.payable, method: '', doc: '' }));
+          }
+        });
+      });
+      // ⋯ cu „Repetă”, apoi fereastra Repetă
+      await page.locator('#btnAppMenu').click();
+      await page.locator('#app-menu-list').click();
+      await page.locator('#list-body .list-row', { hasText: 'RFT 20260006' }).locator('.list-more').click();
+      await expect(page.locator('#list-menu [data-act="rep"]')).toHaveText('RepetăLa 2 luni ›');
+      await shot(page, `${pre}facturi-meniu-repeta`);
+      await page.locator('#list-menu [data-act="rep"]').click();
+      await expect(page.locator('#modal-rep')).toHaveClass(/is-open/);
+      await expect(page.locator('#rep-next')).toHaveText('Următoarea: 28.02.2026, apoi 30.04.2026');
+      await shot(page, `${pre}repeta`);
+      await page.locator('#btnRepCancel').click();
+      // placa „Repetă” în editor
+      await page.locator('#list-body .list-row', { hasText: 'RFT 20260004' }).click();
+      await expect(page.locator('.app-tile[data-tile="rep"]')).toContainText('Lunar');
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await shot(page, `${pre}placa-repeta`);
+      // banda, fereastra de emis, emiterea
+      await page.evaluate(() => (window as any).efacturaApp.checkDue());
+      await expect(page.locator('[data-band="rec"]')).toContainText('3 facturi recurente de emis');
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await shot(page, `${pre}banda-recurente`);
+      await page.locator('#btnRecShow').click();
+      await expect(page.locator('#modal-recdue .rec-item')).toHaveCount(3);
+      await shot(page, `${pre}recurente-de-emis`);
+      await page.locator('#btnRecEmit').click();
+      await expect(page.locator('[data-band="rec-run"]')).toContainText('Recurente: 1 din 2');
+      await page.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll('.toast').forEach(e => e.remove()); });
+      await shot(page, `${pre}recurente-1-din-2`);
     });
   });
 }

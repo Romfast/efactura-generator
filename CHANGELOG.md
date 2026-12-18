@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9-beta-67 - 18.12.2026
+
+### Added
+- E5 Facturi recurente (decis 18.12.2026, macheta https://claude.ai/artifact/KRW3vgtfJ2xRswECM4pHwt, `docs/plan-aplicatie-portabila.md` § E5):
+  - Placa „Repetă” în editor (lângă SPV și Sold) și rândul „Repetă” din ⋯: la fiecare N zile / săptămâni / luni / ani, în ziua facturii / 1 / ultima zi / altă zi, cu „Următoarea: …, apoi …”. „Nu se mai repetă”.
+  - La deschidere: banda „N facturi recurente de emis azi” (Vezi și emite / Mai târziu, 24 de ore).
+  - „Vezi și emite”: lista cu bife (cele neîncasate pornesc nebifate), apoi emiterea una câte una în editor: „Recurente: 1 din 2”, „Salvează XML și următoarea →”, „Sari peste”. Factura nouă are data programată, aceleași articole și numărul următor; ea preia repetarea.
+
+### Changed
+- Factură Nouă (decis 18.12.2026, macheta https://claude.ai/artifact/6UjWf63yFUqtJFmEuAKMeV, varianta A): un clic deschide direct factura goală cu numărul următor; dacă factura din editor are modificări nesalvate, întreabă întâi. Seria și numărul următor se schimbă din ⚙ de lângă „Număr Factură” (Numerotare). „Păstrează clientul și articolele” rămâne prin Duplică (⋯ în Facturi).
+- Pe telefon, o factură deschisă (XML, listă) are aceiași pași ca factura nouă și pornește pe Verificare.
+
 ## 0.9-beta-66 - 18.12.2026
 
 ### Added

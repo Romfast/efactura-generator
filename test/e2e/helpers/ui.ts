@@ -79,8 +79,7 @@ export async function fillLine(page: Page, idx: number, d: LineData) {
 export async function newInvoiceFilled(page: Page) {
   await openApp(page);
   await page.getByRole('button', { name: 'Factură Nouă' }).click();
-  await page.locator('#btnGenerateInvoice').click();
-  await expect(page.locator('#modal-new-invoice')).not.toHaveClass(/is-open/);
+  await expect(page.locator('#modal-new-invoice.is-open')).toHaveCount(0);
   await fillHeader(page, { dueDate: '31.12.2030' });
   await fillParty(page, 'supplier');
   await fillParty(page, 'customer');

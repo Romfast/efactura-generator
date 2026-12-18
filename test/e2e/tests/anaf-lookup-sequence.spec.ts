@@ -182,7 +182,7 @@ test.describe('Număr factură — auto-fill și format configurabil', () => {
         if (testInfo.project.name !== 'local') test.skip();
 
         await page.goto('/');
-        await page.click('button:has-text("Factură Nouă")');
+        await page.click('#btnNumbering'); // beta-67: numerotarea e la ⚙
 
         // Modal vizibil
         await expect(page.locator('#modal-new-invoice-title, [id*="new-invoice"]').first()).toBeVisible({ timeout: 3000 });
@@ -205,7 +205,7 @@ test.describe('Număr factură — auto-fill și format configurabil', () => {
         });
 
         await page.goto('/');
-        await page.click('button:has-text("Factură Nouă")');
+        await page.click('#btnNumbering'); // beta-67: numerotarea e la ⚙
 
         // Preview inițial cu an
         const preview = page.locator('#seq-preview');
@@ -227,7 +227,7 @@ test.describe('Număr factură — auto-fill și format configurabil', () => {
         });
 
         await page.goto('/');
-        await page.click('button:has-text("Factură Nouă")');
+        await page.click('#btnNumbering'); // beta-67: numerotarea e la ⚙
 
         const preview = page.locator('#seq-preview');
 

@@ -7,7 +7,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' blob:">
     <title>Editor Factură Electronică</title>
     <link rel="stylesheet" href="./js/vendor/pikaday.min.css">
-    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-66">
+    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-67">
     <link rel="shortcut icon" href="./favicon.ico" type="image/x-icon" />
 </head>
 <body>
@@ -25,7 +25,7 @@
             <div class="button-group">
                 <input type="file" id="fileInput" class="file-input" accept=".xml,.zip,application/zip,application/x-zip-compressed" multiple>
                 <button data-click="openFilePicker()" class="button"><span class="d-only">Alege Fișier XML / ZIP</span><span class="m-only">Deschide XML</span></button>
-                <button data-click="window.openNewInvoiceModal()" class="button" title="Factură nouă cu numerotare automată">Factură Nouă</button>
+                <button data-click="window.newInvoice()" class="button" title="Factură nouă goală, cu numărul următor (⚙ lângă număr = numerotare)">Factură Nouă</button>
                 <button data-click="handleStorno()" class="button button-danger">Stornează</button>
             </div>
         </div>
@@ -49,7 +49,10 @@
                     <div class="compact-grid">
                         <div class="form-group">
                             <label class="form-label">Număr Factură</label>
-                            <input type="text" class="form-input mono" name="invoiceNumber" style="text-align:left">
+                            <div class="date-input-container">
+                                <input type="text" class="form-input mono" name="invoiceNumber" style="text-align:left">
+                                <button type="button" class="calendar-button num-gear" id="btnNumbering" data-click="window.openNewInvoiceModal()" title="Numerotare: seria și numărul următor" aria-label="Numerotare">⚙</button>
+                            </div>
                         </div>
                         <div class="form-group">
                             <label class="form-label">Tip Factură</label>
@@ -385,7 +388,7 @@
         </div>
 
         <footer class="app-footer">
-            <span id="app-version">v0.9-beta-66</span>
+            <span id="app-version">v0.9-beta-67</span>
             <div class="footer-brand">
                 <a href="https://romfast.ro" target="_blank" rel="noopener" class="footer-logo-link" title="romfast.ro">
                     <img src="./assets/romfast_logo.png" alt="Romfast" class="footer-logo">
@@ -396,7 +399,7 @@
     </div>
 
     <script src="./js/vendor/pikaday.min.js"></script>
-    <script type="module" src="./js/script.js?v=0.9-beta-66"></script> 
+    <script type="module" src="./js/script.js?v=0.9-beta-67"></script> 
 
 
 </body>

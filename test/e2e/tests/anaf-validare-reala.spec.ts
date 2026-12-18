@@ -283,3 +283,29 @@ test.describe('pagina Facturi (E2) -> ANAF real', () => {
     await expectAnafOk(request, xml, 'duplicata din lista');
   });
 });
+
+test.describe('recurente (E5) -> ANAF real', () => {
+  test('factura recurenta emisa din banda (data programata, aceleasi articole) trece la ANAF', async ({ page, request }) => {
+    await openWithFixture(page);
+    await saveClean(page);
+    // TST 0001 se repetă lunar și e de emis de ieri
+    await page.evaluate(async () => {
+      const db = await import('/js/app/db.js');
+      const d = new Date(Date.now() - 86400000);
+      const next = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      await db.tx(['invoices'], 'readwrite', async (s: any) => {
+        for (const r of await db.req(s.invoices.getAll())) await db.req(s.invoices.put({ ...r, recurring: { n: 1, unit: 'month', day: d.getDate(), next } }));
+      });
+    });
+    await page.reload();
+    await page.locator('#btnRecShow').click();
+    await page.locator('#rec-list input').check(); // neîncasată: pornește nebifată
+    await page.locator('#btnRecEmit').click();
+    await expect(page.locator('[data-band="rec-run"]')).toContainText('1 din 1');
+    const dl = page.waitForEvent('download', { timeout: 8000 });
+    await page.locator('#btnRecNext').click();
+    const xml = fs.readFileSync((await (await dl).path())!, 'utf8');
+    expect(xml).not.toContain('<cbc:ID>TST 0001</cbc:ID>');
+    await expectAnafOk(request, xml, 'recurenta emisa');
+  });
+});

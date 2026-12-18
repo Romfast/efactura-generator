@@ -1,7 +1,7 @@
 // Ergonomie: bară jos, foaie de erori, „Mai multe” (mobil ≤720px), plus comun cu desktopul:
 // lista TVA combinată (tip + cotă) a articolului și secțiunile opționale goale afișate ca cipuri.
 // Modulul doar comută clase/atribute; nu păstrează referințe la elemente (formularul se reconstruiește).
-import { getRaw, setRaw, format2, formatDp, DP_RATE } from './numeric.js?v=0.9-beta-66';
+import { getRaw, setRaw, format2, formatDp, DP_RATE } from './numeric.js?v=0.9-beta-67';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -203,11 +203,14 @@ function refreshSteps(violations) {
     });
 }
 
-// După orice încărcare de XML: acordeon, cu prima secțiune cu erori deschisă (altfel totul închis).
+// După orice încărcare de XML: pașii, pe Verificare (acordeon), cu prima secțiune cu erori deschisă (altfel totul închis).
 export function mobileAfterLoad() {
-    document.body.classList.remove('m-wiz');
-    delete document.body.dataset.mStep;
-    document.body.classList.add('m-acc');
+    if (isMobile()) setStep(5);
+    else {
+        document.body.classList.remove('m-wiz');
+        delete document.body.dataset.mStep;
+        document.body.classList.add('m-acc');
+    }
     const crit = critBySection(lastViolations);
     openSection($$('[data-m-sec]').find(s => crit.has(s)));
     mobileRefresh(lastViolations);

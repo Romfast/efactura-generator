@@ -103,9 +103,7 @@ test.describe('Salvează și Generează XML', () => {
     await page.clock.setFixedTime(new Date('2026-03-15T10:00:00+02:00'));
     await openWithFixture(page);
     await page.evaluate(() => localStorage.setItem('efactura.sequence.v1', JSON.stringify({ serie: 'TST', an: 2026, contor: 7, includeAn: true, cifre: 4 })));
-    await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#seq-keep').check();
-    await page.locator('#btnGenerateInvoice').click();
+    await page.evaluate(() => (window as any).generateNewInvoice({ keep: true })); // Duplică / recurente
     await expect(page.locator('[name="invoiceNumber"]')).toHaveValue('TST 20260007');
     await expectSaved(page, false);
     await btnSave(page).click();
@@ -119,7 +117,6 @@ test.describe('Salvează și Generează XML', () => {
     await btnSave(page).click();
     await waitInvoices(page, 1);
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#btnGenerateInvoice').click();
     await expectSaved(page, false);
     await openList(page);
     await page.locator('#list-body .list-row', { hasText: 'TST 0001' }).click();

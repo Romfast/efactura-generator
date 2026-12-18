@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-66';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-67';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2, formatDp,
     setRaw, getRaw, markDirty, DP_QTY, DP_PRICE, DP_RATE, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-66';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-66';
+} from './numeric.js?v=0.9-beta-67';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-67';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-66';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-66';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-66';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-66';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-66';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-66';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-67';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-67';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-67';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-67';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-67';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-67';
 
 // Constants
 const XML_NAMESPACES = {
@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     // Memorie, ciornă, backup (js/app/). Dacă modulul nu pornește, editorul merge ca până acum.
-    import('./app/index.js?v=0.9-beta-66').catch(err => console.warn('[app] modulul nou nu a pornit:', err));
+    import('./app/index.js?v=0.9-beta-67').catch(err => console.warn('[app] modulul nou nu a pornit:', err));
 });
 
 // Initialize event listeners for existing line items
@@ -4978,8 +4978,8 @@ window.lookupCif = async function(party) {
 // ============================================================================
 // Descarcă PDF: PDF cu text real (jsPDF + font DejaVu cu diacritice), vezi js/pdf.js.
 // ============================================================================
-import { buildInvoicePdf } from './pdf.js?v=0.9-beta-66';
-import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-66';
+import { buildInvoicePdf } from './pdf.js?v=0.9-beta-67';
+import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-67';
 
 window.downloadPDF = async function() {
     if (!currentInvoice) {
@@ -5088,8 +5088,8 @@ function _ensureNewInvoiceModal() {
     modal.setAttribute('aria-labelledby', 'modal-new-invoice-title');
     modal.innerHTML = `
 <div class="modal-box">
-    <h2 class="modal-title" id="modal-new-invoice-title">Factură Nouă</h2>
-    <p class="modal-sub">Configurați seria și numărul următor. Contorul crește când salvezi XML-ul; un număr nesalvat se refolosește.</p>
+    <h2 class="modal-title" id="modal-new-invoice-title">Numerotare</h2>
+    <p class="modal-sub">Seria și numărul următor. Contorul crește când salvezi XML-ul; un număr nesalvat se refolosește.</p>
     <div class="form-group">
         <label class="form-label" for="seq-serie">Serie</label>
         <input id="seq-serie" class="form-input mono" maxlength="10" placeholder="RFT" style="text-transform:uppercase">
@@ -5114,24 +5114,20 @@ function _ensureNewInvoiceModal() {
             <label for="seq-include-an" class="form-label" style="margin:0">Include an în număr</label>
         </div>
     </div>
-    <div class="form-group" id="seq-keep-row" style="display:flex;align-items:center;gap:8px">
-        <input id="seq-keep" type="checkbox">
-        <label for="seq-keep" class="form-label" style="margin:0">Păstrează clientul și articolele facturii deschise</label>
-    </div>
     <div class="form-group">
         <label class="form-label">Previzualizare număr factură</label>
         <div id="seq-preview" class="modal-preview">RFT ${new Date().getFullYear()}0001</div>
     </div>
     <div class="modal-actions">
-        <button type="button" class="button button-secondary" id="btnCloseNewInvoice">Anulare</button>
-        <button type="button" class="button" id="btnGenerateInvoice">Generează Factură</button>
+        <button type="button" class="button button-secondary" id="btnCloseNewInvoice">Anulează</button>
+        <button type="button" class="button" id="btnSaveNumbering">Salvează</button>
     </div>
 </div>`;
     document.body.appendChild(modal);
 
     // Wire events
     document.getElementById('btnCloseNewInvoice').addEventListener('click', window.closeNewInvoiceModal);
-    document.getElementById('btnGenerateInvoice').addEventListener('click', window.generateNewInvoice);
+    document.getElementById('btnSaveNumbering').addEventListener('click', _saveNumbering);
     document.getElementById('seq-serie').addEventListener('input', _seqUpdatePreview);
     document.getElementById('seq-counter').addEventListener('input', _seqUpdatePreview);
     document.getElementById('seq-include-an').addEventListener('change', _seqUpdatePreview);
@@ -5151,7 +5147,7 @@ function _ensureNewInvoiceModal() {
 }
 
 /**
- * Deschide modal-ul "Factură Nouă" cu valorile curente din secvență.
+ * Deschide „Numerotare” (⚙ de lângă Număr Factură) cu valorile curente din secvență.
  */
 window.openNewInvoiceModal = function() {
     _ensureNewInvoiceModal();
@@ -5171,12 +5167,6 @@ window.openNewInvoiceModal = function() {
 
     _seqUpdatePreview();
 
-    // „Păstrează clientul și articolele” are sens doar când formularul are o factură
-    const keepEl = document.getElementById('seq-keep');
-    if (keepEl) keepEl.checked = false;
-    const keepRow = document.getElementById('seq-keep-row');
-    if (keepRow) keepRow.style.display = _formHasContent() ? 'flex' : 'none';
-
     const modal = document.getElementById('modal-new-invoice');
     modal.classList.add('is-open');
     serieEl?.focus();
@@ -5193,31 +5183,47 @@ window.closeNewInvoiceModal = function() {
     document.getElementById('modal-new-invoice')?.classList.remove('is-open');
 };
 
+/** Seria din „Numerotare”. */
+function _seqFromModal() {
+    const v = id => document.getElementById(id);
+    return {
+        serie: (v('seq-serie')?.value || 'RFT').trim().toUpperCase(),
+        an: new Date().getFullYear(),
+        contor: Math.max(1, parseInt(v('seq-counter')?.value) || 1),
+        includeAn: v('seq-include-an') ? v('seq-include-an').checked : true,
+        cifre: Math.max(1, Math.min(8, parseInt(v('seq-cifre')?.value) || 4)),
+    };
+}
+
+/** „Numerotare” → Salvează: seria nouă; o factură nouă încă nesalvată (cu numărul vechi din serie) primește numărul nou. */
+function _saveNumbering() {
+    const before = _seqFormat({ ..._seqRead(), an: new Date().getFullYear() });
+    const seq = _seqFromModal();
+    _seqWrite(seq);
+    const numEl = document.querySelector('[name="invoiceNumber"]');
+    if (numEl && numEl.value.trim() === before && numEl.value.trim() !== _seqFormat(seq)) {
+        numEl.value = _seqFormat(seq);
+        numEl.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    window.closeNewInvoiceModal();
+    showToast(`Numărul următor: ${_seqFormat(seq)}`, 'success');
+}
+
 /**
- * Generează o factură nouă cu numărul din secvență (contorul crește la Salvează XML).
+ * Factură nouă cu numărul următor din serie (contorul crește la Salvează XML).
+ * keep: clientul și articolele facturii deschise (Duplică, recurente).
  */
-window.generateNewInvoice = function() {
-    const serieEl      = document.getElementById('seq-serie');
-    const counterEl    = document.getElementById('seq-counter');
-    const includeAnEl  = document.getElementById('seq-include-an');
-    const cifreEl      = document.getElementById('seq-cifre');
-
-    const serie     = (serieEl?.value   || 'RFT').trim().toUpperCase();
-    const contor    = Math.max(1, parseInt(counterEl?.value) || 1);
-    const year      = new Date().getFullYear();
-    const includeAn = includeAnEl ? includeAnEl.checked : true;
-    const cifre     = Math.max(1, Math.min(8, parseInt(cifreEl?.value) || 4));
-
-    const seq = { serie, an: year, contor, includeAn, cifre };
+window.generateNewInvoice = function({ keep = false } = {}) {
+    const seq = { ..._seqRead(), an: new Date().getFullYear() };
     const invoiceNumber = _seqFormat(seq);
 
     // Contorul crește abia la „Salvează XML” (_seqAdvanceIfUsed): un număr generat și
     // abandonat se refolosește, ca seria să nu aibă găuri.
     _seqWrite(seq);
 
-    // „Păstrează clientul și articolele” (facturi recurente): formularul curent scris într-un XML
-    // curat — fără atașamente/referințe din factura veche; scadența păstrează același număr de zile.
-    const keep = document.getElementById('seq-keep')?.checked && _formHasContent();
+    // keep: formularul curent scris într-un XML curat — fără atașamente/referințe din factura veche;
+    // scadența păstrează același număr de zile.
+    keep = keep && _formHasContent();
     const ro = (v) => { const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec((v || '').trim()); return m ? new Date(+m[3], m[2] - 1, +m[1]) : null; };
     const oldIssue = ro(document.querySelector('[name="issueDate"]')?.value);
     const oldDue = ro(document.querySelector('[name="dueDate"]')?.value);
@@ -5274,10 +5280,12 @@ window.generateNewInvoice = function() {
 
     if (!keep) addLineItem();
     mobileStartWizard();
-    window.closeNewInvoiceModal();
     _updateBRPanel();
     showToast(`Factură nouă creată: ${invoiceNumber}`, 'success', 'Contorul crește când salvezi XML-ul.');
 };
+
+// Factură Nouă din antet; js/app/index.js o înlocuiește cu varianta care întreabă de modificările nesalvate.
+window.newInvoice = () => window.generateNewInvoice();
 
 /** Valorile tastate cu TVA (preț, discount, reduceri/taxe), dacă e pornit „Prețuri cu TVA inclus”; altfel null. */
 function _keepInclVatRaw() {
@@ -5616,7 +5624,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-66';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-67';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

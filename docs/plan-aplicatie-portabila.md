@@ -277,8 +277,8 @@ Așezare: lista cu toate stările (cap de tabel aliniat cu coloanele, număr lun
 **Decis 17.12.2026; varianta finală pe 18.12.2026** (Marius: „recurența poate să nu fie doar lunară”; macheta https://claude.ai/artifact/KRW3vgtfJ2xRswECM4pHwt, aprobată 18.12.2026).
 
 **Ce vede:**
-- În fereastra Factură Nouă, sub „Păstrează clientul și articolele”: lista **Repetă** = Nu / Lunar / Trimestrial / Anual / Personalizat….
-- **Personalizat…** deschide fereastra „Repetă”: „La fiecare [N] [zile / săptămâni / luni / ani]”, „În ziua” (doar la luni și ani): datei facturii / 1 (prima zi a lunii) / ultima zi a lunii / alta… (1–31), apoi „Următoarea: 31.03.2026, apoi 30.04.2026”. Anulează / Salvează; la o factură care se repetă deja și „Nu se mai repetă”.
+- ~~În fereastra Factură Nouă: lista Repetă~~ — schimbat 18.12.2026 (vezi „Factură Nouă direct” mai jos): **placa „Repetă · Lunar ›”** în editor, lângă SPV și Sold, la o factură salvată.
+- Placa deschide fereastra „Repetă”: „La fiecare [N] [zile / săptămâni / luni / ani]”, „În ziua” (doar la luni și ani): datei facturii / 1 (prima zi a lunii) / ultima zi a lunii / alta… (1–31), apoi „Următoarea: 31.03.2026, apoi 30.04.2026”. Anulează / Salvează; la o factură care se repetă deja și „Nu se mai repetă”.
 - În meniul ⋯ din listă, sub SPV: rândul **Repetă · Lunar ›** (sau „Nu ›”), care deschide aceeași fereastră. Lista nu are alt semn pentru recurente. Storno-ul nu are rândul.
 - La deschidere, când există recurente ajunse la dată: banda **„N facturi recurente de emis azi”** cu Vezi și emite / Mai târziu.
 - **Vezi și emite** = fereastra „Facturi recurente de emis”: câte un rând pe 2 linii (client · total, apoi număr · repetarea · sold). Cele cu sold neîncasat pornesc nebifate, soldul roșu dacă e restant. Butonul „Emite N”.
@@ -292,13 +292,25 @@ Așezare: lista cu toate stările (cap de tabel aliniat cu coloanele, număr lun
 
 **Teste:** `tests/app-recurente.spec.ts`:
 - calculul datelor (lunar din 31, ultima zi, la 2 săptămâni, anual din 29.02);
-- Repetă: Lunar în Factură Nouă → înregistrarea are regula; ⋯ arată „Lunar ›”; Personalizat… cu „Următoarea”;
+- Repetă: placa din editor → Lunar; ⋯ arată „Lunar ›”; la 2 luni, ultima zi, cu „Următoarea”; la 2 săptămâni;
 - banda în ziua programată (`page.clock`), nebifată cea neîncasată;
 - emitere 1 din 2 + Sari peste; numerele consecutive; data = data programată, scadența cu aceleași zile;
 - lanțul (nu mai apare după emitere, noua are `next` următor);
 - „Mai târziu”; „Nu se mai repetă” din ⋯.
 
-ANAF real: o factură recurentă emisă. Așezare: Factură Nouă cu Repetă, fereastra Repetă, ⋯ cu Repetă, banda, fereastra de emis, banda „1 din 2” (3 lățimi).
+ANAF real: o factură recurentă emisă. Așezare: placa Repetă, fereastra Repetă, ⋯ cu Repetă, banda, fereastra de emis, banda „1 din 2” (3 lățimi).
+
+**Am ales eu (E5, 18.12.2026):** data facturii = data programată (întrebare fără răspuns → recomandarea); recurența apare doar în ⋯ și pe placă, nu în listă; „Sari peste” lasă factura de emis; neîncasata (sold > 0) pornește nebifată, roșie doar dacă e restantă; banda spune „azi”.
+
+### Factură Nouă direct + pașii la editare pe telefon (decis 18.12.2026, beta-67)
+
+Marius: „butonul de factură nouă care face să apară formularul cu numărul următor încurcă foarte tare… ar trebui să apară separat, poate cu o rotiță setări” și „pe mobil vreau ca și editarea de factură să păstreze wizardul de la factura nouă și să se poziționeze pe pagina Verificare”. Macheta: https://claude.ai/artifact/6UjWf63yFUqtJFmEuAKMeV, ales **A**.
+- **Factură Nouă** (antet) = un clic: factura goală cu numărul următor din serie (pe telefon: pașii, la Document). Dacă factura din editor are modificări nesalvate, întreabă întâi.
+- **⚙ lângă „Număr Factură”** deschide „Numerotare” (serie, an, nr. următor, cifre, include an; Anulează / Salvează). O factură nouă încă nesalvată cu numărul vechi din serie primește numărul nou.
+- „Păstrează clientul și articolele” dispare din fereastră: rămâne **Duplică** din ⋯ (și emiterea recurentelor), prin `generateNewInvoice({ keep: true })`.
+- **Repetă** = a treia placă (SPV · Sold · Repetă).
+- **Pe telefon**, o factură deschisă (XML, listă, ciornă) are aceiași pași ca factura nouă, deschisă pe **Verificare**.
+- Teste: `tests/app-factura-noua.spec.ts`; testele vechi care treceau prin fereastra Factură Nouă trec acum prin clic direct / ⚙ / `generateNewInvoice({ keep: true })`.
 
 ## E6 — Rapoarte + export
 

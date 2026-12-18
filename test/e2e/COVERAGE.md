@@ -15,7 +15,7 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 2 | Buton "Alege Fisier XML / ZIP" | hdr: buton "Alege Fisier XML / ZIP"... |
 | 3 | Input fisier: XML, XML multiple, ZIP, ZIP gol, XML invalid | hdr: ZIP cu un XML; ZIP fara XML; fisier care nu e XML valid; bulk: doua fisiere... |
 | 4 | Drag-and-drop (dragenter/drop, 1 si 2 fisiere) | hdr: drag-and-drop (2 teste) |
-| 5 | Buton "Factura Noua" | hdr: buton "Factura Noua"; ni: modalul se deschide |
+| 5 | Buton "Factura Noua": din beta-67 direct factura goala (fara fereastra), intreaba la modificari nesalvate | hdr: buton "Factura Noua"; app-factura-noua: un clic |
 | 6 | Buton "Stornează" | hdr: buton "Stornează" pe factura completata; cn: stornare...; storno: storno flips quantities |
 | 7 | Buton "Salveaza XML" | hdr: buton "Salveaza XML"...; li: Salveaza XML scrie valoarea editata; li: fara nicio linie |
 | 8 | Buton "Tipărește ▾" sub total (deschidere/inchidere: click, in afara, Escape) | pp: meniul Tipareste se deschide/inchide |
@@ -93,7 +93,7 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 
 | # | Element / actiune | Test |
 |---|---|---|
-| 58 | Modal Factura Noua: serie, an, contor, cifre, include an, previzualizare | ni: modalul; previzualizarea urmareste...; fara an si cu 5 cifre; als: checkbox includeAn |
+| 58 | Numerotare (⚙ langa Numar Factura, beta-67; inainte fereastra Factura Noua): serie, an, contor, cifre, include an, previzualizare | ni: modalul; previzualizarea urmareste...; fara an si cu 5 cifre; als: checkbox includeAn |
 | 59 | Modal: Anulare, Escape, click pe fundal, Genereaza | ni: Anulare si Escape; hdr: click pe fundal; hdr: modal seria cu majuscule |
 | 60 | Banner an nou: Continua / Reseteaza la 1 | ni: banner de an nou (3 teste) |
 | 61 | Toast + buton × | frm: toast: buton × il inchide; variante |
@@ -137,13 +137,13 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 88 | Mobil 390px: lista erorilor in sectiunea deschisa (Obligatoriu + mesaj, tap → focus pe camp); numarul de erori scade imediat la completarea Furnizorului; „Folosește profil” si „Caută” ANAF recalculeaza erorile | mob: 4 teste |
 | 87 | Mobil 390px: culori pe sectiuni (dunga diferita Furnizor/Client), titlul sectiunii deschise colorat si fix sus la derulare; la pasul 5 din Factura Noua fix sub bara de pasi | mob: 2 teste |
 | 84 | Mobil 390px (mobile.spec.ts, `P3`): acordeon: dupa incarcare se deschide prima sectiune cu erori critice (restul arata N erori), rezumate si bife pe titluri, tap deschide/inchide exclusiv, eroare din foaie deschide sectiunea si focalizeaza, rezumat Furnizor urmareste sectorul, Livrare fara buton Afiseaza, bulk reseteaza acordeonul, desktop neschimbat (fara role pe titluri), Reduceri/Taxe deschisa fara randuri arata mesaj + Subtotal/Total Reduceri/Total Taxe | mob: P3 (9 teste) |
-| 85 | Mobil 390px (mobile.spec.ts, `P4`): Factura Noua porneste pasii (doar pasul 1 vizibil, bara „Continuă: Furnizor”), parcurgere fara campuri duplicate, salt direct pe pas, numar erori pe pas, eroare din foaie duce la pasul ei, fara scroll orizontal, pasul 5 acordeon + salvare XML cu datele introduse, incarcarea unui XML iese din pasi, desktop 1280px fara pasi | mob: P4 (6 teste) |
+| 85 | Mobil 390px (mobile.spec.ts, `P4`): Factura Noua porneste pasii (doar pasul 1 vizibil, bara „Continuă: Furnizor”), parcurgere fara campuri duplicate, salt direct pe pas, numar erori pe pas, eroare din foaie duce la pasul ei, fara scroll orizontal, pasul 5 acordeon + salvare XML cu datele introduse, incarcarea unui XML ramane in pasi, pe Verificare (din beta-67; inainte iesea din pasi), desktop 1280px fara pasi | mob: P4 (6 teste) |
 | 103 | Client persoana fizica (B2C): fara CUI/CNP se scrie `PartyLegalEntity/CompanyID` = 0000000000000 (ANAF ERRIdentif altfel); CNP de 13 cifre acceptat in campul CIF client, fara eroare, ajunge in XML | pay: client persoana fizica (3 teste) |
 | 104 | receiver.php in spatele unui reverse proxy (IP-ul clientului nu e in `allowed_ips`): `?action=cif` trece (date publice ANAF), upload-ul XML ramane blocat cu 403 | receiver: cif trece si cand IP-ul nu e in allowed_ips |
 | 105 | Descarca PDF: spatiu de ~1 cm deasupra si sub tabelul de articole; TVA pe cote in coloana de totaluri (`TVA 21% din <baza>`), fara „Standard” si fara bloc separat Defalcare TVA; nota/plata in stanga, la inaltimea totalurilor, IBAN pe rand propriu | print-pdf: spatiu in jurul tabelului, TVA pe cote in totaluri |
 | 106 | receiver.php fara api_key sau cu cheia exemplu publica `1234567890.`: ping si cautarea CIF merg, upload-ul XML e refuzat cu 503 | receiver: fara api_key / cu cheia publica (2 teste) |
 | 107 | Numerotare fara gauri: „Genereaza” nu consuma numarul; contorul creste o singura data, la Salveaza XML; numarul nesalvat se refoloseste | new-invoice: fara gauri; genereaza (contorul NU creste inca) |
-| 108 | Factura Noua cu „Pastreaza clientul si articolele”: client, linii, plata raman; numar/emitere noi, scadenta cu aceleasi zile, fara referinta veche; optiunea ascunsa cand formularul e gol; erorile BR proaspete | new-invoice: Pastreaza (2 teste); br-fresh: Factura Noua cu Pastreaza |
+| 108 | Factura noua cu clientul si articolele facturii deschise (din beta-67 doar prin Duplica si recurente, `generateNewInvoice({ keep: true })`): client, linii, plata raman; numar/emitere noi, scadenta cu aceleasi zile, fara referinta veche; erorile BR proaspete | new-invoice: Pastreaza (2 teste); br-fresh: Factura Noua cu Pastreaza |
 | 109 | Stergerea unui articol se poate anula din toast: revine pe pozitie cu valori, totaluri si XML identice | line-items: stergerea se poate anula |
 | 110 | Confirmare la inchiderea paginii doar cu modificari nesalvate (nu dupa deschidere, nu dupa Salveaza XML) | unsaved-changes (3 teste) |
 | 111 | Logo si certificari (branding.spec.ts): meniul Tipareste / PDF (tiparire, Descarca PDF, model Clasic implicit, alegerea se pastreaza); fereastra: logo BMP taiat la continut si salvat PNG, fisier care nu e imagine = eroare, max. 6 certificari (a 7-a refuzata, + Adauga inactiv), ✕ sterge, Sterge profil nu le atinge; PDF: fara imagini cand lipsesc, titlul la locul lui pe fiecare model, logo doar pe pagina 1, certificarile pe fiecare pagina fara text dedesubt (45 articole), Antet lat cu certificarile sub antet; tiparire Standard/Compact: logo deasupra titlului, subsol cu loc rezervat (tfoot), Antet lat si Centrat; Antet lat: certificarile in antet, deasupra liniei albastre (pica pe beta-51); titlul/numarul/datele nu intra sub QR (Standard, Compact; Compact pica pe beta-51). 13 din 16 pica pe beta-50 (cele 3 care trec verifica ca fara logo nu se schimba nimic) | branding (18 teste) |
@@ -259,6 +259,28 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | I6 | Editor: plăcile SPV și Sold, comutare și încasare din plăci; resalvarea facturii trimise cere confirmare, starea și încasările rămân | app-incasari: editor |
 | I7 | Încasările și starea SPV în backup, restaurate legate de factură | app-incasari: backup |
 | I8 | Așezare: lista cu stările, ⋯, fereastra Încasare, plăcile din editor (1280, 390, 412) | visual: incasari (E4) |
+
+## Recurente (E5, beta-67, `app-recurente.spec.ts`)
+
+| ID | Ce | Test |
+|----|----|------|
+| R1 | Datele: ziua 31 in luni scurte, ultima zi, la 2 saptamani, la 10 zile peste an, anual din 29.02, trimestrial ziua 1, etichetele | app-recurente: datele |
+| R2 | Placa „Repetă” din editor si randul din ⋯: Lunar, la 2 luni ultima zi („Următoarea”), la 2 saptamani, numar gresit oprit, Anulează, Nu se mai repetă | app-recurente: Repetă |
+| R3 | Banda „N facturi recurente de emis” in ziua programata; neincasata nebifata (rosie daca e restanta); 1 din 2 + Sari peste; lantul; numere consecutive; data = data programata, scadenta cu aceleasi zile | app-recurente: banda |
+| R4 | „Mai târziu” ascunde banda 24 h; alta factura deschisa opreste emiterea | app-recurente: Mai târziu |
+| R5 | Storno-ul nu are „Repetă” | app-recurente: storno |
+| R6 | ANAF real: factura recurenta emisa din banda | anaf-validare-reala: recurente (E5) |
+| R7 | Asezare: ⋯ cu Repetă, fereastra Repetă, placa Repetă, banda, fereastra de emis, banda „1 din 2” (1280, 390, 412) | visual: recurente (E5) |
+
+## Factură Nouă direct + pașii la editare pe telefon (beta-67, `app-factura-noua.spec.ts`)
+
+| ID | Ce | Test |
+|----|----|------|
+| F1 | Factură Nouă = un clic, factura goala cu numarul urmator, fara fereastra; cu modificari nesalvate intreaba, Anulează o lasa | app-factura-noua: un clic |
+| F2 | ⚙ Numerotare: seria noua trece pe factura noua nesalvata, nu pe cea incarcata; Anulează nu schimba | app-factura-noua: ⚙ Numerotare |
+| F3 | Duplică din lista: acelasi client si articole, numarul urmator, data de azi (garda pentru refactorizare; trece si pe codul vechi) | app-factura-noua: Duplică |
+| F4 | Telefon: factura deschisa din XML si din lista are pasii, pe Verificare; Înapoi → Articole | app-factura-noua: telefon |
+| F5 | Asezare: Factura Noua directa cu ⚙, Numerotare, editare pe telefon pe Verificare cu 3 placi | visual: modale; mobil 412 |
 
 ## Verificare de asezare (visual/visual.spec.ts)
 

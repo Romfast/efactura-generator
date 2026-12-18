@@ -5,11 +5,12 @@
 // Lista citește tot cu getAll() și filtrează în memorie.
 // ponytail: sub ~5.000 de facturi e instant; peste, cursor pe indexul issueDate.
 
-import { tx, req, getAll, broadcast } from './db.js?v=0.9-beta-66';
-import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-66';
-import { removeBand, esc } from './ui.js?v=0.9-beta-66';
-import { Big, format2 } from '../numeric.js?v=0.9-beta-66';
-import { payStates, isStorno, toggleSpv, openPay } from './payments.js?v=0.9-beta-66';
+import { tx, req, getAll, broadcast } from './db.js?v=0.9-beta-67';
+import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-67';
+import { removeBand, esc } from './ui.js?v=0.9-beta-67';
+import { Big, format2 } from '../numeric.js?v=0.9-beta-67';
+import { payStates, isStorno, toggleSpv, openPay } from './payments.js?v=0.9-beta-67';
+import { repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-67';
 
 const api = () => window.efacturaApi;
 const toast = (...a) => window.showToast?.(...a);
@@ -163,9 +164,9 @@ async function byId(id) {
     return tx(['invoices'], 'readonly', s => req(s.invoices.get(id)));
 }
 
-export async function openInvoice(id, asSaved = true) {
+export async function openInvoice(id, asSaved = true, force = false) {
     const inv = await byId(id);
-    if (!inv || !okToReplace()) return null;
+    if (!inv || (!force && !okToReplace())) return null;
     removeBand('draft');
     pauseDraft(false);
     api().parseXML(inv.xml);
@@ -179,11 +180,8 @@ export async function openInvoice(id, asSaved = true) {
 async function duplicate(id) {
     const inv = await openInvoice(id, false);
     if (!inv) return;
-    // drumul „Factură Nouă” cu „Păstrează clientul și articolele”: număr următor, data de azi, fără referințe
-    window.openNewInvoiceModal();
-    const keep = document.getElementById('seq-keep');
-    if (keep) keep.checked = true;
-    window.generateNewInvoice();
+    // factură nouă cu clientul și articolele ei: număr următor, data de azi, fără referințe
+    window.generateNewInvoice({ keep: true });
 }
 
 /** Stornează: storno cu numărul următor din serie și data de azi (altfel „Salvează XML” ar înlocui în memorie
@@ -277,6 +275,8 @@ function fillStateItems(id) {
     const spv = m.querySelector('[data-act="spv"] .list-menu__val');
     spv.textContent = inv.anaf?.sent ? 'Trimisă' : 'Netrimisă';
     spv.classList.toggle('is-on', !!inv.anaf?.sent);
+    const rep = m.querySelector('[data-act="rep"] .list-menu__val');
+    if (rep) rep.textContent = `${repLabel(inv.recurring)} ›`;
 }
 
 function openRowMenu(btn, id) {
@@ -288,7 +288,10 @@ function openRowMenu(btn, id) {
     _menuId = id;
     const inv = _rows.find(i => i.id === id);
     const state = [['spv', 'SPV', async () => { await toggleSpv(id); await refreshList(); }]];
-    if (inv && !isStorno(inv)) state.unshift(['pay', 'Încasare', () => { closeRowMenu(); openPay(id, refreshList); }]);
+    if (inv && !isStorno(inv)) {
+        state.unshift(['pay', 'Încasare', () => { closeRowMenu(); openPay(id, refreshList); }]);
+        state.push(['rep', 'Repetă', () => { closeRowMenu(); openRepeatFor(id, refreshList); }]); // E5
+    }
     for (const [key, label, fn] of state) {
         const b = document.createElement('button');
         b.type = 'button';

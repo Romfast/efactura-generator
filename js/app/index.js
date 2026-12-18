@@ -2,17 +2,18 @@
 // Încărcat de script.js cu import(); orice eroare aici lasă editorul să meargă ca înainte.
 // Legătura cu editorul: evenimentele efactura:xml-saved / efactura:invoice-loaded și window.efacturaApi.
 
-import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast, count } from './db.js?v=0.9-beta-66';
-import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-66';
-import { saveBackup, buildBackup, readBackup, previewRestore, restore, storageInfo, supplierCui } from './backup.js?v=0.9-beta-66';
-import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-66';
-import { initList, showList, hideList, refreshList, openInvoice, okToReplace } from './list.js?v=0.9-beta-66';
-import { syncAdresar, backfillAdresar, refreshAdresar, fillCustomer } from './adresar.js?v=0.9-beta-66';
-import { initClients, showClients, showClient, hideClients, refreshClients } from './clients.js?v=0.9-beta-66';
-import { initProducts, showProducts, showProduct, hideProducts, refreshProducts, suggestProducts } from './products.js?v=0.9-beta-66';
-import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-66';
-import { payStateOf, toggleSpv, openPay } from './payments.js?v=0.9-beta-66';
-import { format2 } from '../numeric.js?v=0.9-beta-66';
+import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast, count } from './db.js?v=0.9-beta-67';
+import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-67';
+import { saveBackup, buildBackup, readBackup, previewRestore, restore, storageInfo, supplierCui } from './backup.js?v=0.9-beta-67';
+import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-67';
+import { initList, showList, hideList, refreshList, openInvoice, okToReplace } from './list.js?v=0.9-beta-67';
+import { syncAdresar, backfillAdresar, refreshAdresar, fillCustomer } from './adresar.js?v=0.9-beta-67';
+import { initClients, showClients, showClient, hideClients, refreshClients } from './clients.js?v=0.9-beta-67';
+import { initProducts, showProducts, showProduct, hideProducts, refreshProducts, suggestProducts } from './products.js?v=0.9-beta-67';
+import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-67';
+import { payStateOf, toggleSpv, openPay } from './payments.js?v=0.9-beta-67';
+import { initRecurring, linkOnSave, afterSave, checkDue, repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-67';
+import { format2 } from '../numeric.js?v=0.9-beta-67';
 
 const BACKUP_DAYS = 7;
 const SNOOZE_MS = 24 * 3600 * 1000;
@@ -118,6 +119,7 @@ async function renderState() {
             const t = e.target.closest('.app-tile');
             if (!t) return;
             if (t.dataset.tile === 'spv') { await toggleSpv(t.dataset.id); renderState(); refreshList(); }
+            else if (t.dataset.tile === 'rep') openRepeatFor(t.dataset.id, () => { renderState(); refreshList(); });
             else openPay(t.dataset.id, () => { renderState(); refreshList(); });
         });
     }
@@ -136,7 +138,8 @@ async function renderState() {
     const tile = (kind, head, go, val, cls) => `<button type="button" class="app-tile" data-tile="${kind}" data-id="${id}">` +
         `<span class="app-tile__head"><span>${head}</span>${go ? `<span class="app-tile__go">${go}</span>` : ''}</span><b class="app-tile__val ${cls}">${val}</b></button>`;
     box.innerHTML = tile('spv', 'SPV', '', sent ? 'Trimisă' : 'Netrimisă', sent ? 'is-on' : '') +
-        (st.storno ? '' : tile('pay', 'Sold', 'Încasare ›', format2(st.sold), 'mono' + (st.overdue ? ' is-over' : st.sold.eq(0) ? ' is-zero' : '')));
+        (st.storno ? '' : tile('pay', 'Sold', 'Încasare ›', format2(st.sold), 'mono' + (st.overdue ? ' is-over' : st.sold.eq(0) ? ' is-zero' : '')) +
+            tile('rep', 'Repetă', '›', repLabel(st.inv.recurring), ''));
 }
 
 function setSaved(saved) {
@@ -174,7 +177,9 @@ async function remember({ xml, number, generated = true, errors = 0 }) {
             data.xmlGenerated = generated || (cur?.xmlGenerated !== false && cur?.xml === data.xml);
             data.errors = errors;
             // aceeași factură (același număr) = actualizare; starea, încasările și data primei salvări rămân
-            await req(s.invoices.put(cur ? { ...cur, ...data, updatedAt: now } : newInvoiceRecord(data, 'editor', now)));
+            const rec = cur ? { ...cur, ...data, updatedAt: now } : newInvoiceRecord(data, 'editor', now);
+            await linkOnSave(s, rec); // E5: regula „Repetă” din Factură Nouă sau lanțul recurentelor
+            await req(s.invoices.put(rec));
             // E3: clientul și produsele intră în adresar, în aceeași tranzacție
             await syncAdresar(s, data);
             await req(s.meta.delete('draft'));
@@ -188,6 +193,7 @@ async function remember({ xml, number, generated = true, errors = 0 }) {
             errors ? `Are ${errors === 1 ? 'o eroare' : `${errors} erori`}: XML-ul se generează după corectare.` : 'XML-ul îl generați când e gata.');
         if (!(await getMeta('noticeSeen'))) firstNotice();
         refreshBackup();
+        afterSave();
     } catch (err) {
         console.warn('[memorie]', err);
         // „Salvează” nereușit: factura rămâne nesalvată (avertismentul la închiderea paginii revine)
@@ -474,9 +480,6 @@ async function showProductView(id) {
 /** „Factură nouă pentru client”: Factură Nouă (fără „Păstrează”), apoi clientul completat din fișă. */
 function newInvoiceFor(client) {
     if (!okToReplace()) return;
-    window.openNewInvoiceModal();
-    const keep = document.getElementById('seq-keep');
-    if (keep) keep.checked = false;
     window.generateNewInvoice();
     fillCustomer(client);
 }
@@ -505,6 +508,7 @@ async function start() {
     initList(saved => { showEditor(); setSaved(!!saved); });
     initClients({ openClient: showClientView, openInvoice: id => openInvoice(id), newInvoiceFor });
     initProducts({ openProduct: showProductView });
+    initRecurring({ openInvoice });
     renderCrumb();
     document.addEventListener('efactura:xml-saved', e => remember(e.detail || {}));
     // orice factură pusă în editor (fișier, Factură Nouă, din listă) întoarce la editor și e încă nesalvată
@@ -544,11 +548,15 @@ async function start() {
         acquire({}).then(() => { removeBand('tab'); startDraft(true); });
     }
     await refreshBackup();
+    await checkDue();
 }
 
 start().catch(e => console.warn('[app] pornire:', e));
 
 // pentru teste și pentru etapele următoare
-window.efacturaApp = { openBackupDialog, buildBackup, refreshBackup, showListView, showEditor, showClientsView, showProductsView,
+// Factură Nouă (antet): direct factura goală; fără fereastră la mijloc, deci întâi „modificări nesalvate?”
+window.newInvoice = () => { if (okToReplace()) window.generateNewInvoice(); };
+
+window.efacturaApp = { openBackupDialog, buildBackup, refreshBackup, showListView, showEditor, showClientsView, showProductsView, checkDue,
     // sugestiile de la Denumire (script.js): catalog + produsele din facturi, cu prețul propus; fără memorie → catalogul de azi
     suggestProducts: (prefix) => (dbOk ? suggestProducts(prefix) : undefined) };

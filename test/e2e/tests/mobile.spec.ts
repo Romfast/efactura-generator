@@ -336,7 +336,6 @@ test.describe('erorile se vad in sectiune si se recalculeaza la scriere', () => 
   const newInvoiceStep2 = async (page: any) => {
     await openApp(page);
     await page.getByRole('button', { name: 'Factură Nouă' }).tap();
-    await page.locator('#btnGenerateInvoice').tap();
     await page.locator('.m-bar-next').tap();
     await expect(page.locator('body')).toHaveAttribute('data-m-step', '2');
   };
@@ -417,7 +416,9 @@ test.describe('culori pe sectiuni (varianta C)', () => {
     expect(await bg('supplier')).not.toBe(await bg('customer'));
     await page.evaluate(() => { const s = document.querySelector('[name="supplierCity"]')!; window.scrollTo(0, s.getBoundingClientRect().top + scrollY - 250); });
     const b = await titleBox(page, 'supplier');
-    expect(Math.round(b!.y)).toBe(0);
+    // beta-67: factura deschisă are pașii; titlul stă lipit sub bara pașilor
+    const steps = await page.locator('.m-steps').boundingBox();
+    expect(Math.abs(b!.y - (steps!.y + steps!.height))).toBeLessThanOrEqual(1);
     await expect(page.locator('[data-m-sec="supplier"] > .section-title')).toHaveCSS('color', 'rgb(255, 255, 255)');
   });
 
@@ -427,8 +428,7 @@ test.describe('P4 — pasi pentru factura noua', () => {
   const startWizard = async (page: any) => {
     await openApp(page);
     await page.getByRole('button', { name: 'Factură Nouă' }).tap();
-    await page.locator('#btnGenerateInvoice').tap();
-    await expect(page.locator('#modal-new-invoice')).not.toHaveClass(/is-open/);
+    await expect(page.locator('#modal-new-invoice.is-open')).toHaveCount(0);
   };
   const next = (page: any) => page.locator('.m-bar-next');
 
@@ -504,10 +504,12 @@ test.describe('P4 — pasi pentru factura noua', () => {
     await expect(page.getByRole('button', { name: 'Pasul 3: Client' })).toHaveAttribute('data-m-count', /\d/);
   });
 
-  test('incarcarea unui XML in timpul pasilor trece in acordeon', async ({ page }) => {
+  // schimbat 18.12.2026 (beta-67, cerut de Marius): factura deschisă păstrează pașii și pornește pe Verificare
+  test('incarcarea unui XML in timpul pasilor ramane in pasi, pe Verificare (acordeon)', async ({ page }) => {
     await startWizard(page);
     await loadXmlFile(page, fx('factura-baza.xml'));
-    await expect(page.locator('body')).not.toHaveClass(/m-wiz/);
+    await expect(page.locator('body')).toHaveClass(/m-wiz/);
+    await expect(page.locator('body')).toHaveAttribute('data-m-step', '5');
     await expect(page.locator('body')).toHaveClass(/m-acc/);
   });
 

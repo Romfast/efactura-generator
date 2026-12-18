@@ -34,7 +34,6 @@ async function menu(page: Page, id: 'clients' | 'products' | 'list') {
 
 async function newInvoice(page: Page) {
   await page.getByRole('button', { name: 'Factură Nouă' }).click();
-  await page.locator('#btnGenerateInvoice').click();
   await expect(page.locator('[name="customerName"]')).toHaveValue('');
 }
 
@@ -65,9 +64,7 @@ test.describe('clientul și produsele intră în adresar la salvare', () => {
     expect((await products(page)).map(x => x.useCount)).toEqual([1, 1]);
 
     // altă factură către același client: 2; numele se actualizează la ultima salvare
-    await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#seq-keep').check();
-    await page.locator('#btnGenerateInvoice').click();
+    await page.evaluate(() => (window as any).generateNewInvoice({ keep: true })); // Duplică / recurente
     await setField(page, 'customerName', 'CLIENT TEST SRL NOU');
     await saveXml(page);
     await waitInvoices(page, 2);

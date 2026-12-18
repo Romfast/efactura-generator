@@ -326,7 +326,6 @@ test.describe('panou validare BR', () => {
   async function invalidInvoice(page: any) {
     await openApp(page);
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#btnGenerateInvoice').click();
     await addLine(page, { description: 'x', quantity: '1', price: '10' });
   }
 

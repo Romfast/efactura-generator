@@ -176,9 +176,7 @@ test.describe('Preturi cu TVA inclus: comutatorul', () => {
 
   test('Factura Noua cu „Pastreaza”: comutatorul si preturile cu TVA raman exact', async ({ page }) => {
     await inclInvoice(page, EX1);
-    await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#seq-keep').check();
-    await page.locator('#btnGenerateInvoice').click();
+    await page.evaluate(() => (window as any).generateNewInvoice({ keep: true })); // Duplică / recurente
     await expect(page.locator('#pricesInclVat')).toBeChecked();
     expect([await getField(page, 'price0'), await getField(page, 'price1'), await getField(page, 'price2')]).toEqual(['100,00', '19,99', '33,33']);
     expect(await getField(page, 'lineDiscount2')).toBe('5,00');
@@ -190,13 +188,11 @@ test.describe('Preturi cu TVA inclus: comutatorul', () => {
     await page.locator('#pricesInclVat').check();
     await page.locator('#btnSaveProfile').click();
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#btnGenerateInvoice').click();
     await expect(page.locator('#pricesInclVat')).toBeChecked();
     await expect(page.locator('.line-item').first().getByText('Preț cu TVA', { exact: true })).toBeVisible();
     await page.locator('#pricesInclVat').uncheck();
     await page.locator('#btnSaveProfile').click();
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#btnGenerateInvoice').click();
     await expect(page.locator('#pricesInclVat')).not.toBeChecked();
   });
 

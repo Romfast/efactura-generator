@@ -1,5 +1,5 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-66';
-import { getBranding } from './branding.js?v=0.9-beta-66';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-67';
+import { getBranding } from './branding.js?v=0.9-beta-67';
 // escapare locală: editorul nu depinde de js/app/ (merge și dacă modulul e blocat)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -8,8 +8,8 @@ export class InvoicePrintHandler {
         this.printWindow = null;
         this.formatter = new InvoiceFormatter();
         this.templates = {
-            standard: './templates/print.html?v=0.9-beta-66',
-            compact: './templates/print-compact.html?v=0.9-beta-66'
+            standard: './templates/print.html?v=0.9-beta-67',
+            compact: './templates/print-compact.html?v=0.9-beta-67'
         };
         this.currentTemplate = 'standard';
     }

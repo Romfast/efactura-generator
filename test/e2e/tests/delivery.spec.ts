@@ -127,8 +127,7 @@ test.describe('livrare (cac:Delivery)', () => {
   test('Factura Noua goleste campurile de livrare', async ({ page }) => {
     await openWithFixture(page, 'factura-k-livrare.xml');
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await page.locator('#btnGenerateInvoice').click();
-    await expect(page.locator('#modal-new-invoice')).not.toHaveClass(/is-open/);
+    await expect(page.locator('#modal-new-invoice.is-open')).toHaveCount(0);
     for (const n of ['deliveryDate', 'deliveryName', 'deliveryAddress', 'deliveryCity', 'deliveryPostalZone', 'deliveryCountry']) {
       expect(await page.locator(`[name="${n}"]`).inputValue(), n).toBe('');
     }

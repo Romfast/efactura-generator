@@ -133,25 +133,26 @@ test.describe('antet: salvare, storno, factura noua (butoane)', () => {
 
   test('buton "Factura Noua": modal cu focus pe serie; click pe fundal il inchide fara sa incrementeze contorul', async ({ page }) => {
     await openApp(page);
-    await page.getByRole('button', { name: 'Factură Nouă' }).click();
+    await page.locator('#btnNumbering').click(); // beta-67: numerotarea e la ⚙ lângă număr
     const modal = page.locator('#modal-new-invoice');
     await expect(modal).toHaveClass(/is-open/);
     await expect(page.locator('#seq-serie')).toBeFocused();
     await modal.click({ position: { x: 5, y: 5 } });
     await expect(modal).not.toHaveClass(/is-open/);
-    await page.getByRole('button', { name: 'Factură Nouă' }).click();
+    await page.locator('#btnNumbering').click();
     await expect(page.locator('#seq-counter')).toHaveValue('1');
   });
 
   test('modal: seria se scrie cu majuscule in numarul generat; "Genereaza" inchide modalul si da toast', async ({ page }) => {
     await openApp(page);
-    await page.getByRole('button', { name: 'Factură Nouă' }).click();
+    await page.locator('#btnNumbering').click();
     await page.locator('#seq-serie').fill('abc');
     await page.locator('#seq-counter').fill('7');
     await expect(page.locator('#seq-preview')).toContainText('ABC');
-    await page.locator('#btnGenerateInvoice').click();
-    await expect(page.locator('#modal-new-invoice')).not.toHaveClass(/is-open/);
+    await page.locator('#btnSaveNumbering').click();
+    await expect(page.locator('#modal-new-invoice.is-open')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Factură Nouă' }).click();
     expect(await getField(page, 'invoiceNumber')).toMatch(/^ABC \d{4}0007$/);
-    await expect(page.locator('.toast-success')).toContainText('Factură nouă creată');
+    await expect(page.locator('.toast-success').last()).toContainText('Factură nouă creată');
   });
 });
