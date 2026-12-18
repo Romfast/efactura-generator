@@ -5,12 +5,13 @@
 // Lista citește tot cu getAll() și filtrează în memorie.
 // ponytail: sub ~5.000 de facturi e instant; peste, cursor pe indexul issueDate.
 
-import { tx, req, getAll, broadcast } from './db.js?v=0.9-beta-70';
-import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-70';
+import { tx, req, getAll, broadcast, tomb, untomb } from './db.js?v=0.9-beta-72';
+import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-72';
 import { removeBand, esc } from './ui.js?v=0.9-beta-70';
 import { Big, format2 } from '../numeric.js?v=0.9-beta-70';
-import { payStates, isStorno, toggleSpv, openPay } from './payments.js?v=0.9-beta-70';
-import { repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-70';
+import { payStates, isStorno, toggleSpv, openPay } from './payments.js?v=0.9-beta-72';
+import { repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-72';
+import { resolveConflict } from './sync.js?v=0.9-beta-72';
 
 const api = () => window.efacturaApi;
 const toast = (...a) => window.showToast?.(...a);
@@ -105,7 +106,9 @@ function render() {
         const p = _states.get(i.id) || {};
         const cur = i.currency && i.currency !== 'RON' ? ' ' + esc(i.currency) : '';
         const chips = (storno ? `<span class="list-chip is-storno">Storno${i.billingRef ? ' · ' + esc(i.billingRef) : ''}</span>` : '') +
-            (i.errors ? ' <span class="list-chip is-err">Cu erori</span>' : '') + (i.xmlGenerated === false ? ' <span class="list-chip is-noxml">Fără XML</span>' : '');
+            (i.errors ? ' <span class="list-chip is-err">Cu erori</span>' : '') + (i.xmlGenerated === false ? ' <span class="list-chip is-noxml">Fără XML</span>' : '') +
+            // sincronizare: schimbată și pe alt dispozitiv; clic = ⋯ cu cele două variante
+            (i.conflict ? ` <button type="button" class="list-chip is-conflict" title="Schimbată și pe ${esc(i.conflict.from)}">Conflict</button>` : '');
         const soldCls = !p.sold ? '' : p.overdue ? ' is-over' : p.sold.eq(0) ? ' is-zero' : '';
         rows.push(`<tr class="list-row" data-id="${esc(i.id)}" tabindex="0">
 <td class="list-num mono">${esc(i.number)}</td><td class="list-date mono">${roIso(i.issueDate)}</td><td class="list-due mono">${roIso(p.due)}</td>
@@ -214,10 +217,11 @@ async function remove(id) {
     const inv = await byId(id);
     if (!inv) return;
     if (!window.confirm(`Ștergi factura ${inv.number} din memorie? Fișierele XML descărcate rămân.`)) return;
-    const pays = await tx(['invoices', 'payments'], 'readwrite', async s => {
+    const pays = await tx(['invoices', 'payments', 'meta'], 'readwrite', async s => {
         const p = await req(s.payments.index('invoiceId').getAll(id));
-        for (const x of p) await req(s.payments.delete(x.id));
+        for (const x of p) { await req(s.payments.delete(x.id)); await tomb(s, 'payments', x.id); }
         await req(s.invoices.delete(id));
+        await tomb(s, 'invoices', id);
         return p;
     });
     broadcast('invoices');
@@ -225,9 +229,10 @@ async function remove(id) {
     toast(`Factura ${inv.number} a fost ștearsă din memorie.`, 'info', '', {
         label: 'Anulează',
         onClick: async () => {
-            await tx(['invoices', 'payments'], 'readwrite', async s => {
+            await tx(['invoices', 'payments', 'meta'], 'readwrite', async s => {
                 await req(s.invoices.put(inv));
-                for (const x of pays) await req(s.payments.put(x));
+                await untomb(s, inv.id);
+                for (const x of pays) { await req(s.payments.put(x)); await untomb(s, x.id); }
             });
             broadcast('invoices');
             await refreshList();
@@ -287,6 +292,20 @@ function openRowMenu(btn, id) {
     m.setAttribute('role', 'menu');
     _menuId = id;
     const inv = _rows.find(i => i.id === id);
+    if (inv?.conflict) {
+        // conflict de sincronizare: întâi alegerea variantei (totalul fiecăreia în dreapta)
+        const pick = (take) => async () => { closeRowMenu(); await resolveConflict(id, take); await refreshList(); toast(`Factura ${inv.number}: ${take ? `varianta de pe ${inv.conflict.from}` : 'varianta de aici'} rămâne.`, 'success'); };
+        for (const [key, label, val, fn] of [['keep', 'Păstrează varianta de aici', inv.totals?.payable, pick(false)], ['take', `Ia varianta de pe ${inv.conflict.from}`, inv.conflict.totals?.payable, pick(true)]]) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.setAttribute('role', 'menuitem');
+            b.className = 'list-menu__item list-menu__state is-conflict';
+            b.dataset.act = key;
+            b.innerHTML = `<span>${esc(label)}</span><span class="list-menu__val mono">${money(val)}</span>`;
+            b.onclick = fn;
+            m.append(b);
+        }
+    }
     const state = [['spv', 'SPV', async () => { await toggleSpv(id); await refreshList(); }]];
     if (inv && !isStorno(inv)) {
         state.unshift(['pay', 'Încasare', () => { closeRowMenu(); openPay(id, refreshList); }]);
@@ -380,7 +399,7 @@ function build() {
     body.addEventListener('click', (e) => {
         const tr = e.target.closest('.list-row');
         if (!tr) return;
-        const more = e.target.closest('.list-more');
+        const more = e.target.closest('.list-more') || e.target.closest('.is-conflict');
         if (more) { e.stopPropagation(); openRowMenu(more, tr.dataset.id); return; }
         tr.dataset.draft ? openDraft() : openInvoice(tr.dataset.id);
     });

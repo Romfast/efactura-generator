@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import type { Page } from '@playwright/test';
 import { localOnly, openApp, openWithFixture, saveXml, setField, fx, makeZip } from '../helpers/ui';
 import {
-  dbDump, meta, waitInvoices, openBackupDialog, downloadBackup, pickBackup, restoreBackup, xmlWithNumber, makeBackupZip, seedDb,
+  dbDump, meta, waitInvoices, openBackupDialog, downloadBackup, pickBackup, restoreBackup, xmlWithNumber, makeBackupZip, seedDb, closeSync,
 } from '../helpers/appdb';
 
 localOnly(test);
@@ -32,20 +32,16 @@ test.describe('backup și restaurare', () => {
     await page.evaluate(() => import('/js/catalog.js').then(m => m.catalogAdd({ name: 'Produs catalog', unit: 'EA', price: '10', vatType: 'S', vatRate: '21' })));
     const before = await dbDump(page);
 
-    await openBackupDialog(page);
-    // E3: adresarul ia și clientul și cele 2 produse din facturi
-    await expect(page.locator('#backup-stats')).toContainText('2 facturi · 1 client · 3 produse');
-    await expect(page.locator('#backup-stats')).toContainText('Ultimul backup: niciodată');
-    await expect(page.locator('#backup-filename')).toHaveText(/^efactura-backup-RO76543210-\d{4}-\d{2}-\d{2}\.zip$/);
     const { name, buffer } = await downloadBackup(page);
     expect(name).toMatch(/^efactura-backup-RO76543210-\d{4}-\d{2}-\d{2}\.zip$/);
-    await expect(page.locator('#backup-stats')).not.toContainText('niciodată');
 
     const files = await zipEntries(buffer);
     expect(Object.keys(files).sort()).toEqual(['CITESTE.txt', 'backup.json', 'facturi/2026-03/TST 0001.xml', 'facturi/2026-03/TST 0002.xml']);
     expect(files['facturi/2026-03/TST 0001.xml']).toBe(BASE);
     const j = JSON.parse(files['backup.json']);
-    expect(j).toMatchObject({ format: 'efactura-backup', version: 1, schema: 2, supplier: { cui: '76543210' }, counts: { invoices: 2, clients: 1, products: 3 } });
+    // E3: adresarul ia și clientul și cele 2 produse din facturi; v2: dispozitivul și ștergerile (sincronizare)
+    expect(j).toMatchObject({ format: 'efactura-backup', version: 2, schema: 2, supplier: { cui: '76543210' }, counts: { invoices: 2, clients: 1, products: 3 }, tombstones: [] });
+    expect(j.device.id).toMatch(/^[0-9a-f-]{36}$/);
     expect(j.invoices[0].xml).toBeUndefined();
 
     // alt browser (context nou, gol)
@@ -53,8 +49,6 @@ test.describe('backup și restaurare', () => {
     const p2 = await ctx2.newPage();
     await openApp(p2);
     await openBackupDialog(p2);
-    await pickBackup(p2, buffer);
-    await expect(p2.locator('#backup-preview')).toContainText('2 facturi');
     const rep = await restoreBackup(p2, buffer);
     expect(rep).toContain('Restaurare gata: adăugate 2 · identice 0');
     const after = await dbDump(p2);
@@ -64,7 +58,7 @@ test.describe('backup și restaurare', () => {
     await ctx2.close();
   });
 
-  test('„Adaugă la ce am”: lipsă → adăugate, identice → sărite, același număr diferit → păstrată cea din browser + raport', async ({ page }) => {
+  test('Restaurează îmbină: lipsă → adăugate, identice → sărite, același număr diferit → păstrată cea de aici + raport', async ({ page }) => {
     await openApp(page);
     await setProfile(page, PROFILE);
     await seedDb(page, [BASE, xmlWithNumber(BASE, 'TST 0002', '100.00')]);
@@ -82,34 +76,36 @@ test.describe('backup și restaurare', () => {
       'facturi/c.xml': xmlWithNumber(BASE, 'TST 0003'),
     });
     await openBackupDialog(page);
-    await pickBackup(page, zip);
-    await expect(page.locator('#backup-preview')).toContainText('3 facturi (1 e deja aici, identică) · 1 cu același număr, dar diferite');
-    await expect(page.locator('[name="backup-mode"][value="merge"]')).toBeChecked();
     const rep = await restoreBackup(page, zip);
-    expect(rep).toContain('adăugate 1 · identice 1 · diferite, păstrate cele din browser: 1');
-    await expect(page.locator('#backup-report .app-dialog__list')).toHaveText('TST 0002');
+    expect(rep).toContain('adăugate 1 · identice 1 · diferite, păstrate cele de aici: 1');
+    await expect(page.locator('#sync-report .app-dialog__list')).toHaveText('TST 0002');
     const d = await dbDump(page);
     expect(d.invoices.map((i: any) => i.number).sort()).toEqual(['TST 0001', 'TST 0002', 'TST 0003']);
     expect(d.invoices.find((i: any) => i.number === 'TST 0002').totals.payable).toBe('100.00');
   });
 
-  test('„Înlocuiește tot”: întâi descarcă backup-ul datelor de acum, apoi pune backup-ul', async ({ page }) => {
+  test('„Înlocuiește tot” (confirmat): întâi o versiune a datelor de acum în Versiuni, apoi pune copia', async ({ page }) => {
     await openApp(page);
     await seedDb(page, [BASE]);
     const zip = await makeZip({ 'x/one.xml': xmlWithNumber(BASE, 'TST 0009') });
     await openBackupDialog(page);
+    // fără confirmare nu se înlocuiește nimic
     await pickBackup(page, zip);
-    await page.locator('[name="backup-mode"][value="replace"]').check();
-    const dl = page.waitForEvent('download');
-    await page.locator('#btnRestore').click();
-    const auto = await dl;
-    const files = await zipEntries(fs.readFileSync((await auto.path())!));
-    expect(files['facturi/2026-03/TST 0001.xml']).toBe(BASE);
-    await expect(page.locator('#backup-report')).toContainText('Datele de dinainte s-au descărcat ca backup.');
+    page.once('dialog', d => d.dismiss());
+    await page.locator('#btnSyncReplace').click();
+    expect((await dbDump(page)).invoices.map((i: any) => i.number).sort()).toEqual(['TST 0001', 'TST 0009']);
+    const rep = await restoreBackup(page, zip, 'replace');
+    expect(rep).toContain('Datele de dinainte sunt în Versiuni.');
     expect((await dbDump(page)).invoices.map((i: any) => i.number)).toEqual(['TST 0009']);
+    // versiunea de dinainte: în listă, cu factura veche
+    await closeSync(page);
+    await openBackupDialog(page);
+    await expect(page.locator('.sync-ver').first()).toContainText('2 facturi');
+    const snaps = (await dbDump(page)).meta.filter((m: any) => m.k.startsWith('snap:'));
+    expect(snaps).toHaveLength(1);
   });
 
-  test('backup-ul altei firme: „Adaugă” refuzat, doar „Înlocuiește tot”', async ({ page }) => {
+  test('copia altei firme: nu se îmbină, doar „Înlocuiește tot”', async ({ page }) => {
     await openApp(page);
     await setProfile(page, PROFILE);
     await seedDb(page, [BASE]);
@@ -118,24 +114,22 @@ test.describe('backup și restaurare', () => {
       { 'f.xml': xmlWithNumber(BASE, 'ALT 1') });
     await openBackupDialog(page);
     await pickBackup(page, zip);
-    await expect(page.locator('#backup-preview')).toContainText('backup-ul e al altei firme (CUI 12345674)');
-    await expect(page.locator('[name="backup-mode"][value="replace"]')).toBeChecked();
-    await page.locator('[name="backup-mode"][value="merge"]').check();
-    await expect(page.locator('#btnRestore')).toBeDisabled();
+    await expect(page.locator('#sync-report')).toContainText('Copia e a altei firme (CUI 12345674).');
+    await expect(page.locator('#btnSyncReplace')).toBeVisible();
     expect((await dbDump(page)).invoices).toHaveLength(1);
   });
 
   test('backup dintr-o versiune mai nouă / fișier greșit: refuzat cu mesaj, nimic scris', async ({ page }) => {
     await openApp(page);
     await openBackupDialog(page);
-    const newer = await makeBackupZip({ format: 'efactura-backup', version: 2, schema: 2, invoices: [] }, {});
+    const newer = await makeBackupZip({ format: 'efactura-backup', version: 3, schema: 2, invoices: [] }, {});
     await pickBackup(page, newer);
-    await expect(page.locator('#backup-report')).toHaveText('Backup făcut cu o versiune mai nouă a aplicației; actualizați pagina (Ctrl+F5) și încercați din nou.');
-    await expect(page.locator('#backup-restore')).toBeHidden();
+    await expect(page.locator('#sync-report')).toHaveText('Backup făcut cu o versiune mai nouă a aplicației; actualizați pagina (Ctrl+F5) și încercați din nou.');
+    await expect(page.locator('#btnSyncReplace')).toHaveCount(0);
     await pickBackup(page, await makeZip({ 'backup.json': '{"format":"altceva"}' }));
-    await expect(page.locator('#backup-report')).toHaveText('Arhiva nu e un backup Editor eFactura.');
+    await expect(page.locator('#sync-report')).toHaveText('Arhiva nu e un backup Editor eFactura.');
     await pickBackup(page, Buffer.from('nu e zip'));
-    await expect(page.locator('#backup-report')).toHaveText('Fișierul nu e o arhivă .zip.');
+    await expect(page.locator('#sync-report')).toHaveText('Fișierul nu e o arhivă .zip.');
     expect((await dbDump(page)).invoices).toHaveLength(0);
   });
 
@@ -158,26 +152,43 @@ test.describe('backup și restaurare', () => {
     expect(d.products.filter((p: any) => !p.fromInvoices).map((p: any) => p.name)).toEqual(['Produs catalog']);
     expect(d.products.filter((p: any) => p.fromInvoices).map((p: any) => p.name).sort()).toEqual(['Produs Alfa', 'Produs Beta']);
   });
+
+  test('backup-ul v2 din fixturi (format înghețat, cu dispozitiv și ștergeri) se restaurează', async ({ page }) => {
+    await openApp(page);
+    await openBackupDialog(page);
+    const rep = await restoreBackup(page, fs.readFileSync(fx('backup/backup-v2.zip')));
+    expect(rep).toContain('Restaurare gata: adăugate 2');
+    const d = await dbDump(page);
+    expect(d.invoices.map((i: any) => i.number).sort()).toEqual(['TST 0001', 'TST 0002']);
+    const j = JSON.parse((await zipEntries(fs.readFileSync(fx('backup/backup-v2.zip'))))['backup.json']);
+    expect(j).toMatchObject({ version: 2, device: { name: 'PC test' }, tombstones: [{ id: 'sters-1', store: 'invoices' }] });
+  });
 });
 
 // Fixtura de format: generată de aplicație o singură dată (MAKE_FIXTURES=1), apoi înghețată în git.
-test('genereaza fixtures/backup/backup-v1.zip', async ({ page }) => {
+// v1 e înghețată din beta-56; aplicația de azi scrie v2.
+test('genereaza fixtures/backup/backup-v2.zip', async ({ page }) => {
   test.skip(!process.env.MAKE_FIXTURES, 'doar cu MAKE_FIXTURES=1');
   await openApp(page);
   await setProfile(page, PROFILE);
   await seedDb(page, [BASE, xmlWithNumber(BASE, 'TST 0002', '100.00')]);
   await page.evaluate(() => import('/js/catalog.js').then(m => m.catalogAdd({ name: 'Produs catalog', unit: 'EA', price: '10', vatType: 'S', vatRate: '21' })));
-  await openBackupDialog(page);
+  await page.evaluate(() => import('/js/app/db.js').then(async m => {
+    await m.setMeta('deviceName', 'PC test');
+    await m.tx(['meta'], 'readwrite', s => m.tomb(s, 'invoices', 'sters-1', '2026-03-20T10:00:00.000Z'));
+  }));
   const { buffer } = await downloadBackup(page);
   fs.mkdirSync(fx('backup'), { recursive: true });
-  fs.writeFileSync(fx('backup/backup-v1.zip'), buffer);
+  fs.writeFileSync(fx('backup/backup-v2.zip'), buffer);
 });
 
-test.describe('amintirea de backup', () => {
+test.describe('amintirea de sincronizare', () => {
   const T0 = new Date('2026-03-15T10:00:00+02:00');
   const DAY = 24 * 3600 * 1000;
 
-  test('apare după 7 zile doar dacă sunt facturi noi; „Mai târziu” o amână o zi; backup-ul o oprește', async ({ page }) => {
+  test('apare după 7 zile doar dacă sunt facturi noi; „Mai târziu” o amână o zi; Backup o oprește', async ({ page }) => {
+    // fără folder (ca pe telefon): „Sincronizează” din bandă → Backup (descărcare, fără Web Share)
+    await page.addInitScript(() => { delete (window as any).showDirectoryPicker; (navigator as any).canShare = undefined; });
     await page.clock.install({ time: T0 });
     await openWithFixture(page);
     await saveXml(page);
@@ -193,7 +204,7 @@ test.describe('amintirea de backup', () => {
 
     await page.clock.setSystemTime(new Date(T0.getTime() + 8 * DAY));
     await page.reload();
-    await expect(bandEl).toContainText('Niciun backup până acum. 1 factură doar în acest browser.');
+    await expect(bandEl).toContainText('Nesincronizat. 1 factură doar în acest browser.');
     await expect(page.locator('#btnAppMenu')).toHaveClass(/has-dot/);
     await page.locator('#btnBandLater').click();
     await expect(bandEl).toHaveCount(0);
@@ -205,10 +216,14 @@ test.describe('amintirea de backup', () => {
     await page.clock.setSystemTime(new Date(T0.getTime() + 9 * DAY + 3600 * 1000));
     await page.reload();
     await expect(bandEl).toBeVisible();
-    const dl = page.waitForEvent('download');
     await page.locator('#btnBandBackup').click();
-    await dl;
+    page.once('dialog', d => d.accept());
+    const dl = page.waitForEvent('download');
+    await page.locator('#btnSyncSend').click();
+    expect((await dl).suggestedFilename()).toMatch(/^efactura-sync-telefon-\d{8}-\d{6}\.zip$|^efactura-sync-calculator-\d{8}-\d{6}\.zip$/);
     await expect(bandEl).toHaveCount(0);
+    await expect(page.locator('#sync-title')).toHaveText(/^Ultima: azi \d\d:\d\d$/);
+    await closeSync(page);
     await expect(page.locator('#btnAppMenu')).not.toHaveClass(/has-dot/);
 
     // 8 zile după backup, fără facturi noi: nimic
@@ -224,7 +239,7 @@ test.describe('amintirea de backup', () => {
     await saveXml(page);
     await waitInvoices(page, 2);
     await page.reload();
-    await expect(bandEl).toContainText('Ultimul backup: acum 8 zile. 1 factură nouă de atunci.');
+    await expect(bandEl).toContainText('Ultima sincronizare: acum 8 zile. 1 factură nouă de atunci.');
     expect(meta(await dbDump(page), 'lastBackupInvoiceCount')).toBe(1);
   });
 });

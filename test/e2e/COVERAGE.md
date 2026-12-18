@@ -170,12 +170,18 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | M7 | Ciorna: dus-intors cu TVA inclus, discount, reducere, livrare | app-ciorna: dus-intors |
 | M8 | Ciorna: Salvează XML o sterge; Renunță + Anulează; banda o opreste; ciorna corupta | app-ciorna |
 | M9 | Doua taburi: doar primul scrie ciorna, al doilea preia la inchidere | app-ciorna: doua taburi |
-| M10 | Backup dus-intors (alt browser), nume fisier, continut zip | app-backup: dus-intors |
-| M11 | „Adaugă la ce am”: adaugate / identice / diferite + raport | app-backup |
-| M12 | „Înlocuiește tot” descarca intai backup-ul | app-backup |
+| M10 | Backup dus-intors (alt browser), continut zip v2 (device, tombstones) | app-backup: dus-intors |
+| M11 | Restaurează îmbină: adaugate / identice / diferite + raport | app-backup |
+| M12 | „Înlocuiește tot”: confirmare, versiunea de acum in Versiuni | app-backup |
 | M13 | Alta firma, versiune mai noua, fisier gresit, zip doar cu XML | app-backup |
-| M14 | Fixtura `backup-v1.zip` (format inghetat) | app-backup |
-| M15 | Amintirea de backup: 7 zile, doar cu facturi noi, „Mai târziu” 24h | app-backup: amintirea de backup (page.clock) |
+| M14 | Fixturile `backup-v1.zip` si `backup-v2.zip` (formate inghetate) | app-backup |
+| M15 | Amintirea de sincronizare: 7 zile, doar cu facturi noi, „Mai târziu” 24h, Backup o opreste | app-backup: amintirea de sincronizare (page.clock) |
+| M16 | Sincronizare in folder: fisierul in efactura-sync/RO<cui>/<dispozitiv>/, scriere dupa modificare, ultimele 30, persist() | app-sincronizare |
+| M17 | Doua dispozitive: factura noua, incasare, stergere ajung pe celalalt | app-sincronizare |
+| M18 | Conflict (schimbata pe ambele): cip, ⋯ cu variantele, alegerea ajunge si pe celalalt | app-sincronizare |
+| M19 | Numar dublat, stearsa vs schimbata, clientul mai nou, produs fara dublura, alta firma | app-sincronizare |
+| M20 | Permisiunea pierduta: „Apasă Sincronizează”, punct pe ☰ | app-sincronizare |
+| M21 | Backup / Restaurează manual: calculator (descarcare) si telefon (Web Share / descarcare), Versiuni locale | app-sincronizare |
 | M16 | Migrare v1 → v2, fixtura `v2.json`, baza mai noua (v3), versionchange din alt tab | migrare.spec |
 | M17 | Erori BR actuale dupa „Continuă” ciorna | br-fresh: dupa Continuă |
 | M18 | Reducere noua: Baza goala, nu „undefined” | allowances-charges: campul Baza |

@@ -97,10 +97,21 @@ export async function tx(names, mode, fn) {
         throw e;
     }
     await done;
+    if (mode === 'readwrite' && names.some(n => n !== 'meta')) dataChanged();
     return out;
 }
 
 export const req = _req;
+
+/** Datele (nu doar meta) s-au schimbat în acest tab: sincronizarea scrie o versiune nouă (sync.js). */
+export const dataChanged = () => document.dispatchEvent(new Event('efactura:data-changed'));
+
+/**
+ * Semnul de ștergere `del:<id>` în meta (aceeași tranzacție, cu 'meta' în ea): la sincronizare
+ * înregistrarea se șterge și pe celelalte dispozitive și nu mai revine.
+ */
+export const tomb = (s, store, id, at = new Date().toISOString()) => _req(s.meta.put({ k: 'del:' + id, v: { store, at } }));
+export const untomb = (s, id) => _req(s.meta.delete('del:' + id));
 
 export const getAll = (store) => tx([store], 'readonly', s => _req(s[store].getAll()));
 export const count = (store) => tx([store], 'readonly', s => _req(s[store].count()));

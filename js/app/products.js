@@ -2,8 +2,8 @@
 // O singură listă: catalogul („Salvează în catalog”) + produsele din facturi (`fromInvoices`, fără preț de catalog).
 // Istoricul prețului se calculează din `invoices.lines`.
 
-import { tx, req, getAll, uuid, broadcast } from './db.js?v=0.9-beta-70';
-import { prodKey, fold, priceHistory, proposedPrice, formCustomerKey } from './adresar.js?v=0.9-beta-70';
+import { tx, req, getAll, uuid, broadcast } from './db.js?v=0.9-beta-72';
+import { prodKey, fold, priceHistory, proposedPrice, formCustomerKey } from './adresar.js?v=0.9-beta-72';
 import { esc } from './ui.js?v=0.9-beta-70';
 import { Big, formatDp, parseStrict } from '../numeric.js?v=0.9-beta-70';
 
@@ -171,7 +171,7 @@ async function saveCard() {
     const dup = (await getAll('products')).some(x => x.id !== old.id && prodKey(x) === key);
     if (dup) { toast('Produsul există deja.', 'warning', 'Îl găsiți în lista Produse.'); return; }
     // aceeași structură ca „Salvează în catalog” (catalog.js)
-    const rec = { description: '', sellerItemID: '', cpvCode: '', ...old, id: old.id || uuid(), name, unit: f('#prod-f-unit') || 'EA', price: p === '' && !old.id ? '0' : p, vatType, vatRate };
+    const rec = { description: '', sellerItemID: '', cpvCode: '', ...old, id: old.id || uuid(), name, unit: f('#prod-f-unit') || 'EA', price: p === '' && !old.id ? '0' : p, vatType, vatRate, updatedAt: new Date().toISOString() };
     await tx(['products'], 'readwrite', s => req(s.products.put(rec)));
     broadcast('products');
     toast(`"${name}" a fost salvat.`, 'success');

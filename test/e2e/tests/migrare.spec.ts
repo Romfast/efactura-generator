@@ -60,9 +60,9 @@ test.describe('migrarea bazei din browser', () => {
     expect(d.products.filter((p: any) => !v2.products.some((o: any) => o.id === p.id)).every((p: any) => p.fromInvoices)).toBe(true);
     const keys = new Set(d.invoices.map((i: any) => i.customerKey));
     expect(d.clients.every((c: any) => keys.has(c.key))).toBe(true);
+    // cele 2 facturi sunt citite: ☰ arată că nu sunt încă sincronizate
     await page.locator('#btnAppMenu').click();
-    await page.locator('#app-menu-backup').click();
-    await expect(page.locator('#backup-stats')).toContainText('2 facturi');
+    await expect(page.locator('#app-menu-sync .app-menu__hint')).toHaveText('nesincronizat');
   });
 
   test('baza e de la o versiune mai nouă (v3): bandă, editorul merge, nimic scris', async ({ page }) => {

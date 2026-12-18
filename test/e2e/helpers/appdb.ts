@@ -38,35 +38,53 @@ export async function waitDraft(page: Page, present = true) {
   await expect.poll(async () => !!meta(await dbDump(page), 'draft'), { timeout: 8000 }).toBe(present);
 }
 
-/** Deschide fereastra Backup din meniul ☰. */
-export async function openBackupDialog(page: Page) {
+/** Deschide fereastra Sincronizare din meniul ☰. */
+export async function openSync(page: Page) {
   await page.locator('#btnAppMenu').click();
-  await page.locator('#app-menu-backup').click();
-  await expect(page.locator('#modal-backup')).toHaveClass(/is-open/);
+  await page.locator('#app-menu-sync').click();
+  await expect(page.locator('#modal-sync')).toHaveClass(/is-open/);
 }
 
-/** Salveaza backup-ul din fereastra; intoarce {name, buffer}. */
+/** Sincronizare → Versiuni (de aici se restaurează un .zip). Fostul „Backup / Restaurare”. */
+export async function openBackupDialog(page: Page) {
+  await openSync(page);
+  await page.locator('#btnSyncVersions').click();
+  await expect(page.locator('#sync-versions')).toBeVisible();
+}
+
+/** Copia datelor de acum (.zip, ca la Trimite / în folder); intoarce {name, buffer}. */
 export async function downloadBackup(page: Page) {
-  const dl = page.waitForEvent('download');
-  await page.locator('#btnBackupSave').click();
-  const d = await dl;
-  return { name: d.suggestedFilename(), buffer: fs.readFileSync((await d.path())!) };
+  const r = await page.evaluate(async () => {
+    const b = await (window as any).efacturaApp.buildBackup();
+    const bytes = new Uint8Array(await b.blob.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return { name: b.name, b64: btoa(bin) };
+  });
+  return { name: r.name, buffer: Buffer.from(r.b64, 'base64') };
 }
 
-/** Alege un .zip in fereastra Backup (deja deschisa) si asteapta previzualizarea sau mesajul de eroare. */
+/** Versiuni → „Alt fișier .zip…” (fereastra deschisă): restaurează (îmbină) și asteapta raportul. */
 export async function pickBackup(page: Page, buffer: Buffer, name = 'backup.zip') {
-  await page.locator('#backup-file').setInputFiles({ name, mimeType: 'application/zip', buffer });
-  await expect(page.locator('#backup-restore:not([hidden]), #backup-report:not([hidden])').first()).toBeVisible();
+  if (!(await page.locator('#sync-versions').isVisible())) await page.locator('#btnSyncVersions').click();
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#btnSyncFile').click()]);
+  await fc.setFiles({ name, mimeType: 'application/zip', buffer });
+  await expect(page.locator('#sync-report')).toBeVisible();
 }
 
-/** Restaureaza (mod 'merge' implicit) si intoarce textul raportului. */
+/** Restaureaza ('merge' = îmbină; 'replace' = apoi „Înlocuiește tot…” confirmat) si intoarce textul raportului. */
 export async function restoreBackup(page: Page, buffer: Buffer, mode: 'merge' | 'replace' = 'merge') {
   await pickBackup(page, buffer);
-  await page.locator(`[name="backup-mode"][value="${mode}"]`).check();
-  await page.locator('#btnRestore').click();
-  await expect(page.locator('#backup-report')).toBeVisible();
-  return (await page.locator('#backup-report').textContent()) || '';
+  if (mode === 'replace') {
+    page.once('dialog', d => d.accept());
+    await page.locator('#btnSyncReplace').click();
+    await expect(page.locator('#sync-report')).toContainText('Înlocuit');
+  }
+  return (await page.locator('#sync-report').textContent()) || '';
 }
+
+/** Închide fereastra Sincronizare. */
+export const closeSync = (page: Page) => page.locator('#btnSyncClose').click();
 
 /** Un XML de test cu alt numar (si optional alt total), pornind de la o fixtura. */
 export function xmlWithNumber(xml: string, number: string, payable?: string) {
@@ -89,7 +107,7 @@ export async function seedDb(page: Page, invoices: string[]) {
   invoices.forEach((x, i) => { files[`facturi/${i}.xml`] = x; });
   await openBackupDialog(page);
   await restoreBackup(page, await makeZip(files));
-  await page.locator('#btnBackupClose').click();
+  await closeSync(page);
   return waitInvoices(page, invoices.length);
 }
 

@@ -97,7 +97,7 @@ test.describe('memorie: Salvează XML → factura în browser', () => {
 });
 
 test.describe('meniul ☰', () => {
-  test('se deschide cu Factură și Backup / Restaurare; se închide la Esc, clic în afară și la alegere', async ({ page }) => {
+  test('se deschide cu Factură și Sincronizare; se închide la Esc, clic în afară și la alegere', async ({ page }) => {
     await openApp(page);
     const btn = page.locator('#btnAppMenu');
     const menu = page.locator('#app-menu');
@@ -106,7 +106,7 @@ test.describe('meniul ☰', () => {
     await expect(menu).toBeVisible();
     await expect(btn).toHaveAttribute('aria-expanded', 'true');
     // :visible — din beta-71 „Instalează aplicația” e în meniu, ascunsă până când browserul permite instalarea
-    await expect(menu.locator('.app-menu__item:visible')).toHaveText(['Factură', 'Facturi', 'Clienți', 'Produse', /Backup \/ Restaurare/]);
+    await expect(menu.locator('.app-menu__item:visible')).toHaveText(['Factură', 'Facturi', 'Clienți', 'Produse', /Sincronizare/]);
     await expect(menu.locator('[aria-current="page"]')).toHaveText('Factură');
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
@@ -114,10 +114,10 @@ test.describe('meniul ☰', () => {
     await page.locator('h1').click();
     await expect(menu).toBeHidden();
     await btn.click();
-    await page.locator('#app-menu-backup').click();
+    await page.locator('#app-menu-sync').click();
     await expect(menu).toBeHidden();
-    await expect(page.locator('#modal-backup')).toHaveClass(/is-open/);
+    await expect(page.locator('#modal-sync')).toHaveClass(/is-open/);
     await page.keyboard.press('Escape');
-    await expect(page.locator('#modal-backup')).not.toHaveClass(/is-open/);
+    await expect(page.locator('#modal-sync')).not.toHaveClass(/is-open/);
   });
 });

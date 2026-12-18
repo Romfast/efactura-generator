@@ -2,7 +2,7 @@
 // Soldul, scadența și „restantă” se calculează la afișare; în memorie se scriu doar `invoices.anaf` și `payments`.
 // Sumele doar cu Big; o încasare = { id, invoiceId, date: yyyy-mm-dd, amount: „123.45”, method: '', doc: '' }.
 
-import { tx, req, getAll, uuid, broadcast } from './db.js?v=0.9-beta-70';
+import { tx, req, getAll, uuid, broadcast, tomb } from './db.js?v=0.9-beta-72';
 import { esc } from './ui.js?v=0.9-beta-70';
 import { Big, format2, parseStrict } from '../numeric.js?v=0.9-beta-70';
 
@@ -169,7 +169,7 @@ async function savePay() {
 }
 
 async function delPay(payId) {
-    await tx(['payments'], 'readwrite', s => req(s.payments.delete(payId)));
+    await tx(['payments', 'meta'], 'readwrite', async s => { await req(s.payments.delete(payId)); await tomb(s, 'payments', payId); });
     broadcast('invoices');
     await fill(false);
     _onDone();

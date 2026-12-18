@@ -1,17 +1,18 @@
 // js/app/backup.js — backup (.zip) și restaurare. Formatul: docs/plan-aplicatie-portabila.md, „Backup și restaurare”.
 //
 // backup.json  { format, version, schema, createdAt, appVersion, supplier, counts,
-//                invoices (fără xml, cu "file"), clients, products, payments, settings }
+//                invoices (fără xml, cu "file"), clients, products, payments, settings,
+//                v2: device { id, name }, tombstones [{ id, store, at }] }   (sincronizarea, sync.js)
 // facturi/<aaaa-ll>/<număr>.xml   exact XML-ul salvat
 // CITESTE.txt
 //
 // Orice schimbare a formatului = BACKUP_VERSION nou + fixtura test/e2e/fixtures/backup/backup-v<N>.zip.
 
 import JSZip from '../vendor/jszip.mjs';
-import { tx, req, dumpAll, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, broadcast, DB_VERSION, STORES } from './db.js?v=0.9-beta-70';
+import { tx, req, dumpAll, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, broadcast, untomb, uuid, DB_VERSION, STORES } from './db.js?v=0.9-beta-72';
 
 export const BACKUP_FORMAT = 'efactura-backup';
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 2;
 const SETTINGS = { profil: 'efactura.profil.v1', sequence: 'efactura.sequence.v1', branding: 'efactura.branding.v1' };
 
 const readLS = (k) => { try { const v = localStorage.getItem(k); return v === null ? null : JSON.parse(v); } catch (_) { return null; } };
@@ -33,14 +34,23 @@ backup.json   datele din browser: lista facturilor (fără XML), clienți, produ
 facturi/      XML-ul exact al fiecărei facturi, pe luni (aaaa-ll). Se pot deschide și fără
               aplicație (ROA, alte programe de contabilitate, ANAF).
 
-Restaurare: în Editor eFactura, meniul ☰ → Backup / Restaurare → Alege fișierul .zip.
-„Adaugă la ce am” păstrează ce e deja în browser; „Înlocuiește tot” pune backup-ul în locul datelor
-(înainte se descarcă automat un backup al datelor de acum).
+Restaurare: în Editor eFactura, meniul ☰ → Sincronizare → Versiuni → Alt fișier .zip.
+Restaurarea îmbină: ce lipsește intră, ce e deja în browser rămâne. „Înlocuiește tot” cere confirmare
+și păstrează întâi o versiune a datelor de acum.
 `;
+
+/** Dispozitivul acesta: { id, name } (numele îl dă utilizatorul la prima sincronizare). */
+export async function device() {
+    let [id, name] = await Promise.all([getMeta('deviceId'), getMeta('deviceName')]);
+    if (!id) { id = uuid(); await setMeta('deviceId', id); }
+    return { id, name: name || '' };
+}
 
 /** Backup-ul datelor de acum: { blob, name, counts }. */
 export async function buildBackup() {
     const data = await dumpAll();
+    const dev = await device();
+    const tombstones = data.meta.filter(m => m.k.startsWith('del:')).map(m => ({ id: m.k.slice(4), ...m.v }));
     const zip = new JSZip();
     const used = new Set();
     const invoices = data.invoices.map(({ xml, ...rest }) => {
@@ -59,6 +69,7 @@ export async function buildBackup() {
         supplier: { cui: supplierCui(), name: profil?.supplierName || '' },
         counts,
         invoices, clients: data.clients, products: data.products, payments: data.payments,
+        device: dev, tombstones,
         settings: Object.fromEntries(Object.entries(SETTINGS).map(([k, key]) => [k, readLS(key)])),
     };
     zip.file('backup.json', JSON.stringify(json, null, 1));
@@ -68,7 +79,7 @@ export async function buildBackup() {
     return { blob, name: `efactura-backup-${cui ? 'RO' + cui : 'fara-CUI'}-${today()}.zip`, counts };
 }
 
-function download(blob, name) {
+export function download(blob, name) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = name;
@@ -108,7 +119,7 @@ export async function readBackup(file) {
             try { invoices.push({ ...invoiceFromXml(xml), xml }); } catch (_) { /* XML stricat: sărit */ }
         }
         if (!invoices.length) throw new Error('Niciun XML de factură valid în arhivă.');
-        return { xmlOnly: true, createdAt: null, supplier: null, invoices, clients: [], products: [], payments: [], settings: null };
+        return { xmlOnly: true, createdAt: null, supplier: null, invoices, clients: [], products: [], payments: [], settings: null, device: null, tombstones: [] };
     }
     let j;
     try { j = JSON.parse(await jf.async('string')); } catch (_) { throw new Error('backup.json nu se poate citi.'); }
@@ -125,6 +136,7 @@ export async function readBackup(file) {
     }
     return {
         xmlOnly: false, createdAt: j.createdAt, supplier: j.supplier || null, invoices,
+        device: j.device || null, tombstones: j.tombstones || [],
         clients: j.clients || [], products: j.products || [], payments: j.payments || [], settings: j.settings || null,
     };
 }
@@ -145,7 +157,7 @@ export async function previewRestore(b) {
 
 const prodKey = (p) => (p.name || '').trim().toLowerCase();
 
-function mergeSettings(s, replace) {
+export function mergeSettings(s, replace) {
     if (!s) return;
     for (const [k, key] of Object.entries(SETTINGS)) {
         const v = s[k];
@@ -158,15 +170,17 @@ function mergeSettings(s, replace) {
 }
 
 /**
- * Restaurează. mode 'merge' (implicit, „Adaugă la ce am”) sau 'replace' („Înlocuiește tot”, după un backup automat).
- * Totul într-o singură tranzacție. Întoarce raportul { added, identical, differentKept: [numere], clients, products, payments }.
+ * Restaurează. mode 'merge' (implicit: ce lipsește intră, ce există rămâne) sau 'replace' („Înlocuiește tot”,
+ * după `keepNow()`, care păstrează o versiune a datelor de acum). Totul într-o singură tranzacție.
+ * Ce intră își pierde semnul de ștergere (o factură ștearsă revine din versiunea veche și rămâne).
+ * Întoarce raportul { added, identical, differentKept: [numere], clients, products, payments }.
  */
-export async function restore(b, mode = 'merge') {
+export async function restore(b, mode = 'merge', keepNow = saveBackup) {
     if (mode === 'merge') {
         const p = await previewRestore(b);
         if (p.otherFirm) throw new Error(`Backup-ul e al altei firme (CUI ${b.supplier.cui}). Se poate doar „Înlocuiește tot”.`);
     } else {
-        await saveBackup();
+        await keepNow();
     }
     const now = new Date().toISOString();
     const rep = { added: 0, identical: 0, differentKept: [], clients: 0, products: 0, payments: 0 };
@@ -179,22 +193,23 @@ export async function restore(b, mode = 'merge') {
             if (h) { if (h.xml === inv.xml) rep.identical++; else rep.differentKept.push(inv.number); continue; }
             const rec = b.xmlOnly ? newInvoiceRecord(inv, 'restore', now) : { ...newInvoiceRecord({}, 'restore', now), ...inv };
             await req(s.invoices.put(rec));
+            await untomb(s, rec.id);
             byNum.set(rec.number, rec);
             addedIds.add(rec.id);
             rep.added++;
         }
         for (const c of b.clients) {
             if (await req(s.clients.get(c.key))) continue;
-            await req(s.clients.put(c)); rep.clients++;
+            await req(s.clients.put(c)); await untomb(s, c.key); rep.clients++;
         }
         const names = new Set((await req(s.products.getAll())).map(prodKey));
         for (const p of b.products) {
             if (names.has(prodKey(p)) || await req(s.products.get(p.id))) continue;
-            await req(s.products.put(p)); names.add(prodKey(p)); rep.products++;
+            await req(s.products.put(p)); await untomb(s, p.id); names.add(prodKey(p)); rep.products++;
         }
         for (const pay of b.payments) {
             if (!addedIds.has(pay.invoiceId) || await req(s.payments.get(pay.id))) continue;
-            await req(s.payments.put(pay)); rep.payments++;
+            await req(s.payments.put(pay)); await untomb(s, pay.id); rep.payments++;
         }
     });
     mergeSettings(b.settings, mode === 'replace');

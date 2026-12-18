@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9-beta-72 - 18.12.2026
+
+### Added
+- **Sincronizare** în meniul ☰, în locul ferestrei „Backup / Restaurare” (`docs/plan-sincronizare.md`, macheta v3 https://claude.ai/artifact/YPGPZhMgRxSZQhyRhZWQ3B). O singură fereastră, la fel peste tot:
+  - Calculator (Chrome, Edge, Opera): **Alege folderul…** (un folder din OneDrive, Google Drive sau Dropbox), apoi **Sincronizează**. Aplicația scrie singură `efactura-sync/RO<CUI>/<dispozitiv>/<dată-oră>.zip` la câteva secunde după o modificare (ultimele 30) și aduce ce e nou de pe celelalte dispozitive la deschidere, la revenire și la câteva minute. După repornirea browserului poate cere un clic („Apasă Sincronizează”).
+  - **Backup · Restaurează** în orice stare: Backup = fișierul .zip (pe calculator se descarcă, pe telefon se deschide Partajare); Restaurează = alegi un .zip și se îmbină cu ce e aici.
+  - **Versiuni**: copiile din folder (sau, fără folder, ultimele 10 copii păstrate în browser); Restaurează îmbină, „Înlocuiește tot” cere confirmare și păstrează întâi o versiune a datelor de acum.
+  - Îmbinarea pe înregistrare: nou → se adaugă; schimbat pe un singur dispozitiv → se ia; încasările se adună; ștergerile ajung și pe celelalte dispozitive (ștearsă acolo, dar schimbată aici după → rămâne). Factura schimbată pe două dispozitive: nimic suprascris, cip **„Conflict”** în Facturi, iar ⋯ arată cele două variante cu totalul. Număr de factură dublat → avertisment. Anunț: „1 factură adusă de pe Laptop”.
+  - Numele dispozitivului se cere la prima sincronizare (propus „Calculator” / „Telefon”), se schimbă din fereastră. Memoria se cere protejată (`navigator.storage.persist()`) la pornire, fără text.
+  - Formatul backup v2 (`device`, `tombstones`); backup-urile v1 se restaurează în continuare.
+
+### Changed
+- ☰: „Sincronizare” cu starea în dreapta („✓ acum 2 min”); banda după 7 zile: „Ultima sincronizare: acum N zile” → Sincronizează.
+
 ## 0.9-beta-71 - 18.12.2026
 
 ### Added

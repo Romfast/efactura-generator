@@ -2,19 +2,20 @@
 // Încărcat de script.js cu import(); orice eroare aici lasă editorul să meargă ca înainte.
 // Legătura cu editorul: evenimentele efactura:xml-saved / efactura:invoice-loaded și window.efacturaApi.
 
-import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast, count } from './db.js?v=0.9-beta-70';
-import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-70';
-import { saveBackup, buildBackup, readBackup, previewRestore, restore, storageInfo, supplierCui } from './backup.js?v=0.9-beta-70';
+import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast } from './db.js?v=0.9-beta-72';
+import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-72';
+import { buildBackup } from './backup.js?v=0.9-beta-72';
+import { initSync, openSyncDialog, syncStatus, ago } from './sync.js?v=0.9-beta-72';
 import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-70';
-import { initList, showList, hideList, refreshList, openInvoice, okToReplace } from './list.js?v=0.9-beta-70';
-import { syncAdresar, backfillAdresar, refreshAdresar, fillCustomer } from './adresar.js?v=0.9-beta-70';
-import { initClients, showClients, showClient, hideClients, refreshClients } from './clients.js?v=0.9-beta-70';
-import { initProducts, showProducts, showProduct, hideProducts, refreshProducts, suggestProducts } from './products.js?v=0.9-beta-70';
-import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-70';
-import { payStateOf, toggleSpv, openPay } from './payments.js?v=0.9-beta-70';
-import { initRecurring, linkOnSave, afterSave, checkDue, repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-70';
+import { initList, showList, hideList, refreshList, openInvoice, okToReplace } from './list.js?v=0.9-beta-72';
+import { syncAdresar, backfillAdresar, refreshAdresar, fillCustomer } from './adresar.js?v=0.9-beta-72';
+import { initClients, showClients, showClient, hideClients, refreshClients } from './clients.js?v=0.9-beta-72';
+import { initProducts, showProducts, showProduct, hideProducts, refreshProducts, suggestProducts } from './products.js?v=0.9-beta-72';
+import { band, removeBand, daysSince, esc } from './ui.js?v=0.9-beta-70';
+import { payStateOf, toggleSpv, openPay } from './payments.js?v=0.9-beta-72';
+import { initRecurring, linkOnSave, afterSave, checkDue, repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-72';
 import { format2 } from '../numeric.js?v=0.9-beta-70';
-import { initPwa } from './pwa.js?v=0.9-beta-71';
+import { initPwa } from './pwa.js?v=0.9-beta-72';
 
 const BACKUP_DAYS = 7;
 const SNOOZE_MS = 24 * 3600 * 1000;
@@ -210,17 +211,17 @@ async function remember({ xml, number, generated = true, errors = 0 }) {
 
 /** La prima factură din memorie: unde stau facturile + cererea de păstrare a datelor. */
 function firstNotice() {
-    navigator.storage?.persist?.().catch(() => {});
     band('notice', {
         kind: 'info',
         title: 'Facturile stau în acest browser.',
-        text: 'Le găsiți aici și după închidere, dar curățarea browserului le șterge. Faceți backup (☰ → Backup / Restaurare).',
+        text: 'Le găsiți aici și după închidere, dar curățarea browserului le șterge. Păstrați o copie: ☰ → Sincronizare.',
         actions: [{ label: 'Am înțeles', primary: true, id: 'btnNoticeOk', onClick: async () => { removeBand('notice'); await setMeta('noticeSeen', true).catch(() => {}); } }],
     });
 }
 
 // ---------------------------------------------------------------------------
-// Amintirea de backup (decizia 4): după 7 zile, doar cu facturi noi de la ultimul backup
+// Amintirea de sincronizare (fostul backup, decizia 4): după 7 zile, doar cu facturi noi de la ultima copie;
+// starea în ☰ („✓ acum 2 min”), cu punct când e veche
 // ---------------------------------------------------------------------------
 
 async function refreshBackup() {
@@ -231,15 +232,16 @@ async function refreshBackup() {
         const ref = last || oldest;
         const days = ref ? daysSince(ref) : 0;
         const due = fresh > 0 && !!ref && days >= BACKUP_DAYS;
-        setHint('backup', last ? zile(daysSince(last)) : (fresh ? 'niciodată' : ''), due);
-        setDot(due);
+        const st = await syncStatus();
+        setHint('sync', st.dot === 'warn' && st.folder ? st.title : last ? (due ? zile(daysSince(last)) : `✓ ${ago(last)}`) : (fresh ? 'nesincronizat' : ''), due || (st.dot === 'warn' && !!st.folder));
+        setDot(due || (st.dot === 'warn' && !!st.folder));
         if (!due || (snooze && Date.now() < Date.parse(snooze))) { removeBand('backup'); return; }
         band('backup', {
             kind: 'warn',
-            title: last ? `Ultimul backup: ${zile(days)}.` : 'Niciun backup până acum.',
+            title: last ? `Ultima sincronizare: ${zile(days)}.` : 'Nesincronizat.',
             text: last ? `${fresh === 1 ? '1 factură nouă' : `${fresh} facturi noi`} de atunci.` : `${facturi(fresh)} doar în acest browser.`,
             actions: [
-                { label: 'Salvează backup', primary: true, id: 'btnBandBackup', onClick: () => doBackup() },
+                { label: 'Sincronizează', primary: true, id: 'btnBandBackup', onClick: () => openSyncDialog() },
                 { label: 'Mai târziu', id: 'btnBandLater', onClick: async () => {
                     removeBand('backup');
                     await setMeta('backupSnooze', new Date(Date.now() + SNOOZE_MS).toISOString());
@@ -247,169 +249,6 @@ async function refreshBackup() {
             ],
         });
     } catch (e) { console.warn('[backup]', e); }
-}
-
-async function doBackup() {
-    try {
-        const b = await saveBackup();
-        toast(`Backup salvat: ${b.name}`, 'success', `${facturi(b.counts.invoices)}`);
-        await refreshBackup();
-        if (document.getElementById('modal-backup')?.classList.contains('is-open')) fillBackupStats();
-    } catch (e) {
-        toast('Backup-ul nu s-a putut face', 'error', reason(e));
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Fereastra Backup și restaurare
-// ---------------------------------------------------------------------------
-
-let _pending = null; // backup citit, gata de restaurat
-
-function ensureBackupDialog() {
-    let m = document.getElementById('modal-backup');
-    if (m) return m;
-    m = document.createElement('div');
-    m.id = 'modal-backup';
-    m.className = 'modal-overlay app-sheet';
-    m.setAttribute('role', 'dialog');
-    m.setAttribute('aria-modal', 'true');
-    m.setAttribute('aria-labelledby', 'modal-backup-title');
-    m.innerHTML = `
-<div class="modal-box app-dialog">
-    <div class="app-dialog__head">
-        <h2 class="modal-title" id="modal-backup-title">Backup și restaurare</h2>
-        <button type="button" class="app-dialog__x" id="btnBackupClose" aria-label="Închide">✕</button>
-    </div>
-    <p class="modal-sub" id="backup-stats"></p>
-    <p class="app-dialog__warn" id="backup-quota" hidden></p>
-    <button type="button" class="button app-dialog__wide" id="btnBackupSave">Salvează backup (.zip)</button>
-    <div class="app-dialog__file mono" id="backup-filename"></div>
-    <hr class="app-dialog__sep">
-    <h3 class="app-dialog__h">Restaurează din backup</h3>
-    <input type="file" id="backup-file" accept=".zip,application/zip,application/x-zip-compressed" hidden>
-    <button type="button" class="button button-secondary app-dialog__wide" id="btnBackupPick">Alege fișierul .zip…</button>
-    <div id="backup-restore" hidden>
-        <p class="app-dialog__preview" id="backup-preview"></p>
-        <label class="app-opt"><input type="radio" name="backup-mode" value="merge" checked>
-            <span><strong>Adaugă la ce am</strong><span class="app-opt__sub">Facturile lipsă intră; cele cu același număr rămân cum sunt aici.</span></span></label>
-        <label class="app-opt"><input type="radio" name="backup-mode" value="replace">
-            <span><strong>Înlocuiește tot</strong><span class="app-opt__sub">Șterge datele din browser și pune backup-ul. Întâi se descarcă automat un backup al datelor de acum.</span></span></label>
-        <div class="modal-actions">
-            <button type="button" class="button button-secondary" id="btnRestoreCancel">Renunță</button>
-            <button type="button" class="button" id="btnRestore">Restaurează</button>
-        </div>
-    </div>
-    <div class="app-dialog__report" id="backup-report" role="status" hidden></div>
-</div>`;
-    document.body.appendChild(m);
-    const close = () => m.classList.remove('is-open');
-    m.addEventListener('click', e => { if (e.target === m) close(); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && m.classList.contains('is-open')) close(); });
-    m.querySelector('#btnBackupClose').onclick = close;
-    m.querySelector('#btnBackupSave').onclick = doBackup;
-    m.querySelector('#btnBackupPick').onclick = () => m.querySelector('#backup-file').click();
-    m.querySelector('#backup-file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) pickBackup(f); };
-    m.querySelector('#btnRestoreCancel').onclick = resetRestore;
-    m.querySelector('#btnRestore').onclick = doRestore;
-    m.querySelectorAll('[name="backup-mode"]').forEach(r => { r.onchange = syncRestoreButton; });
-    return m;
-}
-
-function resetRestore() {
-    _pending = null;
-    document.getElementById('backup-restore').hidden = true;
-}
-
-function syncRestoreButton() {
-    const merge = document.querySelector('[name="backup-mode"]:checked')?.value === 'merge';
-    document.getElementById('btnRestore').disabled = !!(merge && _pending?.preview.otherFirm);
-}
-
-const mb = (n) => `${(n / 1048576).toFixed(1).replace('.', ',')} MB`;
-
-async function fillBackupStats() {
-    const stats = document.getElementById('backup-stats');
-    try {
-        const [inv, prod, cli, pay, last, est] = await Promise.all([count('invoices'), count('products'), count('clients'), count('payments'), getMeta('lastBackupAt'), storageInfo()]);
-        const parts = [facturi(inv), `${prod} ${prod === 1 ? 'produs' : 'produse'}`];
-        if (cli) parts.splice(1, 0, `${cli} ${cli === 1 ? 'client' : 'clienți'}`);
-        if (pay) parts.push(`${pay} ${pay === 1 ? 'încasare' : 'încasări'}`);
-        stats.innerHTML = `În acest browser: <strong>${esc(parts.join(' · '))}</strong><br>` +
-            `Ultimul backup: <strong>${last ? roDate(new Date(last)) : 'niciodată'}</strong>` +
-            (est?.usage != null ? ` · spațiu folosit ${mb(est.usage)}` : '');
-        const q = document.getElementById('backup-quota');
-        q.hidden = !(est?.quota && est.usage / est.quota > 0.8);
-        if (!q.hidden) q.textContent = `Spațiul browserului e folosit peste 80% (${mb(est.usage)} din ${mb(est.quota)}). Faceți backup.`;
-    } catch (e) {
-        stats.textContent = `Memoria browserului nu e disponibilă: ${reason(e)}.`;
-    }
-    const cui = supplierCui();
-    document.getElementById('backup-filename').textContent = `efactura-backup-${cui ? 'RO' + cui : 'fara-CUI'}-${new Date().toISOString().slice(0, 10)}.zip`;
-}
-
-export async function openBackupDialog() {
-    const m = ensureBackupDialog();
-    resetRestore();
-    document.getElementById('backup-report').hidden = true;
-    m.classList.add('is-open');
-    m.querySelector('#btnBackupSave').disabled = !dbOk;
-    m.querySelector('#btnBackupPick').disabled = !dbOk;
-    await fillBackupStats();
-}
-
-async function pickBackup(file) {
-    const rep = document.getElementById('backup-report');
-    rep.hidden = true;
-    try {
-        const b = await readBackup(file);
-        const p = await previewRestore(b);
-        _pending = { b, preview: p };
-        const head = b.xmlOnly ? `Arhivă cu ${facturi(p.invoices)} XML (fără backup.json)` : `Backup din ${b.createdAt ? roDate(new Date(b.createdAt)) : '?'} · ${facturi(p.invoices)}`;
-        const same = p.identical ? ` (${p.identical} ${p.identical === 1 ? 'e deja aici, identică' : 'sunt deja aici, identice'})` : '';
-        const diff = p.different ? ` · ${p.different} cu același număr, dar diferite` : '';
-        const rest = b.xmlOnly ? '' : ` · ${p.clients} clienți · ${p.products} produse`;
-        const prev = document.getElementById('backup-preview');
-        prev.textContent = head + same + diff + rest;
-        if (p.otherFirm) prev.textContent += ` — backup-ul e al altei firme (CUI ${b.supplier.cui}); se poate doar „Înlocuiește tot”.`;
-        prev.classList.toggle('is-warn', p.otherFirm);
-        document.querySelector(`[name="backup-mode"][value="${p.otherFirm ? 'replace' : 'merge'}"]`).checked = true;
-        document.getElementById('backup-restore').hidden = false;
-        syncRestoreButton();
-    } catch (e) {
-        resetRestore();
-        rep.hidden = false;
-        rep.className = 'app-dialog__report is-error';
-        rep.textContent = e.message || String(e);
-    }
-}
-
-async function doRestore() {
-    if (!_pending) return;
-    const mode = document.querySelector('[name="backup-mode"]:checked')?.value || 'merge';
-    const btn = document.getElementById('btnRestore');
-    btn.disabled = true;
-    const rep = document.getElementById('backup-report');
-    try {
-        const r = await restore(_pending.b, mode);
-        resetRestore();
-        rep.hidden = false;
-        rep.className = 'app-dialog__report';
-        const lines = [`<strong>Restaurare gata:</strong> adăugate ${r.added} · identice ${r.identical}` +
-            (r.differentKept.length ? ` · diferite, păstrate cele din browser: ${r.differentKept.length}` : '')];
-        if (r.differentKept.length) lines.push(`<span class="app-dialog__list mono">${r.differentKept.map(esc).join(', ')}</span>`);
-        if (mode === 'replace') lines.push('Datele de dinainte s-au descărcat ca backup.');
-        rep.innerHTML = lines.join('<br>');
-        await refreshAdresar().catch(e => console.warn('[adresar]', e));
-        await fillBackupStats();
-        refreshBackup();
-        refreshViews();
-    } catch (e) {
-        rep.hidden = false;
-        rep.className = 'app-dialog__report is-error';
-        rep.textContent = e.message || String(e);
-        btn.disabled = false;
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -508,7 +347,7 @@ async function start() {
         { id: 'list', label: 'Facturi', onClick: showListView },
         { id: 'clients', label: 'Clienți', onClick: showClientsView },
         { id: 'products', label: 'Produse', onClick: showProductsView },
-        { id: 'backup', label: 'Backup / Restaurare', sep: true, onClick: openBackupDialog },
+        { id: 'sync', label: 'Sincronizare', sep: true, onClick: () => openSyncDialog() },
         { id: 'install', label: 'Instalează aplicația', sep: true, onClick: () => document.getElementById('app-menu-install')?.efacturaInstall?.() },
     ]);
     setHint('install', matchMedia('(max-width:720px)').matches ? 'pictogramă pe ecran, merge și fără internet' : 'pictogramă pe desktop, merge și fără internet');
@@ -545,6 +384,9 @@ async function start() {
             actions: [{ label: 'Reîncarcă', primary: true, id: 'btnReloadVersion', onClick: () => location.reload() }] });
     });
     onBroadcast(() => { refreshBackup(); refreshViews(); });
+    // sincronizarea: după fiecare trecere (poate aduce facturi) se redesenează listele și starea din ☰
+    initSync(async (changed) => { if (changed) await refreshAdresar().catch(() => {}); refreshBackup(); if (changed) refreshViews(); });
+    setInterval(refreshBackup, 60000);
     // E3: facturile salvate înainte de adresar intră în el o dată, la prima pornire
     await backfillAdresar().catch(e => console.warn('[adresar] completare din facturi:', e));
 
@@ -566,6 +408,6 @@ start().catch(e => console.warn('[app] pornire:', e));
 // Factură Nouă (antet): direct factura goală; fără fereastră la mijloc, deci întâi „modificări nesalvate?”
 window.newInvoice = () => { if (okToReplace()) window.generateNewInvoice(); };
 
-window.efacturaApp = { openBackupDialog, buildBackup, refreshBackup, showListView, showEditor, showClientsView, showProductsView, checkDue,
+window.efacturaApp = { openSyncDialog, buildBackup, refreshBackup, showListView, showEditor, showClientsView, showProductsView, checkDue,
     // sugestiile de la Denumire (script.js): catalog + produsele din facturi, cu prețul propus; fără memorie → catalogul de azi
     suggestProducts: (prefix) => (dbOk ? suggestProducts(prefix) : undefined) };

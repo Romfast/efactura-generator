@@ -4,7 +4,7 @@ import { addLine, fillParty, fillHeader, newInvoiceFilled, mockReceiver } from '
 import { openStable, openStableWithFixture, shot, waitFonts } from '../helpers/visual';
 import { logoBmp, certBmp } from '../helpers/images';
 import { makeZip } from '../helpers/ui';
-import { seedDb, waitDraft, openBackupDialog, pickBackup, xmlWithNumber, waitInvoices } from '../helpers/appdb';
+import { seedDb, waitDraft, xmlWithNumber, waitInvoices } from '../helpers/appdb';
 import * as fs from 'fs';
 
 /** Logo + certificări încărcate prin fereastra din meniul „Tipărește / PDF”; fereastra rămâne deschisă. */
@@ -580,9 +580,14 @@ for (const [label, vp, pre] of [
       await shot(page, `${pre}facturi-meniu-rand`);
     });
 
-    test('banda de backup și fereastra Backup cu raportul restaurării', async ({ page, context }) => {
+    test('Sincronizare: banda, nesincronizat, sincronizat, Versiuni cu raportul, cipul „Conflict”', async ({ page, context }) => {
       const base = fs.readFileSync(fx('factura-baza.xml'), 'utf8');
+      // calculator: folderul ales = „OneDrive” din OPFS; telefon: fără folder (Trimite / Adu)
+      if (pre) await page.addInitScript(() => { delete (window as any).showDirectoryPicker; (navigator as any).canShare = () => false; });
+      else await page.addInitScript(() => { (window as any).showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('OneDrive', { create: true }); });
+      page.on('dialog', d => (d.type() === 'prompt' ? d.accept(pre ? 'Telefon' : 'PC birou') : d.accept()));
       await openStable(page, context);
+      await page.evaluate(() => localStorage.setItem('efactura.profil.v1', JSON.stringify({ supplierName: 'FURNIZOR TEST SRL', supplierVAT: 'RO76543210' })));
       await seedDb(page, [base, xmlWithNumber(base, 'TST 0002', '100.00')]);
       await page.evaluate(() => new Promise<void>(res => {
         const r = indexedDB.open('efactura');
@@ -595,15 +600,48 @@ for (const [label, vp, pre] of [
       }));
       await page.reload();
       await expect(page.locator('.app-band[data-band="backup"]')).toBeVisible();
-      await shot(page, `${pre}banda-backup`);
-      await openBackupDialog(page);
-      await shot(page, `${pre}dialog-backup`);
-      const zip = await makeZip({ 'a.xml': xmlWithNumber(base, 'TST 0002', '999.00'), 'b.xml': xmlWithNumber(base, 'TST 0003') });
-      await pickBackup(page, zip);
-      await shot(page, `${pre}dialog-backup-restaurare`);
-      await page.locator('#btnRestore').click();
-      await expect(page.locator('#backup-report')).toBeVisible();
-      await shot(page, `${pre}dialog-backup-raport`);
+      await shot(page, `${pre}banda-sincronizare`);
+      await page.locator('#btnAppMenu').click();
+      await shot(page, `${pre}meniu-sincronizare`);
+      await page.locator('#app-menu-sync').click();
+      await expect(page.locator('#modal-sync')).toHaveClass(/is-open/);
+      await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
+      await shot(page, `${pre}sync-inceput`);
+      if (pre) {
+        const dl = page.waitForEvent('download');
+        await page.locator('#btnSyncSend').click();
+        await dl;
+      } else {
+        await page.locator('#btnSyncChoose').click();
+      }
+      await expect(page.locator('#sync-title')).toHaveText(/^(Sincronizat acum|Ultima: azi)/);
+      await page.waitForTimeout(400); // toast-urile pleacă din fața ferestrei
+      await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
+      await shot(page, `${pre}sync-pornit`);
+      await page.locator('#btnSyncVersions').click();
+      await expect(page.locator('.sync-ver').first()).toBeVisible();
+      await shot(page, `${pre}sync-versiuni`);
+      await page.locator('.sync-ver button').first().click();
+      await expect(page.locator('#sync-report')).toBeVisible();
+      await shot(page, `${pre}sync-versiuni-raport`);
+      await page.locator('#btnSyncClose').click();
+
+      // conflict: aceeași factură schimbată și pe Laptop
+      await page.evaluate(async () => {
+        const m = await import('/js/app/db.js' as any);
+        const [i] = (await m.getAll('invoices')).filter((x: any) => x.number === 'TST 0001');
+        const r = { ...i, xml: i.xml.replace(/<cbc:PayableAmount([^>]*)>[^<]*</, '<cbc:PayableAmount$1>222.00<'), totals: { ...i.totals, payable: '222.00' }, updatedAt: '2999-01-01T00:00:00.000Z' };
+        await (window as any).efacturaSync.mergeSync({ device: { name: 'Laptop' }, supplier: null, invoices: [r], clients: [], products: [], payments: [], tombstones: [], settings: null });
+      });
+      await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
+      await page.locator('#btnAppMenu').click();
+      await page.locator('#app-menu-list').click();
+      await page.locator('#list-period').selectOption('all');
+      await expect(page.locator('#list-body .list-chip.is-conflict')).toBeVisible();
+      await shot(page, `${pre}facturi-conflict`);
+      await page.locator('#list-body .list-chip.is-conflict').click();
+      await expect(page.locator('#list-menu [data-act="take"]')).toBeVisible();
+      await shot(page, `${pre}facturi-conflict-meniu`);
     });
   });
 }

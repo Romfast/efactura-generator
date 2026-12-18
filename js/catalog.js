@@ -16,7 +16,7 @@
  *   cpvCode:     string — cod CPV (opțional, indexed)
  */
 
-import { openCatalog } from './storage.js?v=0.9-beta-70';
+import { openCatalog } from './storage.js?v=0.9-beta-72';
 
 /**
  * Adaugă sau actualizează un produs în catalog.
@@ -36,12 +36,13 @@ export async function catalogAdd(product) {
         description:  (product.description  || '').trim(),
         sellerItemID: (product.sellerItemID || '').trim(),
         cpvCode:      (product.cpvCode      || '').trim(),
+        updatedAt:    new Date().toISOString(), // sincronizare: cea mai nouă câștigă
     };
     return new Promise((resolve, reject) => {
         const tx    = db.transaction('products', 'readwrite');
         const store = tx.objectStore('products');
         const req   = store.put(entry);
-        req.onsuccess = () => resolve(entry.id);
+        req.onsuccess = () => { _changed(); resolve(entry.id); };
         req.onerror   = () => reject(req.error);
     });
 }
@@ -94,11 +95,13 @@ export async function catalogSearch(prefix, limit = 8) {
 export async function catalogDelete(id) {
     const db = await openCatalog();
     return new Promise((resolve, reject) => {
-        const tx    = db.transaction('products', 'readwrite');
-        const store = tx.objectStore('products');
-        const req   = store.delete(id);
-        req.onsuccess = () => resolve();
-        req.onerror   = () => reject(req.error);
+        // semnul de ștergere (sync.js): produsul nu revine de pe alt dispozitiv
+        const meta  = db.objectStoreNames.contains('meta');
+        const tx    = db.transaction(meta ? ['products', 'meta'] : ['products'], 'readwrite');
+        tx.objectStore('products').delete(id);
+        if (meta) tx.objectStore('meta').put({ k: 'del:' + id, v: { store: 'products', at: new Date().toISOString() } });
+        tx.oncomplete = () => { _changed(); resolve(); };
+        tx.onerror    = () => reject(tx.error);
     });
 }
 
@@ -116,6 +119,8 @@ export async function catalogList() {
         req.onerror   = () => reject(req.error);
     });
 }
+
+const _changed = () => document.dispatchEvent(new Event('efactura:data-changed'));
 
 /** Generează un UUID v4 simplu (crypto.randomUUID dacă disponibil, fallback manual). */
 function _uuid() {

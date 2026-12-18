@@ -1,8 +1,8 @@
 // js/app/clients.js — adresarul de clienți (E3): sugestii la Nume / Cod TVA, pagina Clienți, fișa clientului.
 // Desktop: tabel; telefon: carduri (CSS). Datele: sertarul `clients` + facturile din memorie (număr, total, ultima).
 
-import { tx, req, getAll, customerKeyOf, broadcast } from './db.js?v=0.9-beta-70';
-import { CUSTOMER_FIELDS, clientKeys, fold, fillCustomer } from './adresar.js?v=0.9-beta-70';
+import { tx, req, getAll, customerKeyOf, broadcast } from './db.js?v=0.9-beta-72';
+import { CUSTOMER_FIELDS, clientKeys, fold, fillCustomer } from './adresar.js?v=0.9-beta-72';
 import { esc } from './ui.js?v=0.9-beta-70';
 import { Big, format2 } from '../numeric.js?v=0.9-beta-70';
 
@@ -200,7 +200,7 @@ async function saveCard() {
     const saved = await tx(['clients'], 'readwrite', async s => {
         const cur = await req(s.clients.get(key));
         if (!_cur?.key && cur) return null; // client nou cu un CUI deja în adresar
-        const rec = { firstSeen: '', lastInvoice: '', count: 0, ...(cur || {}), ...data, key };
+        const rec = { firstSeen: '', lastInvoice: '', count: 0, ...(cur || {}), ...data, key, updatedAt: new Date().toISOString() };
         await req(s.clients.put(rec));
         return rec;
     });

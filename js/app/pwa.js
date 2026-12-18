@@ -4,7 +4,7 @@
 // - „Fără internet” în antet; butoanele ANAF estompate, la apăsare un mesaj scurt;
 // - „Versiune nouă · Reîncarcă” când pe server e altă versiune decât cea deschisă;
 // - „Instalează aplicația” în ☰, doar unde browserul permite (pe iPhone: instrucțiunea din Safari).
-import { TEMPLATES } from '../print.js?v=0.9-beta-71';
+import { TEMPLATES } from '../print.js?v=0.9-beta-72';
 
 const CACHE = 'efactura-app'; // același nume ca în sw.js
 const ANAF = '.anaf-cif-btn, #btnValidateAnaf, #btnPdfAnaf, .m-tool-anaf';

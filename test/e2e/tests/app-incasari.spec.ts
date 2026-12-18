@@ -2,7 +2,7 @@ import { test, expect } from '../helpers/test';
 import * as fs from 'fs';
 import type { Page } from '@playwright/test';
 import { localOnly, openApp, fx, setField, makeZip, trackPageErrors, expectNoErrors } from '../helpers/ui';
-import { dbDump, seedDb, openBackupDialog, downloadBackup, restoreBackup } from '../helpers/appdb';
+import { dbDump, seedDb, openBackupDialog, downloadBackup, restoreBackup, closeSync } from '../helpers/appdb';
 
 localOnly(test);
 
@@ -157,7 +157,7 @@ test.describe('E4: încasări și SPV', () => {
     await page.keyboard.press('Escape');
     await openBackupDialog(page);
     await restoreBackup(page, await makeZip({ 'facturi/3.xml': inv('TST 0003', { date: '2026-03-13', payable: '-60.00', ref: 'TST 0001' }) }));
-    await page.locator('#btnBackupClose').click();
+    await closeSync(page);
     await page.locator('#btnAppMenu').click();
     await page.locator('#app-menu-list').click();
     await page.locator('#list-period').selectOption('all');
@@ -209,7 +209,7 @@ test.describe('E4: încasări și SPV', () => {
     await openApp(p2);
     await openBackupDialog(p2);
     await restoreBackup(p2, buffer);
-    await p2.locator('#btnBackupClose').click();
+    await closeSync(p2);
     await p2.locator('#btnAppMenu').click();
     await p2.locator('#app-menu-list').click();
     await p2.locator('#list-period').selectOption('all');

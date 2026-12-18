@@ -9,7 +9,7 @@
 // ponytail: syncAdresar citește toate facturile la fiecare salvare; sub ~5.000 e instant,
 // peste: actualizare doar pentru clientul și produsele facturii salvate.
 
-import { tx, req, getMeta, customerKeyOf, uuid } from './db.js?v=0.9-beta-70';
+import { tx, req, getMeta, customerKeyOf, uuid } from './db.js?v=0.9-beta-72';
 import { Big } from '../numeric.js?v=0.9-beta-70';
 
 /** Câmpurile clientului din formular (`customer` + nume), în ordinea în care se completează. */
@@ -83,7 +83,7 @@ export async function syncAdresar(s, saved = null) {
             continue;
         }
         const src = saved && saved.customerKey === key ? saved : st.last;
-        await req(s.clients.put({ ...(cur || {}), ...clientFromXml(src.xml), key, ...stats }));
+        await req(s.clients.put({ ...(cur || {}), ...clientFromXml(src.xml), key, ...stats, updatedAt: src.updatedAt || new Date().toISOString() }));
     }
 
     // produse: de câte ori a apărut pe facturi, când ultima dată; cele noi se creează (fără preț de catalog)
@@ -109,7 +109,7 @@ export async function syncAdresar(s, saved = null) {
         await req(s.products.put({
             id: uuid(), name: l.name, unit: l.unit || 'EA', price: '', vatType: l.vatType || 'S', vatRate: l.vatRate || '0',
             description: '', sellerItemID: l.sellerItemID || '', cpvCode: '',
-            useCount: st.useCount, lastUsed: st.date, fromInvoices: true,
+            useCount: st.useCount, lastUsed: st.date, fromInvoices: true, updatedAt: new Date().toISOString(),
         }));
     }
 }
