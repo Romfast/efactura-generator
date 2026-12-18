@@ -58,7 +58,7 @@ Plan: `docs/plan-aplicatie-portabila.md`, machete: https://claude.ai/artifact/N5
   - **Serii (decis 17.12.2026):** fiecare dispozitiv / utilizator emite pe seria lui (`TST-L`, `TST-P`, `TST-ANA`); ceilalți îi văd facturile, dar nu emit pe ea; număr dublat la îmbinare → avertisment.
   - **Mai mulți utilizatori ai firmei:** folder partajat în serviciul lor de cloud; accesul îl dă firma.
   - Nu: WebRTC (cere server de semnalizare), login Google/Microsoft în aplicație. Opțional mai târziu: parolă de criptare a backup-urilor.
-- [ ] **E4 Stare factură + încasări** (decis 17.12.2026, macheta https://claude.ai/artifact/N7jjvcSWPVM4kznGGwVT6Y, deciziile în `docs/plan-aplicatie-portabila.md` § E4; de implementat în sesiune nouă): ciornă → emisă → trimisă ANAF (bifă) → încasată total/parțial; restanțe și scadențe; scadențe și „Plătită” și la facturile primite (după E2b).
+- [ ] **E4 Stare factură + încasări** (decis 18.12.2026, macheta https://claude.ai/artifact/N7jjvcSWPVM4kznGGwVT6Y, deciziile în `docs/plan-aplicatie-portabila.md` § E4; de implementat în sesiune nouă, = v0.9-beta-66): trimisă SPV (comutare) + încasări parțiale (sumă + dată), scadență și sold în listă, filtre Neîncasate / Restante / Netrimise SPV; scadențe și „Plătită” și la facturile primite (după E2b).
 - [ ] **E5 Recurente:** marcare „lunară”, propunere la deschidere.
 - [ ] **E6 Rapoarte + export:** total lunar, TVA colectată pe perioadă, top clienți; export ZIP cu XML-uri pe perioadă; CSV; pachet pentru contabil (ZIP pe luni, Emise/Primite, `facturi.csv` + `linii.csv`).
 - [ ] **E7 Instalabilă, merge fără internet (PWA):** pictogramă pe desktop/telefon, se deschide și emite facturi fără internet (nu merg doar funcțiile ANAF).

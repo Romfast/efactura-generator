@@ -221,20 +221,32 @@ Azi pagina ia trei lucruri de pe alte servere (CDN): calendarul Pikaday (`cdnjs`
 
 ## E4 — Stare + încasări (în pagina Facturi)
 
-**Decis 17.12.2026** (macheta https://claude.ai/artifact/N7jjvcSWPVM4kznGGwVT6Y, desenată după „Densitate în ecranele aplicației” din `DESIGN.md`):
-- Sus, trei carduri: De încasat, Restante, Netrimise ANAF. Ele sunt și filtrele: o atingere filtrează, a doua scoate filtrul. Nu mai există un rând separat de filtre.
-- Pe telefon cardul facturii păstrează cele 2 rânduri de azi (nume + total; număr · **dată**). Factura neîncasată are un al 3-lea rând: starea în stânga (Restantă · N zile / rest X / cipul Netrimisă ANAF) și „+ Încasare” în dreapta. La factura încasată apare „Încasată” în dreapta, pe rândul 2. Pe calculator coloanele sunt Rest, Scadență și o singură coloană Stare, cu „+ Încasare” lângă ⋯.
-- „Trimisă ANAF” se marchează cu o bifă; indexul de încărcare e **opțional**.
-- Modalitatea de încasare se alege din 4 butoane fixe: Bancă, Numerar, Card, Alta.
-- Fără scadență (DueDate lipsă) se socotește scadența la data facturii + 30 de zile.
+**Decis 17.12.2026, varianta finală din 18.12.2026** (macheta https://claude.ai/artifact/N7jjvcSWPVM4kznGGwVT6Y, desenată după „Densitate în ecranele aplicației” din `DESIGN.md`; decizia 9: aceeași pagină Facturi, nu una nouă).
 
-**Ce vede** (decizia 9: aceeași pagină Facturi, nu una nouă):
-- Sus, carduri „De încasat”, „Restant (scadența trecută)” și „Netrimise la ANAF”.
-- Filtre de stare: Toate, Netrimise ANAF, Neîncasate, Restante.
-- Coloane noi: Rest, Scadență (roșu + „N zile” când a trecut), ANAF (☐ / ✓ index), Încasare (+ Încasare / Parțial X / Încasată dd.mm / Restantă).
-- În editor, pentru o factură din memorie: banda Ciornă → Emisă → Trimisă ANAF → Încasată, cu „+ Încasare” (decizia 7).
-- Fereastra „Încasare”: data, suma (propusă = restul), modalitate, document. Lista încasărilor facturii, cu ștergere.
-- Pe telefon: carduri cu chip-uri și fereastra de jos.
+**Ce vede:**
+- **Filtre, ca azi:** căutare, perioadă (implicit ultimele 3 luni), client. Sub ele pastilele de stare Toate / Neîncasate / Restante / Netrimise SPV. Fără carduri de totaluri; sub listă un singur rând „N facturi · sold total X RON”.
+- **Lista pe telefon:** 2 linii pe factură, în 3 coloane, totul la 14px, sub un cap de tabel (Client / Număr · SPV | Data / Scadența | Valoare / Sold):
+  - linia 1: client · data facturii · valoare;
+  - linia 2: număr + ✓ (trimisă SPV) sau — · scadența · sold;
+  - soldul e roșu la restanță, verde la 0;
+  - ⋯ în dreapta. Fără cipuri, fără butoane pe rând, fără cuvinte în plus.
+- **Lista pe calculator:** Număr · Data · Scadența · Client · Valoare · Sold · SPV · ⋯, aceleași culori la Sold.
+- **Meniul ⋯:**
+  - întâi „Încasare” cu soldul în dreapta, care deschide fereastra;
+  - apoi „SPV” cu starea în dreapta (Trimisă verde / Netrimisă); o atingere o comută, fără bifă;
+  - apoi acțiunile de azi.
+- **În editor**, pentru o factură din memorie, sub breadcrumb, două plăci egale:
+  - SPV (starea; atingere = comută);
+  - Sold (suma; „Încasare ›” deschide fereastra).
+
+  Banda din decizia 7 se reduce la aceste două plăci.
+- **Fereastra Încasare** (de jos pe telefon, `.app-sheet`):
+  - titlu, apoi linia de context: număr · scadența · achitat X / total;
+  - câmpurile Suma (propusă = soldul) și Data (azi);
+  - butoanele Anulează și Salvează.
+
+  Încasarea parțială e permisă. Nu există modalitate de plată, document sau index ANAF. Ca să poată fi corectată o încasare greșită, sub câmpuri apar încasările de până acum (dată · sumă · ✕), doar dacă există.
+- **Scadența:** din DueDate; dacă lipsește, data facturii + 30 de zile.
 
 **Date:** scrie `invoices.anaf`, `payments`. „Restantă” și „rest” se calculează, nu se scriu.
 - Un storno cu `billingRef` scade din restul facturii stornate.
@@ -245,15 +257,15 @@ Azi pagina ia trei lucruri de pe alte servere (CDN): calendarul Pikaday (`cdnjs`
 **Riscuri:** factură trimisă la ANAF modificată local → confirmare (decizia „am ales eu” 2). Suma încasată peste total → avertisment, nu blocare.
 
 **Teste:** `tests/app-incasari.spec.ts`:
-- bifa ANAF + index;
+- comutarea SPV din ⋯ și din placa din editor;
 - încasare parțială, apoi totală (Big, fără erori de rotunjire: 3 × 33,33 pe 99,99);
 - restanță cu `page.clock`;
 - storno parțial/total față de rest;
-- filtrele și cardurile de sus;
-- banda din editor;
+- filtrele de stare și perioada, soldul total;
+- scadența lipsă = data + 30 de zile;
 - încasările intră în backup și se restaurează legate de factură.
 
-Așezare: lista cu toate stările, fereastra Încasare, banda din editor (1280, 390, 412).
+Așezare: lista cu toate stările (cap de tabel aliniat cu coloanele, număr lung la 390), meniul ⋯, fereastra Încasare, plăcile din editor (1280, 390, 412).
 
 ## E5 — Recurente
 
