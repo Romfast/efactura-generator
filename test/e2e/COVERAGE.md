@@ -51,6 +51,8 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 28 | Validare CIF (supplierVAT / customerVAT) | pay: validare CIF in formular (3 teste); frm: Cod TVA/CUI |
 | 29 | Buton "Cauta" CIF furnizor / client | als: lookup (furnizor, client, platitor/neplatitor); am: lookupCif negasit |
 | 29b | „Caută”: firma inactiva / radiata / TVA la incasare → randul sub Cod TVA (portocaliu / gri), mesaj portocaliu; dispare la alt CIF si la Factura Noua; asezare 1280/390/412 `cif-inactiv-cauta` (pica pe beta-72) | anaf-cif-stare (3 teste), visual „Caută”: client inactiv |
+| 29c | receiver.php: peste 10 MB → 413 (validate, pdf, upload), temp/ curatat la upload, plin → 503, nume aleatoare; ?action=log: linie in error_log fara randuri strecurate, 400/405/413, 429 peste limita pe ora (5 din 6 pica pe beta-73) | receiver-limite (php -S pe o copie) |
+| 29d | Erorile din pagina → ?action=log: eroare + promisiune respinsa, cu versiunea; aceeasi o data; max 5; extensii ignorate; fara receiver.php nimic | app-erori |
 | 30 | Salveaza profil / Foloseste profil / Sterge profil | sp: toate cele 9 teste |
 | 31 | Text aditional + contor N/900 + maxlength | frm: text aditional si contor; nota goala |
 

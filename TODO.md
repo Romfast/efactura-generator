@@ -22,9 +22,9 @@ Istoricul a ce s-a făcut e în `CHANGELOG.md`; aici stă doar ce urmează.
 - [x] **Preț cu TVA inclus** (B2C) — gata în v0.9-beta-54 (17.12.2026) — decis cu Marius pe 17.12.2026, plan: `docs/plan-pret-cu-tva-inclus.md`, machete: https://claude.ai/artifact/EVM6MPuLv8W1y2viyydTAx
   - Comutator pe toată factura (implicit din profil), calcul ca la bonul fiscal (TVA pe articol), reducerile pe factură tot cu TVA, coloana „Preț cu TVA” la tipărire/PDF.
 - [x] **Pikaday local** (făcut în E0, beta-55) → mutat în planul aplicației portabile ca **E0 Fără CDN** (Pikaday + fonturi + QR).
-- [ ] **Erorile JavaScript ale utilizatorilor** (`window.onerror`, `unhandledrejection`) trimise la `receiver.php` → `error_log`, cu limită de rată.
-- [ ] **Limite upload în `receiver.php`:** mărime maximă XML, număr maxim de fișiere în `temp/`.
-- [ ] **Subsol „Date și confidențialitate”** (decis 17.12.2026, `docs/analiza-server-spv.md`): ce rămâne în browser, ce trimite fiecare buton (Caută CIF, Validare/PDF ANAF), prin ce adresă `receiver.php` și că nu se rețin date; pe GitHub Pages: indisponibile, pagina nu are `receiver.php`.
+- [x] **Erorile JavaScript ale utilizatorilor** → `receiver.php?action=log` → `error_log` (0.9-beta-74; 5 pe deschidere, 60 pe oră).
+- [x] **Limite upload în `receiver.php`:** 10 MB, `temp/` max. 200 și curățat la upload, nume aleatoare (0.9-beta-74).
+- [ ] **Subsol „Date și confidențialitate”** (decis 17.12.2026, `docs/analiza-server-spv.md`): ce rămâne în browser, ce trimite fiecare buton (Caută CIF, Validare/PDF ANAF) și erorile din pagină (din beta-74, în `error_log`), prin ce adresă `receiver.php` și că nu se rețin date; pe GitHub Pages: indisponibile, pagina nu are `receiver.php`.
 - [ ] **Curs BNR automat** prin `receiver.php` (`?action=bnr&data=`, cache o zi) pentru facturile în valută (era A3 în „amânate”).
 - [x] **La „Caută” (CIF):** avertisment client inactiv / radiat / TVA la încasare (0.9-beta-73, rândul sub Cod TVA).
 

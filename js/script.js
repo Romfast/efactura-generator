@@ -8,7 +8,7 @@ import JSZip from './vendor/jszip.mjs';
 import { validateCIF } from './validation/cif.js?v=0.9-beta-70';
 import { validateIBAN } from './validation/iban.js?v=0.9-beta-70';
 import { runBRRules } from './validation/br-ro.js?v=0.9-beta-70';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-73';
+import { probeReceiver, sendErrorsTo, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-74';
 import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-72';
 import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-70';
 
@@ -5005,6 +5005,7 @@ window.lookupCif = async function(party) {
 // Probează receiver.php la startup — dacă e disponibil, afișează item-urile ANAF.
 (async () => {
     const available = await probeReceiver().catch(() => false);
+    sendErrorsTo(available);
     if (available) {
         // Item-urile ANAF din meniul "Acțiuni" sunt grupate într-un wrapper hidden.
         document.querySelectorAll('.actions-menu-anaf').forEach(el => el.removeAttribute('hidden'));

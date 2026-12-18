@@ -7,6 +7,7 @@
 //      ?action=validate — proxy validare ANAF (anaf_token opțional → ruta OAuth; altfel ruta publică)
 //      ?action=pdf      — proxy transformare XmlToPdf ANAF (PDF binary; anaf_token opțional)
 //      ?action=cif      — lookup contribuabil după CIF (nu necesită token OAuth)
+//      ?action=log      — erorile JavaScript din pagină → error_log (max. 60 pe oră)
 //   3. Curățare fișiere temporare (?cleanup=xml_XXXX.xml)
 // ============================================================================
 
@@ -17,6 +18,8 @@
 //   ANAF_ALLOWED_IPS    — listă IP-uri separate prin virgulă; "*" sau gol = check dezactivat
 //   ANAF_TOKEN          — Bearer token OAuth ANAF (opțional, doar pentru viitoare extensii)
 //   ANAF_TEMP_LIFETIME  — ore păstrare fișiere temp (default 1)
+//   ANAF_TEMP_MAX_FILES — câte XML-uri pot sta în temp/ deodată (default 200)
+//   ANAF_LOG_PER_HOUR   — câte erori din pagină se scriu pe oră, pe tot site-ul (default 60)
 $configPath = dirname(__FILE__) . '/config.json';
 $config = file_exists($configPath) ? json_decode(file_get_contents($configPath), true) : [];
 if (!is_array($config)) $config = [];
@@ -24,6 +27,8 @@ if (!is_array($config)) $config = [];
 if (($v = getenv('ANAF_API_KEY')) !== false && $v !== '')        $config['api_key'] = $v;
 if (($v = getenv('ANAF_TOKEN'))   !== false && $v !== '')        $config['anaf_token'] = $v;
 if (($v = getenv('ANAF_TEMP_LIFETIME')) !== false && $v !== '')  $config['temp_file_lifetime'] = intval($v);
+if (($v = getenv('ANAF_TEMP_MAX_FILES')) !== false && $v !== '') $config['temp_max_files'] = intval($v);
+if (($v = getenv('ANAF_LOG_PER_HOUR')) !== false && $v !== '')   $config['log_per_hour'] = intval($v);
 if (($v = getenv('ANAF_ALLOWED_IPS')) !== false) {
     $config['allowed_ips'] = array_values(array_filter(array_map('trim', explode(',', $v))));
 }
@@ -34,6 +39,85 @@ $PLACEHOLDER_KEY = '1234567890.';
 if (($config['api_key'] ?? '') === $PLACEHOLDER_KEY) $config['api_key'] = '';
 
 // === 2. Funcții helper ======================================================
+
+const MAX_BODY = 10485760; // 10 MB: cât primește ANAF; peste, cererea nu pleacă nicăieri
+
+/** Răspuns JSON cu cod HTTP și oprire. */
+function jsonExit($code, $data) {
+    http_response_code($code);
+    header('Content-Type: application/json');
+    echo json_encode($data);
+    exit;
+}
+
+/** Corpul cererii, cel mult $max octeți; mai mare → 413, fără să fie citit tot. */
+function readBody($max = MAX_BODY) {
+    $len = intval($_SERVER['CONTENT_LENGTH'] ?? 0);
+    $body = $len > $max ? '' : (string) file_get_contents('php://input', false, null, 0, $max + 1);
+    if ($len > $max || strlen($body) > $max) {
+        jsonExit(413, ['success' => false, 'error' => 'Fișier prea mare', 'details' => 'Maxim ' . round($max / 1048576) . ' MB']);
+    }
+    return $body;
+}
+
+/** Șterge XML-urile mai vechi decât temp_file_lifetime; întoarce câte au rămas. */
+function cleanupTemp($dir) {
+    global $config;
+    $maxAge = ($config['temp_file_lifetime'] ?? 1) * 3600;
+    $left = 0;
+    foreach (glob($dir . 'xml_*.xml') ?: [] as $file) {
+        if (time() - filemtime($file) > $maxAge) {
+            @unlink($file);
+            error_log("Fișier vechi șters: " . basename($file));
+        } else {
+            $left++;
+        }
+    }
+    return $left;
+}
+
+/**
+ * Eroare JavaScript din pagină → o linie în error_log. Fără date de autentificare: e doar text.
+ * Limite: corp ≤ 4 KB, câmpuri scurtate, fără rânduri noi (nu se pot falsifica alte linii din log),
+ * cel mult log_per_hour pe oră pentru tot site-ul (contor în temp/, cu flock).
+ */
+function handleJsLog() {
+    global $config;
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') jsonExit(405, ['error' => 'Doar POST']);
+    $e = json_decode(readBody(4096), true);
+    if (!is_array($e) || !is_string($e['msg'] ?? null) || $e['msg'] === '') jsonExit(400, ['error' => 'Eroare fără mesaj']);
+
+    $dir = dirname(__FILE__) . '/temp/';
+    if (!file_exists($dir)) @mkdir($dir, 0755, true);
+    $fh = @fopen($dir . '.log-rate', 'c+');
+    if (!$fh) jsonExit(503, ['error' => 'Fără contor']);
+    flock($fh, LOCK_EX);
+    $hour = gmdate('YmdH');
+    $rate = json_decode(stream_get_contents($fh), true);
+    if (($rate['hour'] ?? '') !== $hour) $rate = ['hour' => $hour, 'n' => 0];
+    $ok = $rate['n'] < ($config['log_per_hour'] ?? 60);
+    if ($ok) {
+        $rate['n']++;
+        ftruncate($fh, 0);
+        rewind($fh);
+        fwrite($fh, json_encode($rate));
+    }
+    flock($fh, LOCK_UN);
+    fclose($fh);
+    if (!$ok) jsonExit(429, ['error' => 'Prea multe erori în ultima oră']);
+
+    // fără rânduri noi / caractere de control, cel mult $n caractere (fără mbstring: preg cu /u)
+    $one = function ($v, $n) {
+        $v = (string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ⏎ ', (string) $v);
+        return preg_match('/^.{0,' . $n . '}/us', $v, $m) ? $m[0] : '';
+    };
+    $where = $one($e['src'] ?? '', 200) . (isset($e['line']) ? ':' . intval($e['line']) . ':' . intval($e['col'] ?? 0) : '');
+    error_log('[efactura-js] ' . $one($e['v'] ?? '?', 30) . ' | ' . $one($e['msg'], 500)
+        . ($where !== '' ? ' | ' . $where : '') . ' | ' . $one($e['stack'] ?? '', 1500)
+        . ' | ' . $one($_SERVER['HTTP_USER_AGENT'] ?? '', 200));
+    http_response_code(204);
+    exit;
+}
 
 /** Validează structura XML și namespace-urile UBL. */
 function validateXML($xmlContent) {
@@ -129,6 +213,10 @@ if ($action === 'ping') {
 if ($action === 'cif') {
     handleAnafCif();
 }
+// Erorile din pagină: de la orice vizitator, deci tot înainte de verificarea IP
+if ($action === 'log') {
+    handleJsLog();
+}
 
 // === 4. Auth ================================================================
 // IP check: dacă allowed_ips e gol sau conține "*", se sare peste (vezi checkIP()).
@@ -169,7 +257,7 @@ function anafStandard($xmlContent) {
  */
 function handleAnafValidate() {
     global $config;
-    $xmlContent = file_get_contents('php://input');
+    $xmlContent = readBody();
     $token = $config['anaf_token'] ?? '';
 
     $headers = ['Content-Type: text/plain; charset=utf-8'];
@@ -211,7 +299,7 @@ function handleAnafValidate() {
  */
 function handleAnafPdf() {
     global $config;
-    $xmlContent = file_get_contents('php://input');
+    $xmlContent = readBody();
     $token = $config['anaf_token'] ?? '';
 
     $headers = ['Content-Type: text/plain; charset=utf-8'];
@@ -359,7 +447,7 @@ if (!file_exists($uploadDir)) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
-        $xmlContent = file_get_contents('php://input');
+        $xmlContent = readBody();
         $validationResult = validateXML($xmlContent);
 
         if (!$validationResult['valid']) {
@@ -370,7 +458,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
 
-        $fileName = uniqid('xml_') . '.xml';
+        // vechile se șterg acum (nu doar la un GET); prea multe → refuz, nu umplem discul
+        if (cleanupTemp($uploadDir) >= ($config['temp_max_files'] ?? 200)) {
+            jsonExit(503, ['success' => false, 'error' => 'Prea multe fișiere în așteptare', 'details' => 'Reîncercați peste câteva minute']);
+        }
+        // nume aleator (uniqid vine din ceas și se poate ghici; fișierul se citește prin URL)
+        $fileName = 'xml_' . bin2hex(random_bytes(12)) . '.xml';
         $filePath = $uploadDir . $fileName;
         if (file_put_contents($filePath, $xmlContent)) {
             header('Content-Type: application/json');
@@ -417,14 +510,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['cleanup'])) {
 }
 
 // === 9. Curățare automată fișiere vechi =====================================
-$files  = glob($uploadDir . 'xml_*.xml');
-$now    = time();
-$maxAge = ($config['temp_file_lifetime'] ?? 1) * 3600;
-
-foreach ($files as $file) {
-    if ($now - filemtime($file) > $maxAge) {
-        @unlink($file);
-        error_log("Fișier vechi șters: " . basename($file));
-    }
-}
+cleanupTemp($uploadDir);
 ?>

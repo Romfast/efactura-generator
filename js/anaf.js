@@ -22,6 +22,38 @@ const RECEIVER = './receiver.php';
  * Returnează true dacă poate răspunde la ?action=ping.
  * @returns {Promise<boolean>}
  */
+// --- Erorile din pagină → error_log pe server (receiver.php?action=log) ---
+// Doar unde există receiver.php (nu pe GitHub Pages); cel mult 5 pe deschidere, fiecare o dată.
+// Erorile din alte surse (extensii de browser, alte site-uri) nu se trimit.
+const _errSeen = new Set();
+const _errWait = [];
+let _errTo = null; // null = încă nu știm dacă există receiver.php
+
+function _sendError(e) {
+    try { navigator.sendBeacon(`${RECEIVER}?action=log`, JSON.stringify(e)); } catch { /* nimic de făcut */ }
+}
+function _reportError(e) {
+    const key = `${e.msg}|${e.src || ''}|${e.line || ''}`;
+    if (!e.msg || _errSeen.has(key) || _errSeen.size >= 5) return;
+    _errSeen.add(key);
+    e.v = document.getElementById('app-version')?.textContent.trim() || '';
+    if (_errTo) _sendError(e);
+    else if (_errTo === null) _errWait.push(e);
+}
+window.addEventListener('error', (ev) => {
+    if (!ev.filename?.startsWith(location.origin)) return;
+    _reportError({ msg: String(ev.message).slice(0, 500), src: ev.filename.slice(location.origin.length), line: ev.lineno, col: ev.colno, stack: String(ev.error?.stack || '').slice(0, 1500) });
+});
+window.addEventListener('unhandledrejection', (ev) => {
+    const r = ev.reason;
+    _reportError({ msg: String(r?.message ?? r).slice(0, 500), stack: String(r?.stack || '').slice(0, 1500) });
+});
+/** După verificarea receiver.php: trimite erorile adunate până acum, sau renunță la ele. */
+export function sendErrorsTo(available) {
+    _errTo = !!available;
+    _errWait.splice(0).forEach(e => { if (_errTo) _sendError(e); });
+}
+
 export async function probeReceiver() {
     try {
         const res = await fetch(`${RECEIVER}?action=ping`, { method: 'GET' });

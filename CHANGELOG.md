@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9-beta-74 - 18.12.2026
+
+### Added
+- Erorile JavaScript din pagină ajung în `error_log`-ul serverului (`receiver.php?action=log`): mesajul, fișierul și rândul, primele rânduri din stivă, versiunea și browserul. Doar erorile paginii (nu ale extensiilor), fiecare o dată, cel mult 5 pe deschidere și 60 pe oră pentru tot site-ul (`ANAF_LOG_PER_HOUR`); textul e scurtat și fără rânduri noi, ca să nu poată falsifica alte linii din log. Pe GitHub Pages (fără `receiver.php`) nu se trimite nimic.
+
+### Security
+- `receiver.php` primește cel mult 10 MB (validare ANAF, PDF ANAF, upload): peste, răspunde 413 fără să trimită ceva la ANAF.
+- Upload: XML-urile vechi din `temp/` se șterg la fiecare upload (înainte doar la un GET); cu `temp/` plin (200, `ANAF_TEMP_MAX_FILES`) răspunde 503. Numele fișierelor sunt aleatoare (`random_bytes`), nu din ceas (`uniqid`, se putea ghici).
+
 ## 0.9-beta-73 - 18.12.2026
 
 ### Added
