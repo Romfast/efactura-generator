@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9-beta-73 - 18.12.2026
+
+### Added
+- „Caută” (CIF) spune și starea firmei de la ANAF, într-un rând sub Cod TVA (macheta B, https://claude.ai/artifact/8h2ETpugMBzKJVyUDUN4MP): **„Inactivă fiscal din 01.02.2024 (ANAF)”** sau **„Radiată din …”** (portocaliu) și **„TVA la încasare”** (gri). Rândul rămâne cât timp CIF-ul e același și dispare la alt CIF sau la Factură Nouă; mesajul de după „Caută” e portocaliu pentru o firmă inactivă sau radiată. Doar avertisment: nu blochează nimic și nu intră în XML. La Furnizor și la Client.
+- `receiver.php` întoarce în plus `inactiv`, `dataInactivare`, `dataRadiere`, `tvaIncasare` (din `stare_inactiv` și `inregistrare_RTVAI` ale ANAF v9).
+
 ## 0.9-beta-72 - 18.12.2026
 
 ### Added

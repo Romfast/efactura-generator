@@ -132,7 +132,11 @@ export async function anafPdf(xmlContent) {
  *   judetCod?: string,
  *   codPostal?: string,
  *   telefon?: string,
- *   statusEFactura?: boolean
+ *   statusEFactura?: boolean,
+ *   inactiv?: boolean,
+ *   dataInactivare?: string,
+ *   dataRadiere?: string,
+ *   tvaIncasare?: boolean
  * }>}
  * @property {string}  strada        - Strada + număr din adresa_sediu_social ANAF
  * @property {string}  oras          - Localitatea (fără prefix MUN./ORS./COM.)

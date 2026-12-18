@@ -3763,3 +3763,9 @@ body.is-offline :is(.anaf-cif-btn, #btnValidateAnaf, #btnPdfAnaf, .m-tool-anaf) 
     body.is-offline .offline-chip { position: static; transform: none; margin: 2px 0 0; font-size: 11px; padding: 1px 8px; }
     body.is-offline .header-brand .app-author { display: none; }
 }
+
+/* Sub Cod TVA, după „Caută”: firmă inactivă / radiată (portocaliu), TVA la încasare (gri) */
+.cif-note { margin-top: 6px; }
+.cif-note__line { margin: 2px 0 0; font-size: 12px; line-height: 1.4; display: flex; align-items: baseline; gap: 6px; color: var(--text-muted); }
+.cif-note__line.is-warn { color: #92400e; }
+.cif-note__line.is-warn::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--warning); transform: translateY(-1px); }

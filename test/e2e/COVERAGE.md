@@ -50,6 +50,7 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 27 | Client: aceleasi 10 campuri | frm: idem (client) |
 | 28 | Validare CIF (supplierVAT / customerVAT) | pay: validare CIF in formular (3 teste); frm: Cod TVA/CUI |
 | 29 | Buton "Cauta" CIF furnizor / client | als: lookup (furnizor, client, platitor/neplatitor); am: lookupCif negasit |
+| 29b | „Caută”: firma inactiva / radiata / TVA la incasare → randul sub Cod TVA (portocaliu / gri), mesaj portocaliu; dispare la alt CIF si la Factura Noua; asezare 1280/390/412 `cif-inactiv-cauta` (pica pe beta-72) | anaf-cif-stare (3 teste), visual „Caută”: client inactiv |
 | 30 | Salveaza profil / Foloseste profil / Sterge profil | sp: toate cele 9 teste |
 | 31 | Text aditional + contor N/900 + maxlength | frm: text aditional si contor; nota goala |
 

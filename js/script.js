@@ -8,7 +8,7 @@ import JSZip from './vendor/jszip.mjs';
 import { validateCIF } from './validation/cif.js?v=0.9-beta-70';
 import { validateIBAN } from './validation/iban.js?v=0.9-beta-70';
 import { runBRRules } from './validation/br-ro.js?v=0.9-beta-70';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-70';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-73';
 import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-72';
 import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-70';
 
@@ -4618,7 +4618,39 @@ function _revalidateIdFields() {
     });
 }
 
+// Rândul de sub Cod TVA după „Caută” (firmă inactivă / radiată / TVA la încasare): rămâne cât timp CIF-ul e același.
+const _cifKey = v => String(v || '').replace(/^RO/i, '').replace(/\s/g, '');
+function _setCifNote(input, r) {
+    const id = input.name + '-anaf';
+    document.getElementById(id)?.remove();
+    const roDate = d => (d || '').split('-').reverse().join('.');
+    const lines = [
+        r.dataRadiere ? [`Radiată din ${roDate(r.dataRadiere)} (ANAF)`, 'warn']
+            : r.inactiv ? [`Inactivă fiscal${r.dataInactivare ? ` din ${roDate(r.dataInactivare)}` : ''} (ANAF)`, 'warn'] : null,
+        r.tvaIncasare ? ['TVA la încasare', 'info'] : null,
+    ].filter(Boolean);
+    if (!lines.length) return;
+    const box = document.createElement('div');
+    box.id = id;
+    box.className = 'cif-note';
+    box.dataset.cif = _cifKey(input.value);
+    for (const [t, k] of lines) {
+        const p = document.createElement('p');
+        p.className = `cif-note__line is-${k}`;
+        p.textContent = t;
+        box.append(p);
+    }
+    input.closest('.form-group').append(box);
+}
+function _syncCifNotes() {
+    document.querySelectorAll('.cif-note').forEach(n => {
+        const input = document.querySelector(`[name="${n.id.replace(/-anaf$/, '')}"]`);
+        if (!input || _cifKey(input.value) !== n.dataset.cif) n.remove();
+    });
+}
+
 function _updateBRPanel() {
+    _syncCifNotes();
     _revalidateIdFields();
     _ensureBRPanel();
     const panel = document.getElementById('br-panel');
@@ -4954,12 +4986,14 @@ window.lookupCif = async function(party) {
         if (isSupplier) updateAllVATTypes(); // plătitor TVA → articolele trec pe cota standard
         _updateBRPanel();
 
+        _setCifNote(document.querySelector(`[name="${prefix}VAT"]`), result);
         // Toast cu status TVA + eFactura
         const statuses = [
             result.tvaActiv ? 'Plătitor TVA' : 'Neplătitor TVA',
             result.statusEFactura ? 'Înregistrat eFactura' : null
         ].filter(Boolean).join(' · ');
-        showToast(`Date ANAF importate: ${result.denumire || cif}`, 'success', statuses);
+        const bad = result.inactiv || result.dataRadiere;
+        showToast(`Date ANAF importate: ${result.denumire || cif}`, bad ? 'warning' : 'success', statuses);
     } catch (err) {
         showToast('Eroare lookup CIF ANAF: ' + err.message, 'error',
                   'Verificați că receiver.php este disponibil pe server.');

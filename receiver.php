@@ -322,6 +322,8 @@ function _normalizeCifResponse($data, $cif) {
     $dg = $c['date_generale']      ?? [];
     $as = $c['adresa_sediu_social'] ?? [];
     $tv = $c['inregistrare_scop_Tva'] ?? [];
+    $in = $c['stare_inactiv']         ?? [];
+    $ti = $c['inregistrare_RTVAI']    ?? [];
     return [
         'found'         => true,
         'denumire'      => $dg['denumire'] ?? '',
@@ -335,6 +337,10 @@ function _normalizeCifResponse($data, $cif) {
         'codPostal'     => $as['scod_Postal'] ?? '',
         'telefon'       => $dg['telefon'] ?? '',
         'statusEFactura'=> !empty($dg['statusRO_e_Factura']),
+        'inactiv'       => !empty($in['statusInactivi']),
+        'dataInactivare'=> $in['dataInactivare'] ?? '',
+        'dataRadiere'   => $in['dataRadiere'] ?? '',
+        'tvaIncasare'   => !empty($ti['statusTvaIncasare']),
     ];
 }
 

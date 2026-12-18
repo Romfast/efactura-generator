@@ -553,6 +553,24 @@ for (const [label, vp, pre] of [
       await shot(page, `${pre}cif-gresit-cauta`);
     });
 
+    test('„Caută”: client inactiv cu TVA la încasare, rândul sub Cod TVA', async ({ page, context }) => {
+      await page.route('**/receiver.php?action=ping', r => r.fulfill({ json: { pong: true } }));
+      await page.route(/receiver\.php\?action=cif/, r => r.fulfill({ json: {
+        found: true, cui: 76543210, denumire: 'CLIENT TEST SRL', nrRegCom: 'J12/1/2015', tvaActiv: true, strada: 'Str. Exemplu 1',
+        oras: 'CLUJ-NAPOCA', judetCod: 'RO-CJ', codPostal: '400000', telefon: '', statusEFactura: true,
+        inactiv: true, dataInactivare: '2024-02-01', dataRadiere: '', tvaIncasare: true } }));
+      await openStableWithFixture(page, context);
+      const sec = page.locator('[data-m-sec="customer"]');
+      if (pre) { await sec.locator('> .section-title').click(); await expect(sec).toHaveClass(/m-open/); }
+      await expect(page.locator('#btnLookupCustomerCif')).toBeVisible();
+      await page.locator('[name="customerVAT"]').fill('RO76543210');
+      await page.locator('#btnLookupCustomerCif').click();
+      await expect(page.locator('#customerVAT-anaf')).toBeVisible();
+      await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
+      await page.locator('#customerVAT-anaf').scrollIntoViewIfNeeded();
+      await shot(page, `${pre}cif-inactiv-cauta`);
+    });
+
     test('pagina Facturi: goală, plină (ciornă, storno), meniul ⋯', async ({ page, context }) => {
       const base = fs.readFileSync(fx('factura-baza.xml'), 'utf8');
       await openStable(page, context);

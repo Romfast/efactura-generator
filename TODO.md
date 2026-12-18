@@ -26,7 +26,7 @@ Istoricul a ce s-a făcut e în `CHANGELOG.md`; aici stă doar ce urmează.
 - [ ] **Limite upload în `receiver.php`:** mărime maximă XML, număr maxim de fișiere în `temp/`.
 - [ ] **Subsol „Date și confidențialitate”** (decis 17.12.2026, `docs/analiza-server-spv.md`): ce rămâne în browser, ce trimite fiecare buton (Caută CIF, Validare/PDF ANAF), prin ce adresă `receiver.php` și că nu se rețin date; pe GitHub Pages: indisponibile, pagina nu are `receiver.php`.
 - [ ] **Curs BNR automat** prin `receiver.php` (`?action=bnr&data=`, cache o zi) pentru facturile în valută (era A3 în „amânate”).
-- [ ] **La „Caută” (CIF):** avertisment client inactiv / TVA la încasare (câmpurile vin deja în răspunsul ANAF v9).
+- [x] **La „Caută” (CIF):** avertisment client inactiv / radiat / TVA la încasare (0.9-beta-73, rândul sub Cod TVA).
 
 ## Aplicație de facturare portabilă
 
