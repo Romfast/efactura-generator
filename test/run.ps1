@@ -7,6 +7,7 @@ try {
     npm install; if ($LASTEXITCODE -ne 0) { exit 1 }
     npx playwright install chromium; if ($LASTEXITCODE -ne 0) { exit 1 }
   }
+  node ../../bump-version.mjs --check; if ($LASTEXITCODE -ne 0) { exit 1 }
   npx playwright test --project=local --project=visual @args
   $code = $LASTEXITCODE
   node scripts/contact-sheet.mjs

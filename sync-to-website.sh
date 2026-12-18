@@ -46,6 +46,7 @@ EXCLUDES=(
   --exclude='php.ini'
   --exclude='Dockerfile'
   --exclude='start.sh'
+  --exclude='bump-version.mjs'
   --exclude='web.config'
   --exclude='.htaccess.template'
   --exclude='docs/'
