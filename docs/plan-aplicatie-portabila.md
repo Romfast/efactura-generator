@@ -96,7 +96,7 @@ Factura din memorie:
   xml,                               // exact șirul descărcat
   inclVat,                           // starea comutatorului „Prețuri cu TVA inclus”
   anaf: { sent: false, index: '', at: null },       // E4
-  recurring: null | { monthly: true, since: '2026-12' }, // E5
+  recurring: null | { n, unit, day, next },              // E5
   savedAt, updatedAt, origin: 'editor' | 'restore'
 }
 ```
@@ -274,26 +274,31 @@ Așezare: lista cu toate stările (cap de tabel aliniat cu coloanele, număr lun
 
 ## E5 — Recurente
 
+**Decis 17.12.2026; varianta finală pe 18.12.2026** (Marius: „recurența poate să nu fie doar lunară”; macheta https://claude.ai/artifact/KRW3vgtfJ2xRswECM4pHwt, aprobată 18.12.2026).
+
 **Ce vede:**
-- Bifa „Factură lunară” în fereastra Factură Nouă (lângă „Păstrează clientul și articolele”) și „Lunară ✓” în meniul ⋯ din listă.
-- În luna nouă, la deschidere: banda „N facturi recurente de emis pentru ianuarie 2027 · Vezi și emite · Mai târziu”.
-- Fereastra cu lista bifabilă: client, ultima factură, total. Cele cu ultima factură neîncasată sunt nebifate și marcate.
-- „Emite” = una câte una prin editor (decizia 8): banda „Recurente: 1 din 2 · Sari peste · Salvează XML și următoarea →”.
+- În fereastra Factură Nouă, sub „Păstrează clientul și articolele”: lista **Repetă** = Nu / Lunar / Trimestrial / Anual / Personalizat….
+- **Personalizat…** deschide fereastra „Repetă”: „La fiecare [N] [zile / săptămâni / luni / ani]”, „În ziua” (doar la luni și ani): datei facturii / 1 (prima zi a lunii) / ultima zi a lunii / alta… (1–31), apoi „Următoarea: 31.03.2026, apoi 30.04.2026”. Anulează / Salvează; la o factură care se repetă deja și „Nu se mai repetă”.
+- În meniul ⋯ din listă, sub SPV: rândul **Repetă · Lunar ›** (sau „Nu ›”), care deschide aceeași fereastră. Lista nu are alt semn pentru recurente. Storno-ul nu are rândul.
+- La deschidere, când există recurente ajunse la dată: banda **„N facturi recurente de emis azi”** cu Vezi și emite / Mai târziu.
+- **Vezi și emite** = fereastra „Facturi recurente de emis”: câte un rând pe 2 linii (client · total, apoi număr · repetarea · sold). Cele cu sold neîncasat pornesc nebifate, soldul roșu dacă e restant. Butonul „Emite N”.
+- Emiterea e una câte una prin editor (decizia 8): banda **„Recurente: 1 din 2 · client”** cu „Salvează XML și următoarea →” (la ultima: „Salvează XML”) și „Sari peste”.
 
-**Date:** `invoices.recurring`. Factura nouă emisă preia marcajul, iar cea veche îl pierde (lanț), ca o recurentă să nu fie propusă de două ori. „Mai târziu” → `meta.recurringSnooze` până mâine.
+**Date:** `invoices.recurring = null | { n, unit: 'day'|'week'|'month'|'year', day: 1–31|'last'|null, next: 'yyyy-mm-dd' }` (câmpul există din E1, era mereu `null`: fără migrare, fără format nou de backup). Lunar = `{n:1, unit:'month', day: ziua facturii}`, trimestrial = 3 luni, anual = 1 an. `next` = prima dată de după data facturii care respectă regula; la luni și ani se caută în lunile `luna facturii + k·n`, iar ziua trece la ultima zi a lunii când luna e mai scurtă (31 → 28.02 → 31.03). Factura emisă preia regula cu `next` următor, iar cea veche o pierde (lanț), ca o recurentă să nu fie propusă de două ori. „Mai târziu” → `meta.recurringSnooze` 24 de ore (ca la backup).
 
-**Drum:** fiecare factură trece prin `generateNewInvoice` cu „Păstrează” (aceleași articole și prețuri, data de azi, scadența cu același număr de zile, număr din serie). Prețuri cu TVA inclus păstrate exact (regula din plan-pret-cu-tva-inclus, decizia 7).
+**Drum:** fiecare factură trece prin `generateNewInvoice` cu „Păstrează” (aceleași articole și prețuri, număr din serie, prețuri cu TVA inclus păstrate exact). **Data facturii = data programată** (`next`), iar scadența are același număr de zile ca la factura veche; amândouă se pot schimba în editor înainte de salvare.
 
-**În afara etapei:** alte perioade (trimestrial, anual), zi fixă din lună, emitere fără verificare.
+**În afara etapei:** emitere fără verificare, zi lucrătoare, sfârșit de recurență (după N facturi / la o dată).
 
 **Teste:** `tests/app-recurente.spec.ts`:
-- marcare, banda în luna următoare (`page.clock`), nebifată cea neîncasată;
-- emitere 1 din 2 + Sari peste;
-- numerele consecutive, fără găuri;
-- lanțul (nu mai apare după emitere);
-- „Mai târziu”.
+- calculul datelor (lunar din 31, ultima zi, la 2 săptămâni, anual din 29.02);
+- Repetă: Lunar în Factură Nouă → înregistrarea are regula; ⋯ arată „Lunar ›”; Personalizat… cu „Următoarea”;
+- banda în ziua programată (`page.clock`), nebifată cea neîncasată;
+- emitere 1 din 2 + Sari peste; numerele consecutive; data = data programată, scadența cu aceleași zile;
+- lanțul (nu mai apare după emitere, noua are `next` următor);
+- „Mai târziu”; „Nu se mai repetă” din ⋯.
 
-ANAF real: o factură recurentă emisă. Așezare: banda, fereastra, banda „1 din 2” (3 lățimi).
+ANAF real: o factură recurentă emisă. Așezare: Factură Nouă cu Repetă, fereastra Repetă, ⋯ cu Repetă, banda, fereastra de emis, banda „1 din 2” (3 lățimi).
 
 ## E6 — Rapoarte + export
 
