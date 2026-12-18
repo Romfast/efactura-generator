@@ -312,21 +312,29 @@ Marius: „butonul de factură nouă care face să apară formularul cu numărul
 - **Pe telefon**, o factură deschisă (XML, listă, ciornă) are aceiași pași ca factura nouă, deschisă pe **Verificare**.
 - Teste: `tests/app-factura-noua.spec.ts`; testele vechi care treceau prin fereastra Factură Nouă trec acum prin clic direct / ⚙ / `generateNewInvoice({ keep: true })`.
 
-## E6 — Rapoarte + export
+## E6 — Rapoarte (decis 18.12.2026, = v0.9-beta-78)
+
+Macheta: https://claude.ai/artifact/MATYzaQ8PQmGCKTaY35MjX. S-a ales **B** (cu Primite, TVA de plată), telefon 412 și pagina A4. Exportul ZIP pe perioadă s-a făcut deja în beta-76 (lista Facturi, `docs/plan-import-export-zip.md`) și **rămâne doar acolo**.
+
+Decizii (Marius, 18.12.2026):
+1. **Cardurile includ facturile primite:** Facturat (cu încasat și sold), TVA colectată (pe cote), TVA deductibilă (din Primite, cu numărul lor), TVA de plată = colectată − deductibilă, „până la 25.<luna următoare perioadei>”.
+2. **Valuta se convertește în RON cu cursul din factură** (TaxTotal în RON, cel pus de beta-77 sau venit în XML). Facturile în valută fără TVA în RON nu intră în totaluri și apar într-un rând separat: „2 facturi în valută fără curs” (clic → lista Facturi pe ele).
+3. **Acțiunea din Rapoarte: „Tipărește / PDF”** (fereastra de tipărire a browserului, Salvează ca PDF). Pagina A4: firma + CUI, perioada, totalurile, TVA pe cote (emise și primite), pe luni (emise, cu încasat), top clienți (cu CUI și număr de facturi), subsolul „Sume în RON; facturile în valută la cursul din factură.” + data și versiunea. Fără export ZIP în Rapoarte.
 
 **Ce vede:** ☰ → Rapoarte.
-- Perioadă (luna, trimestrul, anul, interval).
-- Carduri: Facturat (cu TVA), TVA colectată (pe cote), Încasat.
-- Tabel pe luni (Facturi, Bază, TVA, Total, cu rând de total). Top clienți cu bare.
-- „Export XML (.zip) pentru contabilitate”: `facturi-RO76543210-2026-T4.zip`, cu foldere pe luni. „Export CSV”: lista facturilor pe perioadă.
-- Exportul e și în lista Facturi, pe filtrul curent.
+- Perioadă: o listă (luna curentă, luna trecută, trimestrul curent, trimestrul trecut, anul curent, anul trecut, interval…), cum e la Facturi.
+- Pe calculator: 4 carduri pe un rând; dedesubt tabelul pe luni (Luna, Facturi, Bază, TVA, Total, rând de total) și Top clienți cu bare (primii 4 + „Alți N clienți”). „Tipărește / PDF” e buton secundar la dreapta perioadei.
+- Pe telefon: cardurile ca rânduri într-un singur card (etichetă + detaliu în stânga, suma în dreapta), tabelul pe luni în 3 coloane (Luna · nr., TVA, Total), Top clienți; „Tipărește / PDF” în ⋯.
+- Perioadă fără facturi: cardurile cu 0,00 și tabelele goale cu „Nicio factură în perioadă”.
 
-**Date:** doar citire din `invoices` + `payments`. Storno cu minus.
-- CSV: separator `;`, zecimale cu virgulă, UTF-8 cu BOM (se deschide corect în Excel românesc). Coloane: număr, dată, scadență, client, CUI, bază, TVA, total, monedă, încasat, rest, ANAF.
+**Date:** doar citire din `invoices`, `received`, `payments` (fără schimbare de schemă). Sume doar cu `Big`.
+- Storno / notă de credit (381 sau total negativ) cu minus.
+- Facturile emise intră după `issueDate`; primitele la fel.
+- Valuta: cursul se ia din XML-ul salvat (cele două TaxTotal), la calcul; în RON: TVA = TaxTotal RON, baza = baza × curs, rotunjită la 2 zecimale pe factură.
 
-**În afara etapei:** formatele Saga/WinMentor (doar la cerere, decizia din 16.12), grafice, rapoarte în valută convertite.
+**În afara etapei:** formatele Saga/WinMentor, D300/D394 completate, grafice, export ZIP din Rapoarte, `linii.csv`.
 
-**Teste:** `tests/app-rapoarte.spec.ts`: sume pe exemple cunoscute (inclusiv storno și 2 cote), Big exact; ZIP-ul are exact XML-urile perioadei (citit cu JSZip în test); CSV parsat cu separatorii corecți. Așezare: Rapoarte la 3 lățimi, perioadă goală.
+**Teste:** `tests/app-rapoarte.spec.ts`: sume pe exemple cunoscute (2 cote, storno, factură EUR cu curs, factură EUR fără curs, primite), Big exact (fără erori de 0,01); TVA de plată negativă; perioadele (lună/trimestru/an/interval, granițele de zi); încasat/sold; top clienți și „Alți N”; „Tipărește” deschide pagina de tipărire cu aceleași cifre (`page.emulateMedia({ media: 'print' })`). Așezare: Rapoarte plină și goală, la 1280 / 390 / 412, și pagina tipărită.
 
 ## E7 — Instalabilă, merge fără internet (PWA)
 
