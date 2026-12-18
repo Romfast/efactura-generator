@@ -5441,6 +5441,8 @@ let _activeCatalogDropdown = null;
  */
 function _showSuggest(input, items, onPick, opts = {}) {
     _hideCatalogDropdown();
+    // căutarea a terminat după ieșirea din câmp: lista ar rămâne deschisă peste butoanele de sub câmp
+    if (document.activeElement !== input) return;
 
     const wrapper = input.closest('.description-wrapper, .form-group');
     if (!wrapper) return;

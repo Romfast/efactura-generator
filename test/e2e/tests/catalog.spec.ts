@@ -104,6 +104,23 @@ test.describe('catalog local de produse (IndexedDB)', () => {
     await expect(page.locator('.catalog-dropdown .catalog-item-empty')).toBeVisible();
   });
 
+  test('scrii si iesi repede din Denumire: lista nu se deschide dupa iesire si nu ramane peste butoane', async ({ page }) => {
+    await openWithFixture(page);
+    const line = page.locator('.line-item').first();
+    // cautarea porneste la 200 ms dupa tastare; iesirea din camp vine inainte;
+    // cautare lenta (calculator incarcat): rezultatul vine dupa ce lista s-a inchis la iesire
+    await page.waitForFunction(() => (window as any).efacturaApp?.suggestProducts);
+    await page.evaluate(() => {
+      const app = (window as any).efacturaApp, orig = app.suggestProducts;
+      app.suggestProducts = async (p: string) => { await new Promise(r => setTimeout(r, 300)); return orig(p); };
+    });
+    await page.locator('[name="description0"]').fill('zzz fara potrivire');
+    await line.getByRole('button', { name: /Detalii Suplimentare/ }).click();
+    await page.waitForTimeout(800);
+    await expect(page.locator('.catalog-dropdown')).toHaveCount(0);
+    await expect(line.locator('.optional-details')).toBeVisible();
+  });
+
   test('Escape inchide dropdown-ul de sugestii', async ({ page }) => {
     await openWithFixture(page);
     await page.evaluate(async () => {
