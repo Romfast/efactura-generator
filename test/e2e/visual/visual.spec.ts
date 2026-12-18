@@ -439,7 +439,7 @@ test.describe('mobil 412x915', () => {
 
   test('erori listate in sectiunea Furnizor (pornire, furnizor gol)', async ({ page, context }) => {
     await openStable(page, context);
-    await page.locator('[data-m-sec="supplier"] > .section-title').tap();
+    await page.locator('[data-m-goto="2"]').tap();
     await expect(page.locator('[data-m-sec="supplier"] .m-sec-err').first()).toBeVisible();
     await shot(page.locator('[data-m-sec="supplier"]'), 'mobil412-erori-furnizor');
   });
@@ -454,19 +454,20 @@ test.describe('mobil 412x915', () => {
   test('pornire + Cauta ANAF pe furnizor: date completate, fara erori, articol cota standard', async ({ page, context }) => {
     await mockReceiver(page, { cif: CIF });
     await openStable(page, context);
-    await page.locator('[data-m-sec="supplier"] > .section-title').tap();
+    await page.locator('[data-m-goto="2"]').tap();
     await page.locator('[name="supplierVAT"]').fill('1879855');
     await page.locator('#btnLookupSupplierCif').tap();
     await expect(page.locator('[name="supplierName"]')).toHaveValue('ROMFAST SRL');
     await page.locator('[name="supplierVAT"]').blur();
     await shot(page.locator('[data-m-sec="supplier"]'), 'mobil412-dupa-cauta-furnizor');
-    await page.locator('[data-m-sec="lines"] > .section-title').tap();
+    await page.locator('[data-m-goto="4"]').tap();
     await expect(page.locator('#lineItems .m-line-head').first()).toContainText('TVA 21%');
     await shot(page.locator('[data-m-sec="lines"]'), 'mobil412-dupa-cauta-articol');
   });
 
   test('Livrare deschisa fara tara: fara eticheta Județ singura, Orasul pe tot randul', async ({ page, context }) => {
     await openStable(page, context);
+    await page.locator('[data-m-goto="5"]').tap(); // pornește în pași; Livrare e în Verificare
     await page.locator('[data-m-sec="delivery"] > .section-title').tap();
     await expect(page.locator('[name="deliveryCity"]')).toBeVisible();
     await shot(page.locator('[data-m-sec="delivery"]'), 'mobil412-livrare-fara-tara');

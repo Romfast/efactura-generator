@@ -2113,8 +2113,9 @@ body.has-xml-sidebar .container {
         box-sizing: border-box;
     }
 
-    /* tastatura Android ridică bara peste câmpul editat: o ascundem cât se scrie */
-    body:has(#invoiceForm :is(input, textarea, select):focus) .m-bar {
+    /* tastatura Android ridică bara peste câmpul editat: o ascundem cât se scrie
+       (doar la câmpurile cu tastatură: o bifă sau o listă rămasă „focus” nu ascunde bara) */
+    body:has(#invoiceForm :is(input:not([type="checkbox"], [type="radio"], [type="button"]), textarea):focus) .m-bar {
         display: none;
     }
 
@@ -3656,4 +3657,12 @@ body.app-view-list .header .button-danger { display: none !important; }
     .app-tile { padding: 10px; }
     .app-tile__head { gap: 4px; }
     .num-gear { min-width: 44px; }
+}
+
+/* beta-68: nota prețului („ultimul la CLIENT LUNG…”) nu mai lățește coloana prețului și nu mai ascunde denumirea */
+.catalog-dropdown-item.has-price .catalog-item-price { min-width: 0; max-width: 45vw; }
+.catalog-item-price small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 720px) {
+    .description-wrapper > .catalog-dropdown { left: 0; right: 0; min-width: 0; }
+    .catalog-dropdown-item.has-price .catalog-item-name { white-space: normal; overflow-wrap: anywhere; }
 }

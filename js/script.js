@@ -1,16 +1,16 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-67';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-68';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2, formatDp,
     setRaw, getRaw, markDirty, DP_QTY, DP_PRICE, DP_RATE, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
-} from './numeric.js?v=0.9-beta-67';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-67';
+} from './numeric.js?v=0.9-beta-68';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-68';
 import JSZip from './vendor/jszip.mjs';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-67';
-import { validateIBAN } from './validation/iban.js?v=0.9-beta-67';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-67';
-import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-67';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-67';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-67';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-68';
+import { validateIBAN } from './validation/iban.js?v=0.9-beta-68';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-68';
+import { probeReceiver, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-68';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-68';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-68';
 
 // Constants
 const XML_NAMESPACES = {
@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     // Memorie, ciornă, backup (js/app/). Dacă modulul nu pornește, editorul merge ca până acum.
-    import('./app/index.js?v=0.9-beta-67').catch(err => console.warn('[app] modulul nou nu a pornit:', err));
+    import('./app/index.js?v=0.9-beta-68').catch(err => console.warn('[app] modulul nou nu a pornit:', err));
 });
 
 // Initialize event listeners for existing line items
@@ -4978,8 +4978,8 @@ window.lookupCif = async function(party) {
 // ============================================================================
 // Descarcă PDF: PDF cu text real (jsPDF + font DejaVu cu diacritice), vezi js/pdf.js.
 // ============================================================================
-import { buildInvoicePdf } from './pdf.js?v=0.9-beta-67';
-import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-67';
+import { buildInvoicePdf } from './pdf.js?v=0.9-beta-68';
+import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-68';
 
 window.downloadPDF = async function() {
     if (!currentInvoice) {
@@ -5624,7 +5624,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-67';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-68';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();

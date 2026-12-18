@@ -281,6 +281,9 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | F3 | Duplică din lista: acelasi client si articole, numarul urmator, data de azi (garda pentru refactorizare; trece si pe codul vechi) | app-factura-noua: Duplică |
 | F4 | Telefon: factura deschisa din XML si din lista are pasii, pe Verificare; Înapoi → Articole | app-factura-noua: telefon |
 | F5 | Asezare: Factura Noua directa cu ⚙, Numerotare, editare pe telefon pe Verificare cu 3 placi | visual: modale; mobil 412 |
+| F6 | Telefon: prima deschidere pornește în pași, pe Document (beta-68) | `app-factura-noua.spec.ts` „prima deschidere pe telefon” |
+| F7 | Telefon 412: sugestia de produs cu client lung încape în ecran, denumirea întreagă (beta-68) | `app-adresar.spec.ts` „telefon 412: sugestia de produs” |
+| F8 | Telefon: bifa „Prețuri cu TVA inclus” pe Articole nu ascunde bara cu „Continuă” (beta-68) | `app-factura-noua.spec.ts` „bara de jos rămâne după o bifă” |
 
 ## Verificare de asezare (visual/visual.spec.ts)
 
@@ -309,3 +312,4 @@ mobil 412x915 (preturi cu TVA inclus, antet + totaluri, articole, erori Furnizor
 |---|----|------|
 | S1 | XML cu cod in nume, adresa, denumire, descriere, cod articol, IBAN, UM, motiv reducere: valorile apar ca text in editor, tiparire, Facturi, Clienți, Produse; codul nu ruleaza | securitate-xss |
 | S2 | Content-Security-Policy activa: nicio incalcare in aplicatie si la tiparire; cod inline strecurat nu ruleaza | securitate-xss |
+

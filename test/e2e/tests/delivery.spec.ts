@@ -225,6 +225,7 @@ test.describe('eticheta Județ nu ramane singura', () => {
   test('mobil: fara Județ, Orasul ia toata latimea', async ({ page }) => {
     await page.setViewportSize({ width: 412, height: 915 });
     await openApp(page);
+    await page.locator('[data-m-goto="5"]').click(); // pornește în pași; Livrare e în Verificare
     await page.locator('[data-m-sec="delivery"] > .section-title').click();
     const w = async (n: string) => (await page.locator(`[name="${n}"]`).boundingBox())!.width;
     expect(Math.abs(await w('deliveryCity') - await w('deliveryAddress'))).toBeLessThanOrEqual(1);

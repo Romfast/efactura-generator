@@ -96,6 +96,14 @@ test.describe('Factură Nouă direct + ⚙ Numerotare', () => {
 test.describe('telefon: factura deschisă are pașii, pe Verificare', () => {
   test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
 
+  test('prima deschidere pe telefon: pașii, pe Document', async ({ page }) => {
+    await openApp(page);
+    await expect(page.locator('body')).toHaveAttribute('data-m-step', '1');
+    await expect(page.locator('body')).toHaveClass(/m-wiz/);
+    await expect(page.locator('[data-m-goto="1"]')).toBeVisible();
+    await expect(page.locator('[data-m-goto="5"]')).toBeVisible();
+  });
+
   test('din XML și din listă: filele pașilor, Verificare aleasă; Înapoi → Articole', async ({ page }) => {
     await openApp(page);
     await loadXmlFile(page, fx('factura-baza.xml'));
@@ -113,5 +121,18 @@ test.describe('telefon: factura deschisă are pașii, pe Verificare', () => {
     await expect(page.locator('body')).toHaveAttribute('data-m-step', '5');
     await page.locator('.m-bar-back').click();
     await expect(page.locator('body')).toHaveAttribute('data-m-step', '4');
+  });
+});
+
+test.describe('telefon: bara de jos rămâne după o bifă', () => {
+  test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
+  test('„Prețuri cu TVA inclus” bifat pe Articole: „Continuă” se vede', async ({ page }) => {
+    await openApp(page);
+    await page.getByRole('button', { name: 'Factură Nouă' }).tap();
+    await page.locator('[data-m-goto="4"]').tap();
+    await expect(page.locator('.m-bar-next')).toBeVisible();
+    await page.getByText('Prețuri cu TVA inclus').tap();
+    await expect(page.locator('#pricesInclVat')).toBeChecked();
+    await expect(page.locator('.m-bar-next')).toBeVisible();
   });
 });

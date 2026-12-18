@@ -5,12 +5,12 @@
 // Lista citește tot cu getAll() și filtrează în memorie.
 // ponytail: sub ~5.000 de facturi e instant; peste, cursor pe indexul issueDate.
 
-import { tx, req, getAll, broadcast } from './db.js?v=0.9-beta-67';
-import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-67';
-import { removeBand, esc } from './ui.js?v=0.9-beta-67';
-import { Big, format2 } from '../numeric.js?v=0.9-beta-67';
-import { payStates, isStorno, toggleSpv, openPay } from './payments.js?v=0.9-beta-67';
-import { repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-67';
+import { tx, req, getAll, broadcast } from './db.js?v=0.9-beta-68';
+import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-68';
+import { removeBand, esc } from './ui.js?v=0.9-beta-68';
+import { Big, format2 } from '../numeric.js?v=0.9-beta-68';
+import { payStates, isStorno, toggleSpv, openPay } from './payments.js?v=0.9-beta-68';
+import { repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-68';
 
 const api = () => window.efacturaApi;
 const toast = (...a) => window.showToast?.(...a);

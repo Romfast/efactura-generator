@@ -408,3 +408,33 @@ test.describe('breadcrumb pe fiecare pagină', () => {
     await expect(crumb(page)).toHaveText('Produse›TST 0001');
   });
 });
+
+test.describe('telefon 412: sugestia de produs încape în ecran', () => {
+  test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
+
+  test('client cu nume lung: lista nu iese din ecran, denumirea și nota se văd', async ({ page }) => {
+    const LUNG = 'ASOCIATIA ORGANIZATIA NATIONALA CERCETASII ROMANIEI - FILIALA TEST';
+    await openApp(page);
+    await seedDb(page, [inv('TST 0001', '2026-03-10', { name: LUNG, alfa: '90.00' })]);
+    await expect.poll(async () => (await products(page)).length).toBe(2);
+    await newInvoice(page);
+    await page.locator('[data-m-goto="3"]').tap();
+    await setField(page, 'customerVAT', 'RO12345674');
+    await page.locator('[data-m-goto="4"]').tap();
+    const d = page.locator('[name="description0"]');
+    await d.click();
+    await d.pressSequentially('Produs A');
+    const it = items(page).first();
+    await expect(it).toBeVisible();
+    const vw = 412;
+    const box = (await dropdown(page).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(vw);
+    // denumirea întreagă (nu tăiată) și prețul în listă
+    const name = it.locator('.catalog-item-name');
+    await expect(name).toHaveText('Produs Alfa');
+    expect(await name.evaluate((e: HTMLElement) => e.scrollWidth <= e.clientWidth && e.clientWidth > 60)).toBe(true);
+    const pr = (await it.locator('.catalog-item-price').boundingBox())!;
+    expect(pr.x + pr.width).toBeLessThanOrEqual(box.x + box.width);
+  });
+});

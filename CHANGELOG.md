@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9-beta-68 - 18.12.2026
+
+### Fixed
+- Telefon: la prima deschidere aplicația pornește în pași (Document … Verificare), nu în acordeon.
+- Telefon: după bifa „Prețuri cu TVA inclus” (sau alegerea dintr-o listă) bara de jos cu „Continuă” nu mai dispare; se ascunde doar cât e deschisă tastatura.
+- Telefon: sugestiile de produs nu mai ies din ecran când nota prețului are un nume lung de client („ultimul la …”); denumirea se vede întreagă.
+
 ## 0.9-beta-67 - 18.12.2026
 
 ### Added

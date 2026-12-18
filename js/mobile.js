@@ -1,7 +1,7 @@
 // Ergonomie: bară jos, foaie de erori, „Mai multe” (mobil ≤720px), plus comun cu desktopul:
 // lista TVA combinată (tip + cotă) a articolului și secțiunile opționale goale afișate ca cipuri.
 // Modulul doar comută clase/atribute; nu păstrează referințe la elemente (formularul se reconstruiește).
-import { getRaw, setRaw, format2, formatDp, DP_RATE } from './numeric.js?v=0.9-beta-67';
+import { getRaw, setRaw, format2, formatDp, DP_RATE } from './numeric.js?v=0.9-beta-68';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -404,6 +404,7 @@ document.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#vatBreakdown > h3, [data-m-sec] > .section-title')) { e.preventDefault(); e.target.click(); }
 });
 
-// Mod implicit pe mobil: acordeon cu Detalii Factură deschis (pe desktop clasele nu au efect).
-document.body.classList.add('m-acc');
-$('[data-m-sec="doc"]')?.classList.add('m-open');
+// La pornire pe mobil: pașii, de la Document (o factură încărcată trece apoi pe Verificare prin mobileAfterLoad).
+// Pe desktop: acordeonul, fără efect vizual.
+if (isMobile()) setStep(1);
+else { document.body.classList.add('m-acc'); $('[data-m-sec="doc"]')?.classList.add('m-open'); }

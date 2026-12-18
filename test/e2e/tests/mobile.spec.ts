@@ -14,6 +14,12 @@ async function loadXmlText(page: any, xml: string) {
 /** Acordeon: deschide sectiunea (doc|supplier|customer|note|delivery|payment|charges|lines) daca e inchisa. */
 async function openSec(page: any, sec: string) {
   const s = page.locator(`[data-m-sec="${sec}"]`);
+  // din beta-68 pornește în pași: secțiunea se deschide din tabul ei (ca utilizatorul)
+  if (await page.evaluate(() => document.body.matches('.m-wiz:not(.m-acc)'))) {
+    await page.locator(`[data-m-goto="${await s.getAttribute('data-m-step')}"]`).tap();
+    await expect(s).toBeVisible();
+    return;
+  }
   if (!(await s.evaluate((e: Element) => e.classList.contains('m-open')))) await s.locator(':scope > .section-title').tap();
   await expect(s).toHaveClass(/m-open/);
 }

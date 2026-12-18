@@ -2,10 +2,10 @@
 // Regula stă pe factură: invoices.recurring = { n, unit: day|week|month|year, day: 1–31|'last'|null, next: yyyy-mm-dd }.
 // day null = ziua facturii (se fixează la salvare). Factura emisă preia regula (lanț), cea veche o pierde.
 
-import { tx, req, getAll, getMeta, setMeta, broadcast } from './db.js?v=0.9-beta-67';
-import { band, removeBand, esc } from './ui.js?v=0.9-beta-67';
-import { payStates, isStorno, isoDate } from './payments.js?v=0.9-beta-67';
-import { Big, format2 } from '../numeric.js?v=0.9-beta-67';
+import { tx, req, getAll, getMeta, setMeta, broadcast } from './db.js?v=0.9-beta-68';
+import { band, removeBand, esc } from './ui.js?v=0.9-beta-68';
+import { payStates, isStorno, isoDate } from './payments.js?v=0.9-beta-68';
+import { Big, format2 } from '../numeric.js?v=0.9-beta-68';
 
 const SNOOZE_MS = 24 * 3600 * 1000;
 const UNITS = { day: ['zi', 'zile'], week: ['săptămână', 'săptămâni'], month: ['lună', 'luni'], year: ['an', 'ani'] };

@@ -278,13 +278,13 @@ test.describe('Factura Noua pe mobil: primul articol urmeaza furnizorul', () => 
     await mockReceiver(page, { cif: CIF });
     await openApp(page);
     await expect(page.locator('[name="vatType0"]')).toHaveValue('O');
-    await page.locator('[data-m-sec="supplier"] > .section-title').tap();
+    await page.locator('[data-m-goto="2"]').tap();
     await page.locator('[name="supplierVAT"]').fill('1879855');
     await page.locator('#btnLookupSupplierCif').tap();
     await expect(page.locator('[name="supplierVAT"]')).toHaveValue('RO1879855');
     await expect(page.locator('[name="vatType0"]')).toHaveValue('S');
     expect(parseFloat(await page.locator('[name="vatRate0"]').inputValue())).toBe(21);
-    await page.locator('[data-m-sec="lines"] > .section-title').tap();
+    await page.locator('[data-m-goto="4"]').tap();
     await expect(page.locator('#lineItems .m-line-head').first()).toContainText('TVA 21%');
   });
 
