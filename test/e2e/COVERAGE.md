@@ -185,7 +185,7 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | # | Ce | Unde |
 |---|----|------|
 | L1 | Lista goala: mesaj, formularul ascuns, ☰ → Factură il aduce inapoi | app-lista: goală |
-| L2 | Perioada (luna asta, luna trecuta, tot, interval), total cu Big, ordinea, storno cu total negativ | app-lista: perioadă |
+| L2 | Perioada (ultimele 3 luni implicit din beta-66, luna asta, luna trecuta, tot, interval), total cu Big, ordinea, storno cu total negativ | app-lista: perioadă |
 | L3 | Cautare numar / client fara diacritice / CUI, filtru client | app-lista: căutare |
 | L4 | Clic pe rand = deschide; „Salvează XML” din nou = acelasi XML, aceeasi inregistrare | app-lista: clic pe rând |
 | L5 | Duplică: numarul urmator, data de azi, fara referinte; XML trece la ANAF real | app-lista: Duplică; anaf-validare-reala: duplicata din lista |
@@ -246,6 +246,19 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | A12 | Fisa produsului: UM/TVA liste, pret catalog, ultimul pret la fiecare client, denumirea blocata cand leaga produsul de facturi (beta-64) | app-adresar: pagina Produse |
 | A13 | Breadcrumb: iconita, calea din editor porneste de unde ai venit (Clienți › client › factura), „← factura” buton in dreapta (beta-64) | app-adresar: breadcrumb, fișa cu facturile |
 | A14 | Telefon 412: ⋯ ramane in card la storno cu numar lung + Cu erori + Fără XML (beta-64) | app-lista: telefon 412 |
+
+## Încasări și SPV (E4, beta-66, `app-incasari.spec.ts`)
+
+| ID | Ce | Test |
+|----|----|------|
+| I1 | Lista: scadența (DueDate sau data + 30 de zile), soldul (roșu restant), ✓ / — SPV, soldul total; filtrele Restante / Neîncasate | app-incasari: lista |
+| I2 | Încasare parțială, apoi totală, cu Big: 3 × 33,33 pe 99,99 → sold 0,00 verde; suma propusă = soldul, data = azi | app-incasari: parțială, apoi totală |
+| I3 | Sumă greșită oprită, peste sold cere confirmare, o încasare se șterge din fereastră | app-incasari: sumă greșită |
+| I4 | SPV din ⋯: Netrimisă → Trimisă, ✓ în listă, filtrul Netrimise SPV | app-incasari: SPV din ⋯ |
+| I5 | Storno față de sold: parțial scade, total aduce la 0; storno-ul n-are sold și nici „Încasare” | app-incasari: storno |
+| I6 | Editor: plăcile SPV și Sold, comutare și încasare din plăci; resalvarea facturii trimise cere confirmare, starea și încasările rămân | app-incasari: editor |
+| I7 | Încasările și starea SPV în backup, restaurate legate de factură | app-incasari: backup |
+| I8 | Așezare: lista cu stările, ⋯, fereastra Încasare, plăcile din editor (1280, 390, 412) | visual: incasari (E4) |
 
 ## Verificare de asezare (visual/visual.spec.ts)
 

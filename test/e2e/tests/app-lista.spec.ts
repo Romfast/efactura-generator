@@ -62,9 +62,12 @@ test.describe('pagina Facturi', () => {
     await expect(page.locator('#app-list')).toBeHidden();
   });
 
-  test('perioadă (luna asta implicit, luna trecută, tot, interval), total, cea mai nouă sus', async ({ page }) => {
+  test('perioadă (ultimele 3 luni implicit, luna asta, luna trecută, tot, interval), total, cea mai nouă sus', async ({ page }) => {
     await seeded(page);
-    await expect(page.locator('#list-period')).toHaveValue('month');
+    await expect(page.locator('#list-period')).toHaveValue('3m');
+    await expect(page.locator('#list-period option:checked')).toHaveText('Ultimele 3 luni');
+    expect(await nums(page)).toEqual(['TST 0002', 'TST 0001', 'TST 0003']);
+    await page.locator('#list-period').selectOption('month');
     await expect(page.locator('#list-period option:checked')).toHaveText('Martie 2026');
     expect(await nums(page)).toEqual(['TST 0002', 'TST 0001']);
     await expect(page.locator('#list-sum')).toHaveText('2 facturi · total 397,50 RON');
@@ -170,6 +173,7 @@ test.describe('pagina Facturi', () => {
 
   test('Șterge cere confirmare; „Anulează” o pune la loc (cu încasările ei)', async ({ page }) => {
     await seeded(page);
+    await page.locator('#list-period').selectOption('month'); // implicit „Ultimele 3 luni” din beta-66
     const id = (await dbDump(page)).invoices.find((i: any) => i.number === 'TST 0002').id;
     await page.evaluate((id) => new Promise<void>(res => {
       const r = indexedDB.open('efactura');

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9-beta-66 - 18.12.2026
+
+### Added
+- E4 Stare SPV și încasări în pagina Facturi (decis 18.12.2026, macheta https://claude.ai/artifact/N7jjvcSWPVM4kznGGwVT6Y, `docs/plan-aplicatie-portabila.md` § E4):
+  - Lista arată scadența (din XML; fără ea, data facturii + 30 de zile), soldul și ✓ / — pentru „trimisă în SPV”. Soldul e roșu când scadența a trecut și verde la 0,00. Sus: „· sold” lângă total.
+  - Filtre de stare: Toate, Neîncasate, Restante, Netrimise SPV. Perioada pornește pe „Ultimele 3 luni”.
+  - Pe telefon fiecare factură are 2 linii în 3 coloane: client · data · valoare, apoi număr ✓ · scadența · sold, sub un cap de tabel.
+  - În ⋯: „Încasare” (cu soldul) și „SPV” (Trimisă / Netrimisă; o atingere comută).
+  - Fereastra Încasare: suma (propusă = soldul) și data; încasări parțiale; încasările de până acum se pot șterge.
+  - În editor, pentru o factură din memorie: plăcile SPV și Sold („Încasare ›”) sub breadcrumb.
+  - Un storno cu referință scade din soldul facturii stornate.
+
 ## 0.9-beta-65 - 17.12.2026
 
 ### Security

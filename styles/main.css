@@ -3523,3 +3523,100 @@ body.app-view-list .header .button-danger { display: none !important; }
     .prod-price-row .list-total { grid-area: price; font-weight: 600; }
     .prod-price-when { grid-area: when; }
 }
+
+/* ----------------------------------------------------------------------------
+   E4 (beta-66): scadența, soldul, SPV în lista Facturi; plăcile SPV / Sold din editor;
+   fereastra Încasare. DESIGN.md „Densitate în ecranele aplicației”: totul la 14px, fără cuvinte în plus.
+   ---------------------------------------------------------------------------- */
+.list-sums { margin-left: auto; white-space: nowrap; }
+.list-sums .list-sum { margin-left: 0; }
+.list-pills { display: flex; gap: 6px; overflow-x: auto; }
+.list-pills[hidden] { display: none; }
+.list-pill {
+    flex: none; min-height: 36px; padding: 0 12px; border-radius: 18px; cursor: pointer;
+    border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: 500 13px 'Geist', system-ui, sans-serif;
+}
+.list-pill[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+.list-pill:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.list-table .list-mhead { display: none; }
+.list-table .list-sold { text-align: right; white-space: nowrap; }
+.list-table .list-spv { text-align: center; }
+.list-due { white-space: nowrap; }
+.list-sold.is-over { color: var(--danger); }
+.list-sold.is-zero { color: var(--success); }
+.spv-on { color: var(--success); font-weight: 700; }
+.spv-off { color: #a8a29e; }
+.list-menu__state { display: flex; justify-content: space-between; gap: var(--space-3); }
+.list-menu__val { color: var(--text-muted); }
+.list-menu__val.is-on { color: var(--success); font-weight: 600; }
+.list-menu__item.is-first { border-top: 1px solid var(--border); border-radius: 0; margin-top: 4px; padding-top: 12px; }
+
+/* editor: plăcile SPV și Sold sub breadcrumb */
+.app-state { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-bottom: var(--space-3); }
+.app-state[hidden] { display: none; }
+.app-tile {
+    display: flex; flex-direction: column; gap: 2px; min-height: 44px; padding: 10px 12px; text-align: left; cursor: pointer;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); color: var(--text); font: inherit;
+}
+.app-tile:hover { border-color: var(--border-strong); }
+.app-tile:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.app-tile__head { display: flex; justify-content: space-between; gap: var(--space-2); font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.app-tile__go { color: var(--primary); font-weight: 600; }
+.app-tile__val { font-size: 16px; }
+.app-tile__val.is-on, .app-tile__val.is-zero { color: var(--success); }
+.app-tile__val.is-over { color: var(--danger); }
+
+/* fereastra Încasare */
+.pay-dialog { max-width: 420px; }
+.pay-ctx { margin: 2px 0 0; font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.pay-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.pay-fields .form-group { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+#pay-amount { text-align: right; }
+.pay-err { margin: 0; color: var(--danger); font-size: 13px; }
+.pay-err[hidden], .pay-list[hidden] { display: none; }
+.pay-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.pay-item { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--space-3); min-height: 40px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.pay-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.pay-actions .button { justify-content: center; }
+
+@media (max-width: 720px) {
+    .list-sums { grid-column: 1 / -1; margin-left: 0; white-space: normal; }
+    .list-pill { padding: 0 10px; }
+    /* o singură casetă; cap de tabel + rânduri de 2 linii în 3 coloane (Client/Număr · SPV | Data/Scadența | Valoare/Sold) */
+    #app-list .list-table { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+    #app-list .list-table tbody { gap: 0; }
+    #app-list .list-table thead { display: block; }
+    #app-list .list-dhead { display: none; }
+    #app-list .list-mhead, #app-list .list-row {
+        display: grid; column-gap: 6px; row-gap: 4px; align-items: center;
+        grid-template-columns: minmax(0, max-content) minmax(14px, 1fr) 10ch 10ch 36px;
+        font-family: 'Geist Mono', ui-monospace, monospace; /* „ch” = lățimea unei cifre: data și suma încap exact */
+        grid-template-areas: "client client date total act" "num spv due sold act";
+    }
+    #app-list .list-mhead th, #app-list .list-client, #app-list .list-type { font-family: 'Geist', system-ui, sans-serif; }
+    #app-list .list-mhead { padding: 8px 0 8px 10px; background: var(--surface-muted); border-bottom: 1px solid var(--border); }
+    #app-list .list-mhead th { padding: 0; border: 0; background: none; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+    .mh-client { grid-area: client; } .mh-date { grid-area: date; } .mh-total { grid-area: total; text-align: right !important; }
+    .mh-num { grid-row: 2; grid-column: 1 / 3; } .mh-due { grid-area: due; } .mh-sold { grid-area: sold; text-align: right !important; }
+    #app-list .list-row { padding: 8px 0 8px 10px; background: var(--surface); border: 0; border-bottom: 1px solid var(--border); border-radius: 0; font-size: 14px; }
+    #app-list .list-row:last-child { border-bottom: 0; }
+    #app-list .list-row.is-draft { background: var(--primary-soft); }
+    #app-list .list-row:has(.list-type .list-chip) { grid-template-areas: "client client date total act" "num spv due sold act" "type type type type act"; }
+    #app-list .list-client { grid-area: client; font-weight: 700; }
+    #app-list .list-date, #app-list .list-num { font-size: 14px; color: var(--text); }
+    #app-list .list-date { grid-area: date; }
+    #app-list .list-date::before { content: none; }
+    #app-list .list-due { grid-area: due; }
+    #app-list .list-num { grid-area: num; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    #app-list .list-spv { grid-area: spv; text-align: left; }
+    #app-list .list-table .list-total { grid-area: total; font-weight: 600; text-align: right; }
+    #app-list .list-sold { grid-area: sold; font-weight: 700; text-align: right; }
+    #app-list .list-type { grid-area: type; text-align: left; }
+    #app-list .list-type:empty { display: none; }
+    #app-list .list-act { grid-area: act; padding: 0; text-align: center; }
+    #app-list .list-more { width: 36px; height: 44px; border: 0; background: none; font-size: 18px; color: var(--text-muted); }
+    .list-menu__state .list-menu__val { font-size: 16px; }
+    .app-tile { padding: 10px 12px; }
+    .pay-actions .button { min-height: 44px; }
+    .pay-fields .form-input { font-size: 16px; }
+}

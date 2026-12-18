@@ -680,3 +680,53 @@ for (const [label, vp, pre] of [
     });
   });
 }
+
+// E4: lista cu scadență / sold / SPV în toate stările, meniul ⋯ cu „Încasare” și „SPV”, fereastra Încasare, plăcile din editor.
+for (const [label, vp, pre] of [
+  ['desktop 1280', null, ''], ['mobil 390x844', { width: 390, height: 844 }, 'mobil-'], ['mobil 412x915', { width: 412, height: 915 }, 'mobil412-'],
+] as const) {
+  test.describe(`incasari (E4): ${label}`, () => {
+    if (vp) test.use({ viewport: vp, hasTouch: true, isMobile: true });
+
+    test('lista cu stările, ⋯, fereastra Încasare, plăcile din editor', async ({ page, context }) => {
+      const base = fs.readFileSync(fx('factura-baza.xml'), 'utf8'); // 10.03.2026, scadența 09.04.2026, 297,50
+      const one = (n: string, date: string, due: string | null, name: string, pay: string) => {
+        let x = xmlWithNumber(base, n, pay).replace('<cbc:IssueDate>2026-03-10</cbc:IssueDate>', `<cbc:IssueDate>${date}</cbc:IssueDate>`).replaceAll('CLIENT TEST SRL', name);
+        return due ? x.replace(/<cbc:DueDate>[^<]*</, `<cbc:DueDate>${due}<`) : x.replace(/<cbc:DueDate>[^<]*<\/cbc:DueDate>\s*/, '');
+      };
+      await openStable(page, context);
+      await seedDb(page, [
+        one('RFT 20260004', '2026-02-01', '2026-03-01', 'MIMOZA SRL', '1190.00'),
+        one('RFT 20260007', '2026-03-02', null, 'CLIENT TEST SRL CU UN NUME FOARTE LUNG DE FIRMĂ', '2400.00'),
+        one('RFT 20260008', '2026-03-07', '2026-04-06', 'GAMA COM SRL', '595.00'),
+        one('RFT 20260003', '2026-01-15', '2026-02-14', 'BETA SERV SRL', '12450.00'),
+      ]);
+      await page.evaluate(async () => {
+        const db = await import('/js/app/db.js');
+        await db.tx(['invoices', 'payments'], 'readwrite', async (s: any) => {
+          for (const r of await db.req(s.invoices.getAll())) {
+            if (r.number !== 'RFT 20260008') await db.req(s.invoices.put({ ...r, anaf: { sent: true, index: '', at: null } }));
+            if (r.number === 'RFT 20260007') await db.req(s.payments.put({ id: 'p1', invoiceId: r.id, date: '2026-03-10', amount: '1500.00', method: '', doc: '' }));
+            if (r.number === 'RFT 20260003') await db.req(s.payments.put({ id: 'p2', invoiceId: r.id, date: '2026-02-10', amount: '12450.00', method: '', doc: '' }));
+          }
+        });
+      });
+      await page.locator('#btnAppMenu').click();
+      await page.locator('#app-menu-list').click();
+      await expect(page.locator('#list-body .list-row')).toHaveCount(4);
+      await expect(page.locator('#list-body .list-sold.is-over')).toHaveCount(1);
+      await shot(page, `${pre}facturi-incasari`);
+      await page.locator('#list-body .list-row', { hasText: 'RFT 20260007' }).locator('.list-more').click();
+      await expect(page.locator('#list-menu [data-act="pay"]')).toHaveText('Încasare900,00 ›');
+      await shot(page, `${pre}facturi-meniu-incasare`);
+      await page.locator('#list-menu [data-act="pay"]').click();
+      await expect(page.locator('#modal-pay')).toHaveClass(/is-open/);
+      await expect(page.locator('#pay-list .pay-item')).toHaveCount(1);
+      await shot(page, `${pre}incasare`);
+      await page.locator('#btnPayCancel').click();
+      await page.locator('#list-body .list-row', { hasText: 'RFT 20260007' }).click();
+      await expect(page.locator('#app-state [data-tile="pay"] .app-tile__val')).toHaveText('900,00');
+      await shot(page, `${pre}editor-placi`);
+    });
+  });
+}

@@ -1,13 +1,15 @@
 // js/app/list.js — pagina Facturi (E2): lista facturilor din memorie, căutare, perioadă, client,
-// meniul ⋯ (Deschide, Duplică, Stornează, Descarcă XML, Șterge). Desktop: tabel; telefon: carduri (CSS).
+// meniul ⋯ (Deschide, Duplică, Stornează, Descarcă XML, Șterge). Desktop: tabel; telefon: 2 linii × 3 coloane (CSS).
+// E4: scadența, soldul, ✓ SPV, filtrele de stare; în ⋯ „Încasare” și „SPV” (payments.js).
 //
 // Lista citește tot cu getAll() și filtrează în memorie.
 // ponytail: sub ~5.000 de facturi e instant; peste, cursor pe indexul issueDate.
 
-import { tx, req, getAll, broadcast } from './db.js?v=0.9-beta-65';
-import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-65';
-import { removeBand, esc } from './ui.js?v=0.9-beta-65';
-import { Big, format2 } from '../numeric.js?v=0.9-beta-65';
+import { tx, req, getAll, broadcast } from './db.js?v=0.9-beta-66';
+import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-66';
+import { removeBand, esc } from './ui.js?v=0.9-beta-66';
+import { Big, format2 } from '../numeric.js?v=0.9-beta-66';
+import { payStates, isStorno, toggleSpv, openPay } from './payments.js?v=0.9-beta-66';
 
 const api = () => window.efacturaApi;
 const toast = (...a) => window.showToast?.(...a);
@@ -21,6 +23,9 @@ let _root = null;
 let _onShowEditor = () => {};
 let _rows = [];     // facturile din memorie
 let _draft = null;  // ciorna (rândul de sus)
+let _pays = [];     // încasările (E4)
+let _states = new Map(); // id → { sold, due, overdue, storno }
+let _state = 'all'; // filtrul de stare: all | unpaid | overdue | nospv
 
 // ---------------------------------------------------------------------------
 // Perioada: [de la, până la] ca șiruri yyyy-mm-dd (inclusiv), sau null = tot
@@ -30,6 +35,7 @@ export function periodRange(p, now = new Date(), from = '', to = '') {
     const y = now.getFullYear(), m = now.getMonth();
     const span = (a, b) => [iso(a), iso(b)];
     switch (p) {
+        case '3m': return span(new Date(y, m - 2, 1), new Date(y, m + 1, 0));
         case 'month': return span(new Date(y, m, 1), new Date(y, m + 1, 0));
         case 'prev': return span(new Date(y, m - 1, 1), new Date(y, m, 0));
         case 'quarter': { const q = m - (m % 3); return span(new Date(y, q, 1), new Date(y, q + 3, 0)); }
@@ -53,18 +59,21 @@ function matches(inv, f) {
     if (f.range && !(inv.issueDate >= f.range[0] && inv.issueDate <= f.range[1])) return false;
     if (f.client && inv.customerKey !== f.client) return false;
     if (f.q && !fold(`${inv.number} ${inv.customerName} ${inv.customerCui}`).includes(f.q)) return false;
+    const st = _states.get(inv.id);
+    if (_state === 'unpaid' && !st?.sold?.gt(0)) return false;
+    if (_state === 'overdue' && !st?.overdue) return false;
+    if (_state === 'nospv' && inv.anaf?.sent) return false;
     return true;
 }
 
 /** Totalul pe monede (Big), ex. „5.271,30 RON + 100,00 EUR”. */
-function sumText(list) {
+function sumText(list, val = (i) => new Big(i.totals?.payable || '0')) {
     const by = new Map();
-    for (const i of list) by.set(i.currency || 'RON', (by.get(i.currency || 'RON') || new Big(0)).plus(new Big(i.totals?.payable || '0')));
+    for (const i of list) by.set(i.currency || 'RON', (by.get(i.currency || 'RON') || new Big(0)).plus(val(i)));
     if (!by.size) return `<b class="mono">0,00</b> RON`;
     return [...by].map(([c, v]) => `<b class="mono">${format2(v)}</b> ${esc(c)}`).join(' + ');
 }
 
-const isStorno = (i) => i.typeCode === '381' || String(i.totals?.payable || '').startsWith('-');
 const money = (v) => { try { return format2(new Big(v || '0')); } catch (_) { return esc(v); } };
 const plural = (n) => (n === 1 ? '1 factură' : `${n} facturi`);
 
@@ -79,23 +88,30 @@ function render() {
         (b.issueDate || '').localeCompare(a.issueDate || '') || (b.number || '').localeCompare(a.number || '', 'ro', { numeric: true }));
     _root.querySelector('#list-from-wrap').hidden = _root.querySelector('#list-period').value !== 'range';
     _root.querySelector('#list-sum').innerHTML = `${plural(list.length)} · total ${sumText(list)}`;
+    _root.querySelector('#list-sold').innerHTML = ` · sold ${sumText(list.filter(i => _states.get(i.id)?.sold), i => _states.get(i.id).sold)}`;
+    _root.querySelectorAll('.list-pill').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.state === _state)));
 
     const body = _root.querySelector('#list-body');
     const rows = [];
-    if (_draft && !f.q && !f.client) {
+    if (_draft && !f.q && !f.client && _state === 'all') {
         rows.push(`<tr class="list-row is-draft" data-draft="1" tabindex="0">
-<td class="list-num mono">${esc(_draft.number) || '—'}</td><td class="list-date mono">${esc(_draft.at ? roIso(_draft.at.slice(0, 10)) : '')}</td>
-<td class="list-client">${esc(_draft.customerName) || '—'}</td><td class="list-cui mono"></td>
-<td class="list-total mono">${_draft.total ? money(_draft.total) : ''}</td>
-<td class="list-type"><span class="list-chip">Ciornă nesalvată</span></td><td class="list-act"></td></tr>`);
+<td class="list-num mono">${esc(_draft.number) || '—'}</td><td class="list-date mono">${esc(_draft.at ? roIso(_draft.at.slice(0, 10)) : '')}</td><td class="list-due mono"></td>
+<td class="list-client">${esc(_draft.customerName) || '—'}</td><td class="list-type"><span class="list-chip">Ciornă nesalvată</span></td>
+<td class="list-total mono">${_draft.total ? money(_draft.total) : ''}</td><td class="list-sold mono"></td><td class="list-spv"></td><td class="list-act"></td></tr>`);
     }
     for (const i of list) {
-        const st = isStorno(i);
+        const storno = isStorno(i);
+        const p = _states.get(i.id) || {};
+        const cur = i.currency && i.currency !== 'RON' ? ' ' + esc(i.currency) : '';
+        const chips = (storno ? `<span class="list-chip is-storno">Storno${i.billingRef ? ' · ' + esc(i.billingRef) : ''}</span>` : '') +
+            (i.errors ? ' <span class="list-chip is-err">Cu erori</span>' : '') + (i.xmlGenerated === false ? ' <span class="list-chip is-noxml">Fără XML</span>' : '');
+        const soldCls = !p.sold ? '' : p.overdue ? ' is-over' : p.sold.eq(0) ? ' is-zero' : '';
         rows.push(`<tr class="list-row" data-id="${esc(i.id)}" tabindex="0">
-<td class="list-num mono">${esc(i.number)}</td><td class="list-date mono">${roIso(i.issueDate)}</td>
-<td class="list-client">${esc(i.customerName) || '—'}</td><td class="list-cui mono">${esc(i.customerCui) || '—'}</td>
-<td class="list-total mono${st ? ' is-neg' : ''}">${money(i.totals?.payable)}${i.currency && i.currency !== 'RON' ? ' ' + esc(i.currency) : ''}</td>
-<td class="list-type">${st ? `<span class="list-chip is-storno">Storno${i.billingRef ? ' · ' + esc(i.billingRef) : ''}</span>` : 'Factură'}${i.errors ? ' <span class="list-chip is-err">Cu erori</span>' : ''}${i.xmlGenerated === false ? ' <span class="list-chip is-noxml">Fără XML</span>' : ''}</td>
+<td class="list-num mono">${esc(i.number)}</td><td class="list-date mono">${roIso(i.issueDate)}</td><td class="list-due mono">${roIso(p.due)}</td>
+<td class="list-client">${esc(i.customerName) || '—'}</td><td class="list-type">${chips.trim()}</td>
+<td class="list-total mono${storno ? ' is-neg' : ''}">${money(i.totals?.payable)}${cur}</td>
+<td class="list-sold mono${soldCls}">${p.sold ? format2(p.sold) : ''}</td>
+<td class="list-spv">${i.anaf?.sent ? '<span class="spv-on" title="Trimisă în SPV" aria-label="Trimisă în SPV">✓</span>' : '<span class="spv-off" title="Netrimisă în SPV" aria-label="Netrimisă în SPV">—</span>'}</td>
 <td class="list-act"><button type="button" class="list-more" aria-label="Mai multe: ${esc(i.number)}" aria-haspopup="menu">⋯</button></td></tr>`);
     }
     body.innerHTML = rows.join('');
@@ -105,6 +121,7 @@ function render() {
         ? 'Nicio factură în perioada sau căutarea aleasă.'
         : 'Nicio factură în memorie încă. Facturile apar aici după „Salvează” sau „Generează XML”.';
     _root.querySelector('.list-table').hidden = rows.length === 0;
+    _root.querySelector('.list-pills').hidden = _rows.length === 0;
 }
 
 function fillClients() {
@@ -121,13 +138,15 @@ function fillClients() {
 export async function refreshList() {
     if (!_root || _root.hidden) return;
     try {
-        [_rows, _draft] = await Promise.all([getAll('invoices'), readDraft()]);
+        [_rows, _draft, _pays] = await Promise.all([getAll('invoices'), readDraft(), getAll('payments')]);
     } catch (e) {
-        _rows = []; _draft = null;
+        _rows = []; _draft = null; _pays = [];
         console.warn('[listă]', e);
     }
+    _states = payStates(_rows, _pays);
     fillClients();
     render();
+    if (_menuId) fillStateItems(_menuId);
 }
 
 // ---------------------------------------------------------------------------
@@ -239,9 +258,25 @@ const ACTIONS = [
     ['del', 'Șterge…', remove],
 ];
 
+let _menuId = null;
+
 function closeRowMenu() {
+    _menuId = null;
     document.getElementById('list-menu')?.remove();
     document.getElementById('list-menu-backdrop')?.remove();
+}
+
+/** E4: în ⋯, primele două rânduri arată starea în dreapta: „Încasare  900,00 ›” și „SPV  Trimisă”. */
+function fillStateItems(id) {
+    const m = document.getElementById('list-menu');
+    const inv = _rows.find(i => i.id === id);
+    if (!m || !inv) return;
+    const p = _states.get(id) || {};
+    const pay = m.querySelector('[data-act="pay"]');
+    if (pay) pay.querySelector('.list-menu__val').textContent = `${p.sold ? format2(p.sold) : ''} ›`;
+    const spv = m.querySelector('[data-act="spv"] .list-menu__val');
+    spv.textContent = inv.anaf?.sent ? 'Trimisă' : 'Netrimisă';
+    spv.classList.toggle('is-on', !!inv.anaf?.sent);
 }
 
 function openRowMenu(btn, id) {
@@ -250,11 +285,25 @@ function openRowMenu(btn, id) {
     m.id = 'list-menu';
     m.className = 'list-menu';
     m.setAttribute('role', 'menu');
+    _menuId = id;
+    const inv = _rows.find(i => i.id === id);
+    const state = [['spv', 'SPV', async () => { await toggleSpv(id); await refreshList(); }]];
+    if (inv && !isStorno(inv)) state.unshift(['pay', 'Încasare', () => { closeRowMenu(); openPay(id, refreshList); }]);
+    for (const [key, label, fn] of state) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('role', 'menuitem');
+        b.className = 'list-menu__item list-menu__state';
+        b.dataset.act = key;
+        b.innerHTML = `<span>${label}</span><span class="list-menu__val mono"></span>`;
+        b.onclick = fn;
+        m.append(b);
+    }
     for (const [key, label, fn] of ACTIONS) {
         const b = document.createElement('button');
         b.type = 'button';
         b.setAttribute('role', 'menuitem');
-        b.className = 'list-menu__item' + (key === 'del' ? ' is-danger' : '');
+        b.className = 'list-menu__item' + (key === 'del' ? ' is-danger' : key === 'open' ? ' is-first' : '');
         b.dataset.act = key;
         b.textContent = label;
         b.onclick = () => { closeRowMenu(); fn(id); };
@@ -265,6 +314,7 @@ function openRowMenu(btn, id) {
     bd.className = 'list-menu-backdrop';
     bd.onclick = closeRowMenu;
     document.body.append(bd, m);
+    fillStateItems(id);
     const r = btn.getBoundingClientRect();
     m.style.top = `${r.bottom + window.scrollY + 4}px`;
     m.style.left = `${Math.max(8, r.right + window.scrollX - m.offsetWidth)}px`;
@@ -287,6 +337,7 @@ function build() {
 <div class="list-bar">
     <input type="search" id="list-q" class="form-input" placeholder="Caută număr, client sau CUI…" aria-label="Caută număr, client sau CUI">
     <select id="list-period" class="form-input" aria-label="Perioadă">
+        <option value="3m">Ultimele 3 luni</option>
         <option value="month">${LUNI[now.getMonth()]} ${now.getFullYear()}</option>
         <option value="prev">Luna trecută</option>
         <option value="quarter">Trimestrul acesta</option>
@@ -299,10 +350,17 @@ function build() {
         <input type="date" id="list-to" class="form-input" aria-label="Până la">
     </span>
     <select id="list-client" class="form-input" aria-label="Client"><option value="">Toți clienții</option></select>
-    <span class="list-sum" id="list-sum"></span>
+    <span class="list-sums"><span class="list-sum" id="list-sum"></span><span class="list-sum" id="list-sold"></span></span>
+</div>
+<div class="list-pills" role="group" aria-label="Stare">
+    <button type="button" class="list-pill" data-state="all">Toate</button>
+    <button type="button" class="list-pill" data-state="unpaid">Neîncasate</button>
+    <button type="button" class="list-pill" data-state="overdue">Restante</button>
+    <button type="button" class="list-pill" data-state="nospv">Netrimise SPV</button>
 </div>
 <table class="list-table">
-    <thead><tr><th scope="col">Număr</th><th scope="col">Data</th><th scope="col">Client</th><th scope="col">CUI</th><th scope="col" class="list-total">Total</th><th scope="col">Tip</th><th scope="col"><span class="sr-only">Acțiuni</span></th></tr></thead>
+    <thead><tr class="list-dhead"><th scope="col">Număr</th><th scope="col">Data</th><th scope="col">Scadența</th><th scope="col">Client</th><th scope="col"><span class="sr-only">Tip</span></th><th scope="col" class="list-total">Valoare</th><th scope="col" class="list-sold">Sold</th><th scope="col" class="list-spv">SPV</th><th scope="col"><span class="sr-only">Acțiuni</span></th></tr>
+    <tr class="list-mhead" aria-hidden="true"><th class="mh-client">Client</th><th class="mh-date">Data</th><th class="mh-total">Valoare</th><th class="mh-num">Număr · SPV</th><th class="mh-due">Scadența</th><th class="mh-sold">Sold</th></tr></thead>
     <tbody id="list-body"></tbody>
 </table>
 <p class="list-empty" id="list-empty" hidden></p>`;
@@ -311,6 +369,10 @@ function build() {
 
     ['#list-q', '#list-from', '#list-to'].forEach(s => sec.querySelector(s).addEventListener('input', render));
     ['#list-period', '#list-client'].forEach(s => sec.querySelector(s).addEventListener('change', render));
+    sec.querySelector('.list-pills').addEventListener('click', (e) => {
+        const b = e.target.closest('.list-pill');
+        if (b) { _state = b.dataset.state; render(); }
+    });
     const body = sec.querySelector('#list-body');
     body.addEventListener('click', (e) => {
         const tr = e.target.closest('.list-row');

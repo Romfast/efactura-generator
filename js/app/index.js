@@ -2,15 +2,17 @@
 // Încărcat de script.js cu import(); orice eroare aici lasă editorul să meargă ca înainte.
 // Legătura cu editorul: evenimentele efactura:xml-saved / efactura:invoice-loaded și window.efacturaApi.
 
-import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast, count } from './db.js?v=0.9-beta-65';
-import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-65';
-import { saveBackup, buildBackup, readBackup, previewRestore, restore, storageInfo, supplierCui } from './backup.js?v=0.9-beta-65';
-import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-65';
-import { initList, showList, hideList, refreshList, openInvoice, okToReplace } from './list.js?v=0.9-beta-65';
-import { syncAdresar, backfillAdresar, refreshAdresar, fillCustomer } from './adresar.js?v=0.9-beta-65';
-import { initClients, showClients, showClient, hideClients, refreshClients } from './clients.js?v=0.9-beta-65';
-import { initProducts, showProducts, showProduct, hideProducts, refreshProducts, suggestProducts } from './products.js?v=0.9-beta-65';
-import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-65';
+import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast, count } from './db.js?v=0.9-beta-66';
+import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-66';
+import { saveBackup, buildBackup, readBackup, previewRestore, restore, storageInfo, supplierCui } from './backup.js?v=0.9-beta-66';
+import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-66';
+import { initList, showList, hideList, refreshList, openInvoice, okToReplace } from './list.js?v=0.9-beta-66';
+import { syncAdresar, backfillAdresar, refreshAdresar, fillCustomer } from './adresar.js?v=0.9-beta-66';
+import { initClients, showClients, showClient, hideClients, refreshClients } from './clients.js?v=0.9-beta-66';
+import { initProducts, showProducts, showProduct, hideProducts, refreshProducts, suggestProducts } from './products.js?v=0.9-beta-66';
+import { band, removeBand, daysSince, roDate, esc } from './ui.js?v=0.9-beta-66';
+import { payStateOf, toggleSpv, openPay } from './payments.js?v=0.9-beta-66';
+import { format2 } from '../numeric.js?v=0.9-beta-66';
 
 const BACKUP_DAYS = 7;
 const SNOOZE_MS = 24 * 3600 * 1000;
@@ -93,6 +95,48 @@ function renderCrumb() {
     }
     if (view !== 'editor') nav.append(link('app-crumb-back', `← ${invoice}`, showEditor));
     nav.hidden = false;
+    renderState();
+}
+
+// ---------------------------------------------------------------------------
+// E4: sub breadcrumb, pentru o factură din memorie, două plăci egale: SPV (atingere = comută)
+// și Sold („Încasare ›” deschide fereastra).
+// ---------------------------------------------------------------------------
+
+let _stateRun = 0;
+
+async function renderState() {
+    const run = ++_stateRun;
+    let box = document.getElementById('app-state');
+    if (!box) {
+        box = document.createElement('div');
+        box.id = 'app-state';
+        box.className = 'app-state';
+        box.hidden = true;
+        document.getElementById('app-crumb')?.after(box);
+        box.addEventListener('click', async (e) => {
+            const t = e.target.closest('.app-tile');
+            if (!t) return;
+            if (t.dataset.tile === 'spv') { await toggleSpv(t.dataset.id); renderState(); refreshList(); }
+            else openPay(t.dataset.id, () => { renderState(); refreshList(); });
+        });
+    }
+    let st = null;
+    try {
+        if (dbOk && view === 'editor' && crumbNumber) {
+            const inv = await tx(['invoices'], 'readonly', s => req(s.invoices.index('number').get(crumbNumber)));
+            if (inv) st = await payStateOf(inv.id);
+        }
+    } catch (e) { console.warn('[stare]', e); }
+    if (run !== _stateRun) return;
+    box.hidden = !st;
+    if (!st) { box.replaceChildren(); return; }
+    const id = esc(st.inv.id);
+    const sent = !!st.inv.anaf?.sent;
+    const tile = (kind, head, go, val, cls) => `<button type="button" class="app-tile" data-tile="${kind}" data-id="${id}">` +
+        `<span class="app-tile__head"><span>${head}</span>${go ? `<span class="app-tile__go">${go}</span>` : ''}</span><b class="app-tile__val ${cls}">${val}</b></button>`;
+    box.innerHTML = tile('spv', 'SPV', '', sent ? 'Trimisă' : 'Netrimisă', sent ? 'is-on' : '') +
+        (st.storno ? '' : tile('pay', 'Sold', 'Încasare ›', format2(st.sold), 'mono' + (st.overdue ? ' is-over' : st.sold.eq(0) ? ' is-zero' : '')));
 }
 
 function setSaved(saved) {
@@ -361,6 +405,7 @@ async function doRestore() {
 // ---------------------------------------------------------------------------
 
 function refreshViews() {
+    renderState();
     refreshList();
     refreshClients();
     refreshProducts();
