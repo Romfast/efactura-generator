@@ -30,15 +30,15 @@ test('genereaza fixtures/db/v2.json', async ({ page }) => {
 });
 
 test.describe('migrarea bazei din browser', () => {
-  test('v1 (doar catalog) → v2: produsele rămân, sertarele noi apar, catalogul merge', async ({ page }) => {
+  test('v1 (doar catalog) → v3: produsele rămân, sertarele noi apar, catalogul merge', async ({ page }) => {
     await seedDbVersion(page, 1, V1);
     await openApp(page);
     await expect(page.locator('#btnAppMenu')).toBeVisible();
-    await expect.poll(async () => (await dbDump(page))._version).toEqual([2]);
+    await expect.poll(async () => (await dbDump(page))._version).toEqual([3]);
     const d = await dbDump(page);
     expect(d.products).toEqual(V1.products);
     expect(d.invoices).toEqual([]);
-    expect(meta(d, 'schema')).toBe(2);
+    expect(meta(d, 'schema')).toBe(3);
     // catalogul (cod vechi, prin openCatalog) vede produsele migrate
     const found = await page.evaluate(() => import('/js/catalog.js').then(m => m.catalogSearch('Serv')));
     expect(found.map((p: any) => p.name)).toEqual(['Servicii consultanta']);
@@ -65,8 +65,8 @@ test.describe('migrarea bazei din browser', () => {
     await expect(page.locator('#app-menu-sync .app-menu__hint')).toHaveText('nesincronizat');
   });
 
-  test('baza e de la o versiune mai nouă (v3): bandă, editorul merge, nimic scris', async ({ page }) => {
-    await seedDbVersion(page, 3, V1);
+  test('baza e de la o versiune mai nouă (v4): bandă, editorul merge, nimic scris', async ({ page }) => {
+    await seedDbVersion(page, 4, V1);
     await openApp(page);
     await expect(page.locator('.app-band[data-band="db"]')).toContainText('Aplicația e mai veche decât datele din acest browser.');
     await openWithFixture(page);
@@ -74,7 +74,7 @@ test.describe('migrarea bazei din browser', () => {
     expect(xml).toContain('TST 0001');
     await expect(page.locator('.toast-error')).toContainText('nu a intrat în memorie');
     const d = await dbDump(page);
-    expect(d._version).toEqual([3]);
+    expect(d._version).toEqual([4]);
     expect(d.invoices).toEqual([]);
     expect(d.products).toEqual(V1.products);
   });
@@ -84,14 +84,14 @@ test.describe('migrarea bazei din browser', () => {
     await expect(page.locator('#btnAppMenu')).toBeVisible();
     const p2 = await page.context().newPage();
     await blankSameOrigin(p2);
-    // tabul nou cere v3: tabul vechi trebuie să închidă baza, altfel cererea rămâne blocată
+    // tabul nou cere v4: tabul vechi trebuie să închidă baza, altfel cererea rămâne blocată
     const upgraded = await p2.evaluate(() => new Promise<number>((res, rej) => {
-      const r = indexedDB.open('efactura', 3);
+      const r = indexedDB.open('efactura', 4);
       r.onsuccess = () => { const v = r.result.version; r.result.close(); res(v); };
       r.onerror = () => rej(r.error);
       r.onblocked = () => rej(new Error('blocat de tabul vechi'));
     }));
-    expect(upgraded).toBe(3);
+    expect(upgraded).toBe(4);
     await expect(page.locator('.app-band[data-band="version"]')).toContainText('Aplicația s-a actualizat în alt tab.');
     await expect(page.locator('#btnReloadVersion')).toBeVisible();
   });

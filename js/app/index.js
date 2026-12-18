@@ -2,20 +2,21 @@
 // Încărcat de script.js cu import(); orice eroare aici lasă editorul să meargă ca înainte.
 // Legătura cu editorul: evenimentele efactura:xml-saved / efactura:invoice-loaded și window.efacturaApi.
 
-import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast } from './db.js?v=0.9-beta-72';
-import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-72';
-import { buildBackup } from './backup.js?v=0.9-beta-72';
-import { initSync, openSyncDialog, syncStatus, ago } from './sync.js?v=0.9-beta-72';
+import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast } from './db.js?v=0.9-beta-76';
+import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-76';
+import { buildBackup } from './backup.js?v=0.9-beta-76';
+import { initSync, openSyncDialog, syncStatus, ago } from './sync.js?v=0.9-beta-76';
 import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-70';
-import { initList, showList, hideList, refreshList, openInvoice, okToReplace } from './list.js?v=0.9-beta-72';
-import { syncAdresar, backfillAdresar, refreshAdresar, fillCustomer } from './adresar.js?v=0.9-beta-72';
-import { initClients, showClients, showClient, hideClients, refreshClients } from './clients.js?v=0.9-beta-72';
-import { initProducts, showProducts, showProduct, hideProducts, refreshProducts, suggestProducts } from './products.js?v=0.9-beta-72';
+import { initList, showList, hideList, refreshList, openInvoice, okToReplace } from './list.js?v=0.9-beta-76';
+import { initReceived, showReceived, hideReceived } from './received.js?v=0.9-beta-76';
+import { syncAdresar, backfillAdresar, refreshAdresar, fillCustomer } from './adresar.js?v=0.9-beta-76';
+import { initClients, showClients, showClient, hideClients, refreshClients } from './clients.js?v=0.9-beta-76';
+import { initProducts, showProducts, showProduct, hideProducts, refreshProducts, suggestProducts } from './products.js?v=0.9-beta-76';
 import { band, removeBand, daysSince, esc } from './ui.js?v=0.9-beta-70';
-import { payStateOf, toggleSpv, openPay } from './payments.js?v=0.9-beta-72';
-import { initRecurring, linkOnSave, afterSave, checkDue, repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-72';
+import { payStateOf, toggleSpv, openPay } from './payments.js?v=0.9-beta-76';
+import { initRecurring, linkOnSave, afterSave, checkDue, repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-76';
 import { format2 } from '../numeric.js?v=0.9-beta-70';
-import { initPwa } from './pwa.js?v=0.9-beta-75';
+import { initPwa } from './pwa.js?v=0.9-beta-76';
 
 const BACKUP_DAYS = 7;
 const SNOOZE_MS = 24 * 3600 * 1000;
@@ -50,7 +51,7 @@ function reason(err) {
 
 /** Numărul facturii din editor, dacă e în memorie; null = „Factură nouă” (încă nesalvată). */
 let crumbNumber = null;
-/** Pagina afișată: editor | list | clients | client | products | product. */
+/** Pagina afișată: editor | list | recv (fișa primitei) | clients | client | products | product. */
 let view = 'editor';
 /** Ultima pagină din afara editorului (de acolo vine calea din editor) și fișa deschisă în ea. */
 let from = 'list';
@@ -63,7 +64,7 @@ const ICONS = {
     products: svg('<path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/>'),
 };
 const SECTION = { list: 'Facturi', clients: 'Clienți', products: 'Produse' };
-const sectionOf = (v) => (v === 'client' ? 'clients' : v === 'product' ? 'products' : v);
+const sectionOf = (v) => (v === 'client' ? 'clients' : v === 'product' ? 'products' : v === 'recv' ? 'list' : v);
 
 function renderCrumb() {
     const nav = document.getElementById('app-crumb');
@@ -79,7 +80,7 @@ function renderCrumb() {
     const current = (text, cls = '') => { const e = el('span', `app-crumb-cur ${cls}`.trim(), text); e.setAttribute('aria-current', 'page'); return e; };
     const invoice = crumbNumber || 'Factură nouă';
     const open = { list: showListView, clients: showClientsView, products: showProductsView };
-    const cardOpen = { clients: () => showClientView(card.key), products: () => showProductView(card.key) };
+    const cardOpen = { clients: () => showClientView(card.key), products: () => showProductView(card.key), list: () => showReceivedView(card.key) };
     // calea: secțiunea (cu iconiță), apoi fișa, dacă e cazul
     const where = view === 'editor' ? from : view;
     const sec = sectionOf(where);
@@ -89,7 +90,8 @@ function renderCrumb() {
         const a = link('app-crumb-list', SECTION[sec], open[sec]);
         a.insertAdjacentHTML('afterbegin', ICONS[sec]);
         nav.append(a, sep());
-        if (isCard && view === 'editor' && card.key) nav.append(link('app-crumb-card', card.name, cardOpen[sec]), sep());
+        // fișa unei primite nu are legătură cu factura din editor: calea rămâne „Facturi › număr”
+        if (isCard && view === 'editor' && card.key && sec !== 'list') nav.append(link('app-crumb-card', card.name, cardOpen[sec]), sep());
         nav.append(view === 'editor' ? current(invoice, crumbNumber ? 'is-number' : '') : current(card.name, 'is-card'));
     } else {
         const cur = current(SECTION[sec]);
@@ -268,6 +270,7 @@ function switchTo(v, menuId) {
     from = v;
     document.body.classList.add('app-view-list');
     hideList();
+    hideReceived();
     hideClients();
     hideProducts();
     setCurrent(menuId);
@@ -279,6 +282,7 @@ function showEditor() {
     view = 'editor';
     document.body.classList.remove('app-view-list');
     hideList();
+    hideReceived();
     hideClients();
     hideProducts();
     setCurrent('invoice');
@@ -290,6 +294,15 @@ async function showListView() {
     switchTo('list', 'list');
     renderCrumb();
     await showList();
+}
+
+/** Fișa unei facturi primite (doar citire): „Facturi › FE 884213”. */
+async function showReceivedView(id) {
+    switchTo('recv', 'list');
+    card = { key: id, name: '' };
+    renderCrumb();
+    card.name = await showReceived(id);
+    renderCrumb();
 }
 
 async function showClientsView() {
@@ -353,7 +366,8 @@ async function start() {
     setHint('install', matchMedia('(max-width:720px)').matches ? 'pictogramă pe ecran, merge și fără internet' : 'pictogramă pe desktop, merge și fără internet');
     initPwa({ installItem: document.getElementById('app-menu-install') });
     // deschisă din listă așa cum e în memorie = „✓ Salvată”; Duplică / Stornează = factură nouă
-    initList(saved => { showEditor(); setSaved(!!saved); });
+    initList(saved => { showEditor(); setSaved(!!saved); }, showReceivedView);
+    initReceived();
     initClients({ openClient: showClientView, openInvoice: id => openInvoice(id), newInvoiceFor });
     initProducts({ openProduct: showProductView });
     initRecurring({ openInvoice });

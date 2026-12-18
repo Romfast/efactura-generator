@@ -12,9 +12,9 @@
 // invers → rămâne a noastră; altfel schimbată pe ambele: facturile emise cu XML diferit → „Conflict” (alege
 // utilizatorul), restul → cea mai nouă. Ștergerile: semnele `del:<id>` din meta; schimbată după ștergere → rămâne.
 
-import { tx, req, getMeta, setMeta, broadcast, count } from './db.js?v=0.9-beta-72';
-import { buildBackup, readBackup, restore, supplierCui, device, mergeSettings, download } from './backup.js?v=0.9-beta-72';
-import { prodKey } from './adresar.js?v=0.9-beta-72';
+import { tx, req, getMeta, setMeta, broadcast, count, dupKey } from './db.js?v=0.9-beta-76';
+import { buildBackup, readBackup, restore, supplierCui, device, mergeSettings, download } from './backup.js?v=0.9-beta-76';
+import { prodKey } from './adresar.js?v=0.9-beta-76';
 import { whenText, esc } from './ui.js?v=0.9-beta-70';
 
 const KEEP = 30;            // versiuni păstrate pe dispozitiv, în folder
@@ -65,11 +65,11 @@ function compare(l, r) {
  */
 export async function mergeSync(b) {
     const from = b.device?.name || 'alt dispozitiv';
-    const r = { from, invoices: 0, payments: 0, other: 0, deleted: 0, kept: 0, conflicts: [], dup: [], changed: false };
+    const r = { from, invoices: 0, payments: 0, received: 0, other: 0, deleted: 0, kept: 0, conflicts: [], dup: [], changed: false };
     if (b.xmlOnly) throw new Error('Arhiva are doar XML-uri, fără backup.json.');
     const cui = supplierCui();
     if (b.supplier?.cui && cui && b.supplier.cui !== cui) throw new Error(`Copia e a altei firme (CUI ${b.supplier.cui}).`);
-    await tx(['invoices', 'clients', 'products', 'payments', 'meta'], 'readwrite', async s => {
+    await tx(['invoices', 'clients', 'products', 'payments', 'meta', 'received', 'spvZips'], 'readwrite', async s => {
         const tombs = new Map((await req(s.meta.getAll())).filter(m => m.k.startsWith('del:')).map(m => [m.k.slice(4), m.v]));
         const put = async (store, rec) => { await req(s[store].put(rec)); r.changed = true; };
         /** Înregistrare care lipsește aici: intră, dacă n-a fost ștearsă aici după ultima ei schimbare. */
@@ -127,6 +127,18 @@ export async function mergeSync(b) {
             }
         }
 
+        // facturile primite: ca ciornele, cea mai nouă (fără „Conflict”); aceeași factură cu alt id nu se dublează
+        const recv = await req(s.received.getAll());
+        const recvKeys = new Set(recv.map(dupKey));
+        for (const rr of b.received || []) {
+            const lr = recv.find(x => x.id === rr.id);
+            if (!lr) {
+                if (recvKeys.has(dupKey(rr))) continue;
+                if (await fresh('received', rr, rr.id)) { r.received++; recvKeys.add(dupKey(rr)); }
+            } else if ((rr.updatedAt || '') > (lr.updatedAt || '')) { await put('received', { ...rr, _base: rr.updatedAt }); r.received++; }
+        }
+        for (const z of b.spvZips || []) if (!(await req(s.spvZips.get(z.spvId)))) await put('spvZips', z);
+
         // încasările se adună (fiecare are id propriu), doar la facturile de aici
         for (const p of b.payments) {
             if (!byId.has(p.invoiceId) || await req(s.payments.get(p.id))) continue;
@@ -161,6 +173,7 @@ function summary(r) {
     if (r.invoices) parts.push(`${facturi(r.invoices)} ${r.invoices === 1 ? 'adusă' : 'aduse'} de pe ${r.from}`);
     if (r.payments) parts.push(r.payments === 1 ? '1 încasare' : `${r.payments} încasări`);
     if (r.deleted) parts.push(r.deleted === 1 ? '1 ștearsă' : `${r.deleted} șterse`);
+    if (r.received) parts.push(r.received === 1 ? '1 factură primită' : `${r.received} facturi primite`);
     if (!parts.length && r.other) parts.push(`clienți și produse aduse de pe ${r.from}`);
     return parts.join(' · ');
 }
@@ -419,7 +432,7 @@ async function restoreVersion(load) {
             report(`Copia e a altei firme (CUI ${esc(b.supplier.cui)}). ${replaceLink}`, true, true);
         } else {
             const r = await restore(b, 'merge', keepNow);
-            report(`<strong>Restaurare gata:</strong> adăugate ${r.added} · identice ${r.identical}` +
+            report(`<strong>Restaurare gata:</strong> adăugate ${r.added} · identice ${r.identical}` + (r.received ? ` · primite ${r.received}` : '') +
                 (r.differentKept.length ? ` · diferite, păstrate cele de aici: ${r.differentKept.length}<span class="app-dialog__list mono">${r.differentKept.map(esc).join(', ')}</span>` : '') +
                 `<br>${replaceLink}`, false, true);
         }

@@ -40,7 +40,7 @@ test.describe('backup și restaurare', () => {
     expect(files['facturi/2026-03/TST 0001.xml']).toBe(BASE);
     const j = JSON.parse(files['backup.json']);
     // E3: adresarul ia și clientul și cele 2 produse din facturi; v2: dispozitivul și ștergerile (sincronizare)
-    expect(j).toMatchObject({ format: 'efactura-backup', version: 2, schema: 2, supplier: { cui: '76543210' }, counts: { invoices: 2, clients: 1, products: 3 }, tombstones: [] });
+    expect(j).toMatchObject({ format: 'efactura-backup', version: 2, schema: 3, supplier: { cui: '76543210' }, counts: { invoices: 2, clients: 1, products: 3 }, tombstones: [] });
     expect(j.device.id).toMatch(/^[0-9a-f-]{36}$/);
     expect(j.invoices[0].xml).toBeUndefined();
 

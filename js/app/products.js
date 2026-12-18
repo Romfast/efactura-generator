@@ -2,8 +2,8 @@
 // O singură listă: catalogul („Salvează în catalog”) + produsele din facturi (`fromInvoices`, fără preț de catalog).
 // Istoricul prețului se calculează din `invoices.lines`.
 
-import { tx, req, getAll, uuid, broadcast } from './db.js?v=0.9-beta-72';
-import { prodKey, fold, priceHistory, proposedPrice, formCustomerKey } from './adresar.js?v=0.9-beta-72';
+import { tx, req, getAll, uuid, broadcast } from './db.js?v=0.9-beta-76';
+import { prodKey, fold, priceHistory, proposedPrice, formCustomerKey } from './adresar.js?v=0.9-beta-76';
 import { esc } from './ui.js?v=0.9-beta-70';
 import { Big, formatDp, parseStrict } from '../numeric.js?v=0.9-beta-70';
 

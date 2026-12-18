@@ -4,12 +4,14 @@
 //                invoices (fără xml, cu "file"), clients, products, payments, settings,
 //                v2: device { id, name }, tombstones [{ id, store, at }] }   (sincronizarea, sync.js)
 // facturi/<aaaa-ll>/<număr>.xml   exact XML-ul salvat
+// din v3 a bazei (import/export, tot formatul 2, câmpuri noi): received (fără xml, cu "file") + primite/<aaaa-ll>/<număr>.xml,
+//   spvZips (fără blob, cu "file") + spv/<index>.zip (zip-ul SPV original). O versiune mai veche le trece cu vederea.
 // CITESTE.txt
 //
 // Orice schimbare a formatului = BACKUP_VERSION nou + fixtura test/e2e/fixtures/backup/backup-v<N>.zip.
 
 import JSZip from '../vendor/jszip.mjs';
-import { tx, req, dumpAll, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, broadcast, untomb, uuid, DB_VERSION, STORES } from './db.js?v=0.9-beta-72';
+import { tx, req, dumpAll, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, broadcast, untomb, uuid, dupKey, DB_VERSION, STORES } from './db.js?v=0.9-beta-76';
 
 export const BACKUP_FORMAT = 'efactura-backup';
 export const BACKUP_VERSION = 2;
@@ -25,7 +27,7 @@ export function supplierCui() {
 
 const today = () => new Date().toISOString().slice(0, 10);
 const safe = (s) => String(s || 'fara-numar').replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').trim();
-const fileOf = (inv) => `facturi/${(inv.issueDate || '').slice(0, 7) || 'fara-data'}/${safe(inv.number)}.xml`;
+const fileOf = (inv, dir = 'facturi') => `${dir}/${(inv.issueDate || '').slice(0, 7) || 'fara-data'}/${safe(inv.number)}.xml`;
 
 const README = `Backup Editor eFactura (romfast.ro/efactura-generator)
 
@@ -53,14 +55,21 @@ export async function buildBackup() {
     const tombstones = data.meta.filter(m => m.k.startsWith('del:')).map(m => ({ id: m.k.slice(4), ...m.v }));
     const zip = new JSZip();
     const used = new Set();
-    const invoices = data.invoices.map(({ xml, ...rest }) => {
-        let file = fileOf(rest);
-        for (let i = 2; used.has(file); i++) file = fileOf(rest).replace(/\.xml$/, `_${i}.xml`);
+    const put = (dir) => ({ xml, ...rest }) => {
+        let file = fileOf(rest, dir);
+        for (let i = 2; used.has(file); i++) file = fileOf(rest, dir).replace(/\.xml$/, `_${i}.xml`);
         used.add(file);
         zip.file(file, xml);
         return { ...rest, file };
+    };
+    const invoices = data.invoices.map(put('facturi'));
+    const received = data.received.map(put('primite'));
+    const spvZips = data.spvZips.map(({ blob, ...rest }) => {
+        const file = `spv/${safe(rest.spvId)}.zip`;
+        zip.file(file, blob);
+        return { ...rest, file };
     });
-    const counts = { invoices: invoices.length, clients: data.clients.length, products: data.products.length, payments: data.payments.length };
+    const counts = { invoices: invoices.length, clients: data.clients.length, products: data.products.length, payments: data.payments.length, received: received.length };
     const profil = readLS(SETTINGS.profil);
     const json = {
         format: BACKUP_FORMAT, version: BACKUP_VERSION, schema: DB_VERSION,
@@ -69,6 +78,7 @@ export async function buildBackup() {
         supplier: { cui: supplierCui(), name: profil?.supplierName || '' },
         counts,
         invoices, clients: data.clients, products: data.products, payments: data.payments,
+        received, spvZips,
         device: dev, tombstones,
         settings: Object.fromEntries(Object.entries(SETTINGS).map(([k, key]) => [k, readLS(key)])),
     };
@@ -119,7 +129,7 @@ export async function readBackup(file) {
             try { invoices.push({ ...invoiceFromXml(xml), xml }); } catch (_) { /* XML stricat: sărit */ }
         }
         if (!invoices.length) throw new Error('Niciun XML de factură valid în arhivă.');
-        return { xmlOnly: true, createdAt: null, supplier: null, invoices, clients: [], products: [], payments: [], settings: null, device: null, tombstones: [] };
+        return { xmlOnly: true, createdAt: null, supplier: null, invoices, clients: [], products: [], payments: [], received: [], spvZips: [], settings: null, device: null, tombstones: [] };
     }
     let j;
     try { j = JSON.parse(await jf.async('string')); } catch (_) { throw new Error('backup.json nu se poate citi.'); }
@@ -134,7 +144,22 @@ export async function readBackup(file) {
         const { file: _f, ...rest } = inv;
         invoices.push({ ...rest, xml: await f.async('string') });
     }
+    const received = [];
+    for (const r of j.received || []) {
+        const f = r.file && zip.file(r.file);
+        if (!f) throw new Error(`Lipsește din arhivă XML-ul facturii primite ${r.number}.`);
+        const { file: _f, ...rest } = r;
+        received.push({ ...rest, xml: await f.async('string') });
+    }
+    const spvZips = [];
+    for (const z of j.spvZips || []) {
+        const f = z.file && zip.file(z.file);
+        if (!f) throw new Error(`Lipsește din arhivă zip-ul SPV ${z.spvId}.`);
+        const { file: _f, ...rest } = z;
+        spvZips.push({ ...rest, blob: await f.async('blob') });
+    }
     return {
+        received, spvZips,
         xmlOnly: false, createdAt: j.createdAt, supplier: j.supplier || null, invoices,
         device: j.device || null, tombstones: j.tombstones || [],
         clients: j.clients || [], products: j.products || [], payments: j.payments || [], settings: j.settings || null,
@@ -183,7 +208,7 @@ export async function restore(b, mode = 'merge', keepNow = saveBackup) {
         await keepNow();
     }
     const now = new Date().toISOString();
-    const rep = { added: 0, identical: 0, differentKept: [], clients: 0, products: 0, payments: 0 };
+    const rep = { added: 0, identical: 0, differentKept: [], clients: 0, products: 0, payments: 0, received: 0 };
     await tx(STORES, 'readwrite', async s => {
         if (mode === 'replace') for (const n of STORES) if (n !== 'meta') await req(s[n].clear());
         const byNum = new Map((await req(s.invoices.getAll())).map(i => [i.number, i]));
@@ -211,6 +236,14 @@ export async function restore(b, mode = 'merge', keepNow = saveBackup) {
             if (!addedIds.has(pay.invoiceId) || await req(s.payments.get(pay.id))) continue;
             await req(s.payments.put(pay)); await untomb(s, pay.id); rep.payments++;
         }
+        // facturile primite: după id și după furnizor + număr + dată; zip-urile SPV după index
+        const recv = await req(s.received.getAll());
+        const ids = new Set(recv.map(r => r.id)), keys = new Set(recv.map(dupKey));
+        for (const r of b.received || []) {
+            if (ids.has(r.id) || keys.has(dupKey(r))) continue;
+            await req(s.received.put(r)); await untomb(s, r.id); ids.add(r.id); keys.add(dupKey(r)); rep.received++;
+        }
+        for (const z of b.spvZips || []) if (!(await req(s.spvZips.get(z.spvId)))) await req(s.spvZips.put(z));
     });
     mergeSettings(b.settings, mode === 'replace');
     broadcast('restore');

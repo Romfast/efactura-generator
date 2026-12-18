@@ -86,13 +86,13 @@ test.describe('memorie: Salvează XML → factura în browser', () => {
     await expect(notice).toHaveCount(0);
   });
 
-  test('baza pornește cu schema v2: toate sertarele, meta.schema = 2', async ({ page }) => {
+  test('baza pornește cu schema v3: toate sertarele, meta.schema = 3', async ({ page }) => {
     await openApp(page);
     await expect(page.locator('#btnAppMenu')).toBeVisible();
-    await expect.poll(async () => Object.keys(await dbDump(page)).sort()).toEqual(['_version', 'clients', 'invoices', 'meta', 'payments', 'products']);
+    await expect.poll(async () => Object.keys(await dbDump(page)).sort()).toEqual(['_version', 'clients', 'invoices', 'meta', 'payments', 'products', 'received', 'spvZips']);
     const d = await dbDump(page);
-    expect(d._version).toEqual([2]);
-    expect(meta(d, 'schema')).toBe(2);
+    expect(d._version).toEqual([3]);
+    expect(meta(d, 'schema')).toBe(3);
   });
 });
 

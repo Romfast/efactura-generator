@@ -637,6 +637,45 @@ for (const [label, vp, pre] of [
       await shot(page, `${pre}facturi-meniu-rand`);
     });
 
+    test('Facturi: Importă… / Export ZIP, fereastra după import, fila Primite, fișa primitei', async ({ page, context }) => {
+      const base = fs.readFileSync(fx('factura-baza.xml'), 'utf8');
+      const swap = (x: string) => x.replaceAll('RO76543210', '@C').replaceAll('RO12345674', 'RO76543210').replaceAll('@C', 'RO12345674')
+        .replaceAll('FURNIZOR TEST SRL', '@N').replaceAll('CLIENT TEST SRL', 'FURNIZOR TEST SRL').replaceAll('@N', 'CLIENT TEST SRL');
+      await openStable(page, context);
+      await page.evaluate(() => localStorage.setItem('efactura.profil.v1', JSON.stringify({ supplierName: 'FURNIZOR TEST SRL', supplierVAT: 'RO76543210' })));
+      await seedDb(page, [base, xmlWithNumber(base, 'TST 0002', '100.00')]);
+      await page.locator('#btnAppMenu').click(); await page.locator('#app-menu-list').click();
+      await page.locator('#list-period').selectOption('all');
+      await expect(page.locator('#list-body .list-row')).toHaveCount(2);
+      if (pre) {
+        await page.locator('#btnListMore').click();
+        await expect(page.locator('#list-menu')).toBeVisible();
+        await shot(page, `${pre}facturi-import-meniu`);
+        await page.keyboard.press('Escape');
+      } else await shot(page, `${pre}facturi-emise-butoane`);
+      const pdf = Buffer.from('%PDF-1.4').toString('base64');
+      const recv = (n: string, name: string) => swap(xmlWithNumber(base, n)).replaceAll('CLIENT TEST SRL', name);
+      const withAtt = recv('FE 884213', 'ALFA DISTRIBUȚIE SRL').replace('<cac:AccountingSupplierParty>',
+        `<cac:AdditionalDocumentReference><cbc:ID>Anexa</cbc:ID><cac:Attachment><cbc:EmbeddedDocumentBinaryObject mimeCode="application/pdf" filename="FE884213.pdf">${pdf}</cbc:EmbeddedDocumentBinaryObject></cac:Attachment></cac:AdditionalDocumentReference>\n    <cac:AccountingSupplierParty>`);
+      const spv = await makeZip({ '5001.xml': withAtt, 'semnatura_5001.xml': '<Signature/>' });
+      const many = await makeZip({ 'a.xml': recv('BV 1042', 'BETA UTILITĂȚI SA CU UN NUME FOARTE LUNG DE FIRMĂ'), 'b.xml': recv('GM 77', 'GAMA COM SRL') });
+      await page.locator('#importInput').setInputFiles([
+        { name: '5001.zip', mimeType: 'application/zip', buffer: spv },
+        { name: 'primite.zip', mimeType: 'application/zip', buffer: many },
+        { name: 'TST 0001.xml', mimeType: 'text/xml', buffer: Buffer.from(base) },
+        { name: 'scan factura.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF') },
+      ]);
+      await expect(page.locator('#modal-import')).toHaveClass(/is-open/);
+      await page.locator('#imp-bad summary').click();
+      await shot(page, `${pre}facturi-import-fereastra`);
+      await page.locator('#btnImpGo').click();
+      await expect(page.locator('#list-body .list-row')).toHaveCount(3);
+      await shot(page, `${pre}facturi-primite`);
+      await page.locator('#list-body .list-row').filter({ hasText: 'FE 884213' }).click();
+      await expect(page.locator('#app-recv')).toBeVisible();
+      await shot(page, `${pre}facturi-primita-fisa`);
+    });
+
     test('Sincronizare: banda, nesincronizat, sincronizat, Versiuni cu raportul, cipul „Conflict”', async ({ page, context }) => {
       const base = fs.readFileSync(fx('factura-baza.xml'), 'utf8');
       // calculator: folderul ales = „OneDrive” din OPFS; telefon: fără folder (Trimite / Adu)

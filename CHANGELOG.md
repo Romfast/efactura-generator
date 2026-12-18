@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9-beta-76 - 18.12.2026
+
+### Added
+- **Import și export XML în ZIP** (`docs/plan-import-export-zip.md`, macheta https://claude.ai/artifact/NBjdUYh68ETSQ5bR6eGi6m). Pagina Facturi are file **Emise / Primite** (Primite: Număr · Data · Scadența · Furnizor · Valoare · TVA, aceeași căutare, perioadă și filtru pe furnizor).
+- **„Importă…”**: unul sau mai multe XML-uri sau ZIP-uri (și zip cu zip-uri, zip-urile din SPV), sau trase peste listă. Furnizorul = firma → Emise, clientul = firma → Primite, altfel Emise; fără CUI în profil întreabă firma (propune CUI-ul cel mai des întâlnit). Dublurile (CUI furnizor + număr + dată + tip) nu se suprascriu; o emisă existentă + zip-ul ei din SPV primește doar „Trimisă ANAF ✓” și indexul; răspunsul ANAF cu erori pune „Respinsă ANAF” pe factura lui. Nimic nu se deschide în editor, numerotarea nu se schimbă. Fereastra după import: câte emise, primite, erau deja, nu s-au putut citi (cu numele). Peste 50 de facturi, progresul în buton.
+- **„Export ZIP”** pe fila și filtrul curent: `facturi-RO<CUI>-<perioadă>.zip` cu `Emise/2026-10/<număr>.xml` (XML-ul salvat, identic) și `facturi.csv` (`;`, virgulă, UTF-8 cu BOM, storno cu minus, sume din `Big`).
+- **Fișa facturii primite** (clic pe rând): date, articole, totaluri, atașamente descărcabile, „Tipărește / PDF”, „Descarcă XML” (zip-ul original din SPV, dacă există).
+- Pe telefon, Importă / Export ZIP în ⋯ de lângă file.
+- Baza trece la schema 3 (sertarele `received` și `spvZips`); Backup, Restaurează și Sincronizarea le iau și pe ele (formatul backup rămâne 2).
+
+### Fixed
+- Nota de credit 381 cu sume pozitive (cum vine din SPV) mărea soldul facturii stornate în loc să-l scadă.
+
 ## 0.9-beta-75 - 18.12.2026
 
 ### Added

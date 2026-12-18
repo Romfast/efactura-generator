@@ -56,3 +56,20 @@ Rapoartele E6 (carduri, pe luni, top clienți), PDF în ZIP, formate Saga/WinMen
 - Securitate: XML cu cod (ca `securitate-xss.spec.ts`).
 - Așezare la 1280 / 390 / 412: Emise cu butoanele, Primite, fereastra după import, ⋯ pe telefon, fișa primitei.
 - Fiecare test nou dovedit că pică pe codul de dinainte.
+
+## Am ales eu (implementare, 18.12.2026)
+
+Fără întrebare; se pot schimba la cerere.
+
+- Fără CUI în profil, răspunsul la „Care e CUI-ul firmei tale?” se ține în memoria aplicației (`meta.importCui`), nu în profil: profilul rămâne cum l-a completat omul.
+- Indexul `spvId` pe primite nu e unic (E2b îl voia unic): o dublură ar anula tot lotul de 50.
+- Factură CII (nu UBL) → „Nu s-au putut citi”: editorul citește doar UBL.
+- Emisă importată cu un număr care există deja la altă factură (altă dată sau alt tip) → „Nu s-au putut citi”, cu motivul în detalii: numărul e unic în listă.
+- Răspunsul ANAF cu erori pune cipul **„Respinsă ANAF”** pe factura cu același index (titlul = mesajul ANAF) și un rând în fereastră „Erori ANAF, puse pe factura lor”. Zip-ul erorii nu se păstrează (are același index ca al facturii); fără factura lui în listă → „Nu s-au putut citi”.
+- „Tipărește / PDF” pe fișa primitei tipărește fișa (fereastră separată), nu șablonul facturilor emise (aprobat de Marius).
+- În listă, Valoarea = De plată; în CSV, Total = total cu TVA (`TaxInclusiveAmount`).
+- CSV: textul care începe cu `= + - @` primește un `'` în față (Excel nu-l ia drept formulă).
+- „Vezi Primite” / „Vezi Emise” duce la fila cu mai multe facturi adăugate; nimic adăugat → doar „Închide”.
+- Fișierele din ZIP care nu sunt XML (PDF-uri etc.) se trec cu vederea; doar fișierele alese direct care nu sunt XML sau ZIP se numără la „Nu s-au putut citi”. Zip în zip până la 3 niveluri.
+- Pe parcurs: nota de credit 381 cu sume pozitive (forma UBL, cum vine din SPV) mărea soldul facturii stornate în loc să-l scadă; acum îl scade (`payments.js`).
+- Testele vechi schimbate (aprobat de Marius): doar numărul schemei, 2 → 3 (`migrare`, `app-memorie`, `app-backup`) și „baza mai nouă” v3 → v4.

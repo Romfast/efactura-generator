@@ -9,7 +9,7 @@
 // ponytail: syncAdresar citește toate facturile la fiecare salvare; sub ~5.000 e instant,
 // peste: actualizare doar pentru clientul și produsele facturii salvate.
 
-import { tx, req, getMeta, customerKeyOf, uuid } from './db.js?v=0.9-beta-72';
+import { tx, req, getMeta, customerKeyOf, uuid } from './db.js?v=0.9-beta-76';
 import { Big } from '../numeric.js?v=0.9-beta-70';
 
 /** Câmpurile clientului din formular (`customer` + nume), în ordinea în care se completează. */

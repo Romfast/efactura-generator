@@ -2,7 +2,7 @@
 // Soldul, scadența și „restantă” se calculează la afișare; în memorie se scriu doar `invoices.anaf` și `payments`.
 // Sumele doar cu Big; o încasare = { id, invoiceId, date: yyyy-mm-dd, amount: „123.45”, method: '', doc: '' }.
 
-import { tx, req, getAll, uuid, broadcast, tomb } from './db.js?v=0.9-beta-72';
+import { tx, req, getAll, uuid, broadcast, tomb } from './db.js?v=0.9-beta-76';
 import { esc } from './ui.js?v=0.9-beta-70';
 import { Big, format2, parseStrict } from '../numeric.js?v=0.9-beta-70';
 
@@ -30,7 +30,9 @@ export function payStates(invoices, payments, today = isoDate(new Date())) {
     const paid = new Map();
     for (const p of payments) paid.set(p.invoiceId, (paid.get(p.invoiceId) || new Big(0)).plus(big(p.amount)));
     const credit = new Map();
-    for (const i of invoices) if (isStorno(i) && i.billingRef) credit.set(i.billingRef, (credit.get(i.billingRef) || new Big(0)).plus(big(i.totals?.payable)));
+    // nota de credit 381 vine de obicei cu sume pozitive (forma UBL, ca din SPV): scade oricum soldul
+    const minus = (v) => (v.gt(0) ? new Big(0).minus(v) : v);
+    for (const i of invoices) if (isStorno(i) && i.billingRef) credit.set(i.billingRef, (credit.get(i.billingRef) || new Big(0)).plus(minus(big(i.totals?.payable))));
     const out = new Map();
     for (const i of invoices) {
         const due = dueOf(i);

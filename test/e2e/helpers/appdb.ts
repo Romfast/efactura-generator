@@ -135,6 +135,12 @@ export async function seedDbVersion(page: Page, version: number, data: Dump) {
         db.createObjectStore('payments', { keyPath: 'id' }).createIndex('invoiceId', 'invoiceId');
         db.createObjectStore('meta', { keyPath: 'k' });
       }
+      if (version >= 3) {
+        const rc = db.createObjectStore('received', { keyPath: 'id' });
+        rc.createIndex('issueDate', 'issueDate'); rc.createIndex('supplierKey', 'supplierKey');
+        rc.createIndex('number', 'number'); rc.createIndex('spvId', 'spvId');
+        db.createObjectStore('spvZips', { keyPath: 'spvId' });
+      }
       const t = r.transaction!;
       for (const [store, rows] of Object.entries(data)) {
         if (store.startsWith('_')) continue;

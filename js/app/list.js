@@ -1,17 +1,20 @@
 // js/app/list.js — pagina Facturi (E2): lista facturilor din memorie, căutare, perioadă, client,
 // meniul ⋯ (Deschide, Duplică, Stornează, Descarcă XML, Șterge). Desktop: tabel; telefon: 2 linii × 3 coloane (CSS).
 // E4: scadența, soldul, ✓ SPV, filtrele de stare; în ⋯ „Încasare” și „SPV” (payments.js).
+// Import / export (docs/plan-import-export-zip.md): filele Emise / Primite, „Importă…” și „Export ZIP” (pe telefon în ⋯),
+// tragerea fișierelor peste listă = import (transfer.js). Primitele se deschid în fișa lor (received.js).
 //
 // Lista citește tot cu getAll() și filtrează în memorie.
 // ponytail: sub ~5.000 de facturi e instant; peste, cursor pe indexul issueDate.
 
-import { tx, req, getAll, broadcast, tomb, untomb } from './db.js?v=0.9-beta-72';
-import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-72';
+import { tx, req, getAll, broadcast, tomb, untomb } from './db.js?v=0.9-beta-76';
+import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-76';
 import { removeBand, esc } from './ui.js?v=0.9-beta-70';
 import { Big, format2 } from '../numeric.js?v=0.9-beta-70';
-import { payStates, isStorno, toggleSpv, openPay } from './payments.js?v=0.9-beta-72';
-import { repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-72';
-import { resolveConflict } from './sync.js?v=0.9-beta-72';
+import { payStates, isStorno, toggleSpv, openPay } from './payments.js?v=0.9-beta-76';
+import { repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-76';
+import { resolveConflict } from './sync.js?v=0.9-beta-76';
+import { importFiles, showImportReport, exportZip } from './transfer.js?v=0.9-beta-76';
 
 const api = () => window.efacturaApi;
 const toast = (...a) => window.showToast?.(...a);
@@ -28,6 +31,10 @@ let _draft = null;  // ciorna (rândul de sus)
 let _pays = [];     // încasările (E4)
 let _states = new Map(); // id → { sold, due, overdue, storno }
 let _state = 'all'; // filtrul de stare: all | unpaid | overdue | nospv
+let _tab = 'out';   // fila: out (Emise) | in (Primite)
+let _recv = [];     // facturile primite
+let _shown = [];    // ce arată lista acum (pentru Export ZIP)
+let _onOpenReceived = () => {};
 
 // ---------------------------------------------------------------------------
 // Perioada: [de la, până la] ca șiruri yyyy-mm-dd (inclusiv), sau null = tot
@@ -59,6 +66,10 @@ function filters() {
 
 function matches(inv, f) {
     if (f.range && !(inv.issueDate >= f.range[0] && inv.issueDate <= f.range[1])) return false;
+    if (_tab === 'in') {
+        if (f.client && inv.supplierKey !== f.client) return false;
+        return !f.q || fold(`${inv.number} ${inv.supplierName} ${inv.supplierCui}`).includes(f.q);
+    }
     if (f.client && inv.customerKey !== f.client) return false;
     if (f.q && !fold(`${inv.number} ${inv.customerName} ${inv.customerCui}`).includes(f.q)) return false;
     const st = _states.get(inv.id);
@@ -83,15 +94,53 @@ const plural = (n) => (n === 1 ? '1 factură' : `${n} facturi`);
 // Afișare
 // ---------------------------------------------------------------------------
 
+const HEAD = {
+    out: ['<th scope="col">Număr</th><th scope="col">Data</th><th scope="col">Scadența</th><th scope="col">Client</th><th scope="col"><span class="sr-only">Tip</span></th><th scope="col" class="list-total">Valoare</th><th scope="col" class="list-sold">Sold</th><th scope="col" class="list-spv">SPV</th><th scope="col"><span class="sr-only">Acțiuni</span></th>',
+        '<th class="mh-client">Client</th><th class="mh-date">Data</th><th class="mh-total">Valoare</th><th class="mh-num">Număr · SPV</th><th class="mh-due">Scadența</th><th class="mh-sold">Sold</th>'],
+    in: ['<th scope="col">Număr</th><th scope="col">Data</th><th scope="col">Scadența</th><th scope="col">Furnizor</th><th scope="col"><span class="sr-only">Tip</span></th><th scope="col" class="list-total">Valoare</th><th scope="col" class="list-sold">TVA</th><th scope="col" class="list-spv"><span class="sr-only">SPV</span></th><th scope="col"><span class="sr-only">Acțiuni</span></th>',
+        '<th class="mh-client">Furnizor</th><th class="mh-date">Data</th><th class="mh-total">Valoare</th><th class="mh-num">Număr</th><th class="mh-due">Scadența</th><th class="mh-sold">TVA</th>'],
+};
+
+function recvRow(i) {
+    const cur = i.currency && i.currency !== 'RON' ? ' ' + esc(i.currency) : '';
+    const neg = i.typeCode === '381' || String(i.totals?.payable || '').startsWith('-');
+    return `<tr class="list-row is-recv" data-recv="${esc(i.id)}" tabindex="0">
+<td class="list-num mono">${esc(i.number)}</td><td class="list-date mono">${roIso(i.issueDate)}</td><td class="list-due mono">${roIso(i.dueDate) || '—'}</td>
+<td class="list-client">${esc(i.supplierName) || '—'}</td><td class="list-type"></td>
+<td class="list-total mono${neg ? ' is-neg' : ''}">${money(i.totals?.payable)}${cur}</td>
+<td class="list-sold mono${neg ? ' is-neg' : ''}">${money(i.totals?.vat)}</td><td class="list-spv"></td><td class="list-act"></td></tr>`;
+}
+
 function render() {
     if (!_root) return;
     const f = filters();
-    const list = _rows.filter(i => matches(i, f)).sort((a, b) =>
+    const inTab = _tab === 'in';
+    const list = (inTab ? _recv : _rows).filter(i => matches(i, f)).sort((a, b) =>
         (b.issueDate || '').localeCompare(a.issueDate || '') || (b.number || '').localeCompare(a.number || '', 'ro', { numeric: true }));
+    _shown = list;
+    _root.querySelectorAll('.list-tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === _tab)));
+    _root.querySelector('#btnExport').disabled = !list.length;
+    const q = _root.querySelector('#list-q');
+    q.placeholder = inTab ? 'Caută număr, furnizor sau CUI…' : 'Caută număr, client sau CUI…';
+    q.setAttribute('aria-label', q.placeholder);
+    _root.querySelector('#list-client').setAttribute('aria-label', inTab ? 'Furnizor' : 'Client');
+    _root.querySelector('.list-dhead').innerHTML = HEAD[_tab][0];
+    _root.querySelector('.list-mhead').innerHTML = HEAD[_tab][1];
     _root.querySelector('#list-from-wrap').hidden = _root.querySelector('#list-period').value !== 'range';
     _root.querySelector('#list-sum').innerHTML = `${plural(list.length)} · total ${sumText(list)}`;
-    _root.querySelector('#list-sold').innerHTML = ` · sold ${sumText(list.filter(i => _states.get(i.id)?.sold), i => _states.get(i.id).sold)}`;
+    _root.querySelector('#list-sold').innerHTML = inTab ? '' : ` · sold ${sumText(list.filter(i => _states.get(i.id)?.sold), i => _states.get(i.id).sold)}`;
     _root.querySelectorAll('.list-pill').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.state === _state)));
+    if (inTab) {
+        _root.querySelector('#list-body').innerHTML = list.map(recvRow).join('');
+        const empty = _root.querySelector('#list-empty');
+        empty.hidden = list.length > 0;
+        empty.textContent = _recv.length
+            ? 'Nicio factură primită în perioada sau căutarea aleasă.'
+            : 'Nicio factură primită încă. Aduceți-le cu „Importă…”: XML-uri sau ZIP-urile din SPV.';
+        _root.querySelector('.list-table').hidden = !list.length;
+        _root.querySelector('.list-pills').hidden = true;
+        return;
+    }
 
     const body = _root.querySelector('#list-body');
     const rows = [];
@@ -106,7 +155,8 @@ function render() {
         const p = _states.get(i.id) || {};
         const cur = i.currency && i.currency !== 'RON' ? ' ' + esc(i.currency) : '';
         const chips = (storno ? `<span class="list-chip is-storno">Storno${i.billingRef ? ' · ' + esc(i.billingRef) : ''}</span>` : '') +
-            (i.errors ? ' <span class="list-chip is-err">Cu erori</span>' : '') + (i.xmlGenerated === false ? ' <span class="list-chip is-noxml">Fără XML</span>' : '') +
+            (i.errors ? ' <span class="list-chip is-err">Cu erori</span>' : '') +
+            (i.anaf?.error ? ` <span class="list-chip is-err" title="${esc(i.anaf.error)}">Respinsă ANAF</span>` : '') + (i.xmlGenerated === false ? ' <span class="list-chip is-noxml">Fără XML</span>' : '') +
             // sincronizare: schimbată și pe alt dispozitiv; clic = ⋯ cu cele două variante
             (i.conflict ? ` <button type="button" class="list-chip is-conflict" title="Schimbată și pe ${esc(i.conflict.from)}">Conflict</button>` : '');
         const soldCls = !p.sold ? '' : p.overdue ? ' is-over' : p.sold.eq(0) ? ' is-zero' : '';
@@ -132,8 +182,9 @@ function fillClients() {
     const sel = _root.querySelector('#list-client');
     const cur = sel.value;
     const by = new Map();
-    for (const i of _rows) if (!by.has(i.customerKey)) by.set(i.customerKey, i.customerName || i.customerKey);
-    sel.innerHTML = '<option value="">Toți clienții</option>' +
+    if (_tab === 'in') { for (const i of _recv) if (!by.has(i.supplierKey)) by.set(i.supplierKey, i.supplierName || i.supplierKey); }
+    else for (const i of _rows) if (!by.has(i.customerKey)) by.set(i.customerKey, i.customerName || i.customerKey);
+    sel.innerHTML = `<option value="">${_tab === 'in' ? 'Toți furnizorii' : 'Toți clienții'}</option>` +
         [...by].sort((a, b) => a[1].localeCompare(b[1], 'ro')).map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join('');
     sel.value = by.has(cur) ? cur : '';
 }
@@ -142,9 +193,9 @@ function fillClients() {
 export async function refreshList() {
     if (!_root || _root.hidden) return;
     try {
-        [_rows, _draft, _pays] = await Promise.all([getAll('invoices'), readDraft(), getAll('payments')]);
+        [_rows, _draft, _pays, _recv] = await Promise.all([getAll('invoices'), readDraft(), getAll('payments'), getAll('received')]);
     } catch (e) {
-        _rows = []; _draft = null; _pays = [];
+        _rows = []; _draft = null; _pays = []; _recv = [];
         console.warn('[listă]', e);
     }
     _states = payStates(_rows, _pays);
@@ -356,6 +407,18 @@ function build() {
     sec.setAttribute('aria-labelledby', 'app-list-title');
     sec.innerHTML = `
 <h2 class="sr-only" id="app-list-title">Facturi</h2>
+<div class="list-head">
+    <div class="list-tabs" role="tablist" aria-label="Facturi">
+        <button type="button" role="tab" class="list-tab" id="list-tab-out" data-tab="out" aria-selected="true">Emise</button>
+        <button type="button" role="tab" class="list-tab" id="list-tab-in" data-tab="in" aria-selected="false">Primite</button>
+    </div>
+    <div class="list-tools">
+        <button type="button" class="button button-secondary button-small" id="btnImport">Importă…</button>
+        <button type="button" class="button button-secondary button-small" id="btnExport">Export ZIP</button>
+    </div>
+    <button type="button" class="list-more list-tools-more" id="btnListMore" aria-label="Importă sau exportă" aria-haspopup="menu">⋯</button>
+    <input type="file" id="importInput" multiple accept=".xml,.zip,application/xml,text/xml,application/zip" hidden>
+</div>
 <div class="list-bar">
     <input type="search" id="list-q" class="form-input" placeholder="Caută număr, client sau CUI…" aria-label="Caută număr, client sau CUI">
     <select id="list-period" class="form-input" aria-label="Perioadă">
@@ -381,8 +444,8 @@ function build() {
     <button type="button" class="list-pill" data-state="nospv">Netrimise SPV</button>
 </div>
 <table class="list-table">
-    <thead><tr class="list-dhead"><th scope="col">Număr</th><th scope="col">Data</th><th scope="col">Scadența</th><th scope="col">Client</th><th scope="col"><span class="sr-only">Tip</span></th><th scope="col" class="list-total">Valoare</th><th scope="col" class="list-sold">Sold</th><th scope="col" class="list-spv">SPV</th><th scope="col"><span class="sr-only">Acțiuni</span></th></tr>
-    <tr class="list-mhead" aria-hidden="true"><th class="mh-client">Client</th><th class="mh-date">Data</th><th class="mh-total">Valoare</th><th class="mh-num">Număr · SPV</th><th class="mh-due">Scadența</th><th class="mh-sold">Sold</th></tr></thead>
+    <thead><tr class="list-dhead">${HEAD.out[0]}</tr>
+    <tr class="list-mhead" aria-hidden="true">${HEAD.out[1]}</tr></thead>
     <tbody id="list-body"></tbody>
 </table>
 <p class="list-empty" id="list-empty" hidden></p>`;
@@ -401,19 +464,127 @@ function build() {
         if (!tr) return;
         const more = e.target.closest('.list-more') || e.target.closest('.is-conflict');
         if (more) { e.stopPropagation(); openRowMenu(more, tr.dataset.id); return; }
-        tr.dataset.draft ? openDraft() : openInvoice(tr.dataset.id);
+        openRow(tr);
     });
     body.addEventListener('keydown', (e) => {
         const tr = e.target.closest?.('.list-row');
-        if (e.key === 'Enter' && e.target === tr) tr.dataset.draft ? openDraft() : openInvoice(tr.dataset.id);
+        if (e.key === 'Enter' && e.target === tr) openRow(tr);
+    });
+    sec.querySelector('.list-tabs').addEventListener('click', (e) => {
+        const b = e.target.closest('.list-tab');
+        if (b) setTab(b.dataset.tab);
+    });
+    const input = sec.querySelector('#importInput');
+    sec.querySelector('#btnImport').onclick = () => input.click();
+    input.addEventListener('change', () => { const files = [...input.files]; input.value = ''; runImport(files); });
+    sec.querySelector('#btnExport').onclick = runExport;
+    sec.querySelector('#btnListMore').onclick = (e) => { e.stopPropagation(); openToolsMenu(e.currentTarget); };
+    // fișierele trase peste listă se importă (în rest, pagina le deschide în editor, ca azi)
+    const isFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+    ['dragenter', 'dragover'].forEach(ev => sec.addEventListener(ev, (e) => {
+        if (!isFiles(e)) return;
+        e.preventDefault(); e.stopPropagation();
+        e.dataTransfer.dropEffect = 'copy';
+        document.body.classList.remove('drag-over');
+        sec.classList.add('is-drop');
+    }));
+    sec.addEventListener('dragleave', (e) => { if (!sec.contains(e.relatedTarget)) sec.classList.remove('is-drop'); });
+    sec.addEventListener('drop', (e) => {
+        if (!e.dataTransfer?.files?.length) return;
+        e.preventDefault(); e.stopPropagation();
+        document.body.classList.remove('drag-over');
+        sec.classList.remove('is-drop');
+        runImport([...e.dataTransfer.files]);
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeRowMenu(); });
     return sec;
 }
 
-/** Pagina Facturi: `onShowEditor` = întoarcerea la editor (după Deschide, Duplică etc.). */
-export function initList(onShowEditor) {
+function openRow(tr) {
+    if (tr.dataset.recv) _onOpenReceived(tr.dataset.recv);
+    else if (tr.dataset.draft) openDraft();
+    else openInvoice(tr.dataset.id);
+}
+
+/** Fila Emise (out) sau Primite (in); clientul ales nu trece de la o filă la alta. */
+export function setTab(tab) {
+    if (!_root) return;
+    if (tab !== _tab) { _tab = tab; _root.querySelector('#list-client').value = ''; }
+    fillClients();
+    render();
+}
+
+// ---------------------------------------------------------------------------
+// Import / export
+// ---------------------------------------------------------------------------
+
+async function runImport(files) {
+    if (!files.length) return;
+    const b = _root.querySelector('#btnImport');
+    b.disabled = true;
+    try {
+        // progresul în buton, peste 50 de facturi („Import… 120/400”)
+        const rep = await importFiles(files, (done, total) => { if (total > 50) b.textContent = `Import… ${done}/${total}`; });
+        if (!rep) return;
+        await refreshList();
+        showImportReport(rep, setTab);
+    } catch (e) {
+        console.warn('[import]', e);
+        toast('Importul nu a reușit', 'error', e?.message || String(e));
+    } finally {
+        b.disabled = false;
+        b.textContent = 'Importă…';
+    }
+}
+
+async function runExport() {
+    if (!_shown.length) return;
+    const f = filters();
+    try {
+        await exportZip(_shown, _tab, { period: _root.querySelector('#list-period').value, range: f.range, states: _states });
+    } catch (e) {
+        console.warn('[export]', e);
+        toast('Exportul nu a reușit', 'error', e?.message || String(e));
+    }
+}
+
+/** Pe telefon: ⋯ de lângă file, cu Importă… și Export ZIP (de jos, ca meniul rândului). */
+function openToolsMenu(btn) {
+    closeRowMenu();
+    const m = document.createElement('div');
+    m.id = 'list-menu';
+    m.className = 'list-menu';
+    m.setAttribute('role', 'menu');
+    const n = _shown.length;
+    for (const [key, label, hint, fn, off] of [
+        ['import', 'Importă…', 'XML sau ZIP: emise, primite, din SPV', () => _root.querySelector('#importInput').click()],
+        ['export', 'Export ZIP', `${plural(n)} din listă · XML pe luni + CSV`, runExport, !n],
+    ]) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('role', 'menuitem');
+        b.className = 'list-menu__item list-menu__tool';
+        b.dataset.act = key;
+        b.disabled = !!off;
+        b.innerHTML = `<span>${label}</span><span class="list-menu__hint">${esc(hint)}</span>`;
+        b.onclick = () => { closeRowMenu(); fn(); };
+        m.append(b);
+    }
+    const bd = document.createElement('div');
+    bd.id = 'list-menu-backdrop';
+    bd.className = 'list-menu-backdrop';
+    bd.onclick = closeRowMenu;
+    document.body.append(bd, m);
+    const r = btn.getBoundingClientRect();
+    m.style.top = `${r.bottom + window.scrollY + 4}px`;
+    m.style.left = `${Math.max(8, r.right + window.scrollX - m.offsetWidth)}px`;
+    m.querySelector('button').focus();
+}
+
+/** Pagina Facturi: `onShowEditor` = întoarcerea la editor (după Deschide, Duplică etc.); `onOpenReceived(id)` = fișa primitei. */
+export function initList(onShowEditor, onOpenReceived = () => {}) {
     _onShowEditor = onShowEditor;
+    _onOpenReceived = onOpenReceived;
     _root = build();
 }
 

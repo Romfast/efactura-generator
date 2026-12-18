@@ -3786,3 +3786,72 @@ body.is-offline :is(.anaf-cif-btn, #btnValidateAnaf, #btnPdfAnaf, .m-tool-anaf) 
 .cif-note__line { margin: 2px 0 0; font-size: 12px; line-height: 1.4; display: flex; align-items: baseline; gap: 6px; color: var(--text-muted); }
 .cif-note__line.is-warn { color: #92400e; }
 .cif-note__line.is-warn::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--warning); transform: translateY(-1px); }
+
+/* Facturi: filele Emise / Primite, Importă… / Export ZIP (pe telefon în ⋯), fereastra după import, fișa primitei
+   (docs/plan-import-export-zip.md, macheta 18.12.2026) */
+.list-head { display: flex; align-items: center; gap: var(--space-3); border-bottom: 1px solid var(--border); }
+.list-tabs { display: flex; }
+.list-tab {
+    min-height: 40px; padding: 6px 14px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer;
+    font: 500 14px 'Geist', system-ui, sans-serif; color: var(--text-muted);
+}
+.list-tab[aria-selected="true"] { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+.list-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.list-tools { margin-left: auto; display: flex; gap: var(--space-2); padding-bottom: 6px; }
+.list-tools .button:disabled { opacity: .5; cursor: default; }
+.list-head .list-tools-more { display: none; }
+.app-list.is-drop { outline: 2px dashed var(--primary); outline-offset: 6px; border-radius: var(--radius-lg); }
+.list-menu__tool { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-weight: 600; }
+.list-menu__hint { font-size: 12px; font-weight: 400; color: var(--text-muted); }
+.list-menu__item:disabled { opacity: .5; cursor: default; }
+
+.imp-dialog { max-width: 440px; }
+.imp-sub { margin: 4px 0 0; color: var(--text-muted); font-size: 13px; }
+.imp-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.imp-row { display: flex; justify-content: space-between; align-items: center; min-height: 40px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.imp-row.is-muted { color: var(--text-muted); }
+.imp-row.is-muted b { font-weight: 500; }
+.imp-row.is-err { color: var(--danger); }
+.imp-row.is-warn { color: #92400e; }
+.imp-bad { font-size: 13px; }
+.imp-bad[hidden] { display: none; }
+.imp-bad summary { cursor: pointer; color: var(--text-muted); }
+.imp-bad ul { margin: var(--space-2) 0 0; padding-left: 18px; max-height: 160px; overflow-y: auto; overflow-wrap: anywhere; }
+.imp-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.imp-actions .button { justify-content: center; }
+.imp-actions .button[hidden] { display: none; }
+.imp-actions:has(.button[hidden]) { grid-template-columns: 1fr; }
+
+.app-recv[hidden] { display: none; }
+.app-recv { display: flex; flex-direction: column; gap: var(--space-3); }
+.recv-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+.recv-title { margin: 0; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.recv-actions { margin-left: auto; display: flex; gap: var(--space-2); }
+.recv-card, .recv-att { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-4); }
+.recv-card { display: flex; flex-direction: column; gap: var(--space-4); overflow-x: auto; }
+.recv-att[hidden] { display: none; }
+.recv-att h3, .recv-party h3 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.recv-att ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.recv-meta { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); font-size: 14px; color: var(--text-muted); }
+.recv-meta b { color: var(--text); }
+.recv-parties { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.recv-party { display: flex; flex-direction: column; gap: 2px; font-size: 14px; overflow-wrap: anywhere; }
+.recv-lines { width: 100%; border-collapse: collapse; font-size: 14px; }
+.recv-lines th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-muted); padding: 8px; background: var(--surface-muted); border-bottom: 1px solid var(--border); }
+.recv-lines td { padding: 8px; border-bottom: 1px solid var(--surface-muted); }
+.recv-lines .r { text-align: right; white-space: nowrap; }
+.recv-totals { display: grid; grid-template-columns: auto auto; justify-content: end; gap: 4px var(--space-4); margin: 0; font-size: 14px; }
+.recv-totals dt { color: var(--text-muted); }
+.recv-totals dd { margin: 0; text-align: right; }
+
+@media (max-width: 720px) {
+    .list-head .list-tools { display: none; }
+    .list-head .list-tools-more { display: inline-flex; align-items: center; justify-content: center; margin-left: auto; width: 44px; height: 44px; border: 0; background: none; font-size: 18px; color: var(--text-muted); }
+    .list-tab { min-height: 44px; padding: 8px 12px; }
+    .list-menu__tool { min-height: 56px; justify-content: center; }
+    .recv-parties { grid-template-columns: 1fr; }
+    .recv-actions { margin-left: 0; width: 100%; }
+    .recv-actions .button { flex: 1; justify-content: center; min-height: 44px; }
+    .recv-card { padding: var(--space-3); }
+    .imp-actions .button { min-height: 44px; }
+}

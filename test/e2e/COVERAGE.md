@@ -299,6 +299,25 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | F9 | G4 (beta-70): desktop un rând de 4 sub Total, meniul PDF ▾ (Tipărește, Descarcă PDF, PDF ANAF, Format ținut minte, Compact → print-compact); telefon pe Verificare: Salvează · XML · Validare · PDF ▾ pe un rând, erori doar când există, meniul în ecran deasupra barei, Validare/PDF trimit și descarcă, iconița revine după încărcare + așezare 390/412 `bara-verificare` | `app-factura-noua.spec.ts` „G4”, `anaf-mocked.spec.ts`, `visual.spec.ts` „bara de jos pe Verificare” |
 | F10 | E7 (beta-71): manifest (nume, start_url, standalone, iconițe 192/512 reale); fără internet după o deschidere: se deschide, încarcă XML, Generează XML, Descarcă PDF, Tipărește compact; internetul cade cu pagina deschisă: eticheta în antet, ANAF estompat, mesaj, nicio cerere; Versiune nouă · Reîncarcă (rămâne, reîncarcă) și niciun anunț pe aceeași versiune; Instalează doar după `beforeinstallprompt`, pe iPhone pașii din Safari + așezare 1280/390/412 `fara-internet`, `meniu-instaleaza`, `versiune-noua`; live: manifest, sw.js, iconițe 200, sw.js activ | `app-pwa.spec.ts`, `visual.spec.ts` „E7”, `live/smoke-live.spec.ts` „E7” |
 
+## Import și export XML în ZIP (beta-76, `app-import-export.spec.ts`)
+
+| ID | Ce | Test |
+|----|----|------|
+| Z1 | Import XML, ZIP, zip cu zip-uri, zip SPV, PDF și XML stricat: Emise / Primite / altă firmă → Emise, fereastra (antet, rânduri, numele celor necitite), contorul seriei neatins, „Vezi Primite”, a doua oară = „Erau deja” | import: XML, ZIP… |
+| Z2 | Emisă existentă + zip SPV → Trimisă ANAF ✓ + index, fără dublură; eroare ANAF → „Respinsă ANAF” pe factura ei, index necunoscut → necitit | import: emisă existentă |
+| Z3 | Fără CUI în profil: întrebarea propune CUI-ul cel mai des întâlnit, răspunsul ținut în `meta.importCui` | import: fără CUI |
+| Z4 | 120 de facturi: loturi de 50, „Import… 50/120” în buton | import: peste 50 |
+| Z5 | Tras peste listă = import, nu editor | import: tragerea |
+| Z6 | Securitate: cod în XML și în numele fișierului nu rulează (listă, fișă, fereastră); CSV fără formule; nume de fișier curățat | import: securitate |
+| Z7 | Fișa primitei: date, articole, totaluri, atașament identic, Descarcă XML = zip-ul SPV byte cu byte, Tipărește într-o fereastră, înapoi pe Primite | fișa facturii primite |
+| Z8 | Export Emise: filtrul de perioadă, nume `facturi-RO…-<de la>_<până la>.zip`, foldere pe luni, XML identic, nume curățate, sufix `-2`, CSV (BOM, `;`, virgulă, sumă de 16 cifre exactă, storno negativ, sold 0 după nota de credit 381 cu sume pozitive) | export: Emise |
+| Z9 | Export Primite separat, lista goală → inactiv, telefon 412: în ⋯ cu explicațiile | export: Primite |
+| Z10 | Backup cu `primite/` și `spv/<index>.zip` identic, restaurare într-un browser gol, a doua restaurare fără dubluri; sincronizarea ia primita mai nouă, fără „Conflict” | backup, restaurare, sincronizare |
+| Z11 | Migrare v2 → v3 din `fixtures/db/v2.json`: datele rămân, sertarele noi goale | migrare v2 → v3; `migrare.spec.ts`, `app-memorie` (schema 3) |
+| Z12 | Așezare 1280 / 390 / 412: Emise cu Importă… / Export ZIP, ⋯ pe telefon, fereastra după import, Primite, fișa primitei | visual: Facturi: Importă… / Export ZIP |
+
+Toate 11 pică pe beta-75; Z8 pică și doar cu `payments.js` din beta-75.
+
 ## Verificare de asezare (visual/visual.spec.ts)
 
 Fara capturi de referinta (ruleaza pe orice calculator). In fiecare stare, `shot()` verifica: fara derulare orizontala;

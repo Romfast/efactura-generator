@@ -5,7 +5,7 @@
 // Imaginile (PNG, JPG, BMP, WebP, SVG — ce poate desena browserul) se micșorează printr-un canvas,
 // li se taie marginile albe/transparente și se salvează PNG. XML-ul facturii nu se schimbă.
 
-import { getJSON, setJSON } from './storage.js?v=0.9-beta-72';
+import { getJSON, setJSON } from './storage.js?v=0.9-beta-76';
 // escapare locală: editorul nu depinde de js/app/ (merge și dacă modulul e blocat)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

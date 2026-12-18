@@ -7,12 +7,15 @@
 //   clients   key       name        (E3: câmpurile clientului + firstSeen, lastInvoice, count)
 //   payments  id        invoiceId
 //   meta      k         { k, v }
+// Schema v3 (docs/plan-import-export-zip.md):
+//   received  id        issueDate, supplierKey, number, spvId   (facturile primite, importate)
+//   spvZips   spvId     —           (zip-ul SPV original: { spvId, name, blob, kind: 'T'|'P'|'E', importedAt })
 //
 // Orice schimbare de schemă = un `case` nou în upgrade(), cu fixtura și testul ei (tests/migrare.spec.ts).
 
 export const DB_NAME = 'efactura';
-export const DB_VERSION = 2;
-export const STORES = ['products', 'invoices', 'clients', 'payments', 'meta'];
+export const DB_VERSION = 3;
+export const STORES = ['products', 'invoices', 'clients', 'payments', 'meta', 'received', 'spvZips'];
 
 let _db = null;
 let _opening = null;
@@ -37,6 +40,17 @@ function upgrade(db, oldVersion) {
             db.createObjectStore('clients', { keyPath: 'key' }).createIndex('name', 'name', { unique: false });
             db.createObjectStore('payments', { keyPath: 'id' }).createIndex('invoiceId', 'invoiceId', { unique: false });
             db.createObjectStore('meta', { keyPath: 'k' });
+        }
+        // fallthrough
+        case 2: {
+            // v3: facturile primite și zip-urile SPV (sertare noi, nimic de transformat)
+            const r = db.createObjectStore('received', { keyPath: 'id' });
+            r.createIndex('issueDate', 'issueDate', { unique: false });
+            r.createIndex('supplierKey', 'supplierKey', { unique: false });
+            r.createIndex('number', 'number', { unique: false });
+            // nu unic: o dublură n-are voie să anuleze tot lotul de import (dublurile se prind după furnizor+număr+dată)
+            r.createIndex('spvId', 'spvId', { unique: false });
+            db.createObjectStore('spvZips', { keyPath: 'spvId' });
         }
     }
 }
@@ -210,6 +224,9 @@ export function invoiceFromXml(xml) {
         xml,
     };
 }
+
+/** Aceeași factură primită = același CUI furnizor + număr + dată + tip (factură / notă de credit). */
+export const dupKey = (r) => `${r.supplierKey}|${r.number}|${r.issueDate}|${r.typeCode === '381' ? '381' : '380'}`;
 
 /** Înregistrare nouă completă (câmpurile E3–E5 cu valorile implicite). */
 export function newInvoiceRecord(data, origin, now = new Date().toISOString()) {

@@ -1,6 +1,6 @@
 import { InvoiceFormatter } from './formatter.js?v=0.9-beta-70';
 import { parseStrictOr } from './numeric.js?v=0.9-beta-70';
-import { getBranding } from './branding.js?v=0.9-beta-72';
+import { getBranding } from './branding.js?v=0.9-beta-76';
 // escapare locală: editorul nu depinde de js/app/ (merge și dacă modulul e blocat)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

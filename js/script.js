@@ -3,13 +3,13 @@ import {
     Big, parseStrict, parseStrictOr, formatRaw, format2, formatDp,
     setRaw, getRaw, markDirty, DP_QTY, DP_PRICE, DP_RATE, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
 } from './numeric.js?v=0.9-beta-70';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-72';
+import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-76';
 import JSZip from './vendor/jszip.mjs';
 import { validateCIF } from './validation/cif.js?v=0.9-beta-70';
 import { validateIBAN } from './validation/iban.js?v=0.9-beta-70';
 import { runBRRules } from './validation/br-ro.js?v=0.9-beta-75';
 import { probeReceiver, sendErrorsTo, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-74';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-72';
+import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-76';
 import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-70';
 
 // Constants
@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     // Memorie, ciornă, backup (js/app/). Dacă modulul nu pornește, editorul merge ca până acum.
-    import('./app/index.js?v=0.9-beta-75').catch(err => console.warn('[app] modulul nou nu a pornit:', err));
+    import('./app/index.js?v=0.9-beta-76').catch(err => console.warn('[app] modulul nou nu a pornit:', err));
 });
 
 // Initialize event listeners for existing line items
@@ -5021,7 +5021,7 @@ window.lookupCif = async function(party) {
 // Descarcă PDF: PDF cu text real (jsPDF + font DejaVu cu diacritice), vezi js/pdf.js.
 // ============================================================================
 import { buildInvoicePdf } from './pdf.js?v=0.9-beta-70';
-import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-72';
+import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-76';
 
 window.downloadPDF = async function() {
     if (!currentInvoice) {
@@ -5668,7 +5668,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 }                
 
-import { InvoicePrintHandler } from './print.js?v=0.9-beta-75';
+import { InvoicePrintHandler } from './print.js?v=0.9-beta-76';
 
 // Create print handler instance
 const printHandler = new InvoicePrintHandler();
