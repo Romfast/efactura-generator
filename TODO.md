@@ -25,6 +25,7 @@ Istoricul a ce s-a făcut e în `CHANGELOG.md`; aici stă doar ce urmează.
 - [x] **Erorile JavaScript ale utilizatorilor** → `receiver.php?action=log` → `error_log` (0.9-beta-74; 5 pe deschidere, 60 pe oră).
 - [x] **Limite upload în `receiver.php`:** 10 MB, `temp/` max. 200 și curățat la upload, nume aleatoare (0.9-beta-74).
 - [x] **Subsol „Date și confidențialitate”** (beta-75; + rândurile Sincronizare și Erori din pagină) (decis 17.12.2026, `docs/analiza-server-spv.md`): ce rămâne în browser, ce trimite fiecare buton (Caută CIF, Validare/PDF ANAF) și erorile din pagină (din beta-74, în `error_log`), prin ce adresă `receiver.php` și că nu se rețin date; pe GitHub Pages: indisponibile, pagina nu are `receiver.php`.
+- [ ] **Import și export XML în ZIP** (decis 18.12.2026, plan `docs/plan-import-export-zip.md`, macheta https://claude.ai/artifact/NBjdUYh68ETSQ5bR6eGi6m; sesiune nouă): Facturi cu file Emise / Primite, „Importă…” (emise din alte programe, primite, zip-uri SPV; altă firmă → Emise) și „Export ZIP” pe filtrul curent (XML pe luni + `facturi.csv`). Reia E2b și exportul din E6.
 - [ ] **Curs BNR automat** prin `receiver.php` (`?action=bnr&data=`, cache o zi) pentru facturile în valută (era A3 în „amânate”).
 - [x] **La „Caută” (CIF):** avertisment client inactiv / radiat / TVA la încasare (0.9-beta-73, rândul sub Cod TVA).
 
