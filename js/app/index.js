@@ -80,7 +80,9 @@ function renderCrumb() {
     };
     const sep = () => { const e = el('span', 'app-crumb-sep', '›'); e.setAttribute('aria-hidden', 'true'); return e; };
     const current = (text, cls = '') => { const e = el('span', `app-crumb-cur ${cls}`.trim(), text); e.setAttribute('aria-current', 'page'); return e; };
-    const invoice = crumbNumber || 'Factură nouă';
+    // numărul din formular (și pentru o factură deschisă din fișier sau din ciornă), altfel „Factură nouă”
+    const number = document.querySelector('[name="invoiceNumber"]')?.value.trim();
+    const invoice = number || 'Factură nouă';
     const open = { list: showListView, clients: showClientsView, products: showProductsView, reports: showReportsView };
     const cardOpen = { clients: () => showClientView(card.key), products: () => showProductView(card.key), list: () => showReceivedView(card.key) };
     // calea: secțiunea (cu iconiță), apoi fișa, dacă e cazul
@@ -94,7 +96,7 @@ function renderCrumb() {
         nav.append(a, sep());
         // fișa unei primite nu are legătură cu factura din editor: calea rămâne „Facturi › număr”
         if (isCard && view === 'editor' && card.key && sec !== 'list') nav.append(link('app-crumb-card', card.name, cardOpen[sec]), sep());
-        nav.append(view === 'editor' ? current(invoice, crumbNumber ? 'is-number' : '') : current(card.name, 'is-card'));
+        nav.append(view === 'editor' ? current(invoice, number ? 'is-number' : '') : current(card.name, 'is-card'));
     } else {
         const cur = current(SECTION[sec]);
         cur.insertAdjacentHTML('afterbegin', ICONS[sec]);
@@ -148,6 +150,18 @@ async function renderState() {
             tile('rep', 'Repetă', '›', repLabel(st.inv.recurring), ''));
 }
 
+// Factură deja în listă (același număr ca la ultima salvare): modificările se scriu singure, la 1 s după ultima.
+// Număr schimbat, factură nouă sau mod multi-fișier: rămâne „Salvează”.
+let _autoTimer = null;
+function scheduleAutoSave() {
+    clearTimeout(_autoTimer);
+    _autoTimer = setTimeout(() => {
+        const n = document.querySelector('[name="invoiceNumber"]')?.value.trim();
+        if (view === 'editor' && crumbNumber && n === crumbNumber && window.efacturaApi.isUnsaved() &&
+            !document.body.classList.contains('has-xml-sidebar')) window.saveInvoice(true);
+    }, 1000);
+}
+
 const ICON_SAVE = 'M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7';
 const ICON_SAVED = 'M5 12.5l4.5 4.5L19 7.5';
 function setSaved(saved) {
@@ -170,7 +184,7 @@ function setSaved(saved) {
     }
 }
 
-async function remember({ xml, number, generated = true, errors = 0 }) {
+async function remember({ xml, number, generated = true, errors = 0, auto = false }) {
     try {
         if (!dbOk) throw dbError || new Error('indexeddb-unavailable');
         const data = invoiceFromXml(xml);
@@ -179,6 +193,8 @@ async function remember({ xml, number, generated = true, errors = 0 }) {
         // prețurile tastate cu TVA, exact (din XML ies doar cele fără TVA); null când comutatorul e oprit
         data.inclRaw = window.efacturaApi.keepInclVatRaw();
         const old = await tx(['invoices'], 'readonly', s => req(s.invoices.index('number').get(data.number)));
+        // salvarea automată nu rescrie o factură trimisă: acolo rămâne „Salvează”, cu întrebarea de mai jos
+        if (old?.anaf?.sent && auto) { window.efacturaApi.markDirty(); return; }
         if (old?.anaf?.sent && !window.confirm(`Factura ${data.number} e marcată „Trimisă ANAF”. Înlocuiești în memorie factura trimisă cu XML-ul nou?`)) { if (!generated) window.efacturaApi.markDirty(); return; }
         cancelDraftTimer();
         const now = new Date().toISOString();
@@ -199,6 +215,7 @@ async function remember({ xml, number, generated = true, errors = 0 }) {
         broadcast('invoices');
         refreshViews();
         setSaved(true);
+        if (auto) return;
         if (generated) toast(`XML descărcat · factura ${number || data.number} e în memorie (${facturi(total)})`, 'success');
         else toast(`Factura ${data.number} a fost salvată (${facturi(total)})`, errors ? 'warning' : 'success',
             errors ? `Are ${errors === 1 ? 'o eroare' : `${errors} erori`}: XML-ul se generează după corectare.` : 'XML-ul îl generați când e gata.');
@@ -388,7 +405,13 @@ async function start() {
     document.addEventListener('efactura:xml-saved', e => remember(e.detail || {}));
     // orice factură pusă în editor (fișier, Factură Nouă, din listă) întoarce la editor și e încă nesalvată
     document.addEventListener('efactura:invoice-loaded', () => { crumbNumber = null; showEditor(); setSaved(false); });
-    document.addEventListener('efactura:dirty', () => setSaved(false));
+    document.addEventListener('efactura:dirty', () => { setSaved(false); scheduleAutoSave(); });
+    document.addEventListener('input', e => {
+        if (!e.target.closest?.('#invoiceForm')) return;
+        if (e.target.name === 'invoiceNumber' && view === 'editor') renderCrumb(); // breadcrumb = numărul din formular
+        scheduleAutoSave();
+    });
+    document.addEventListener('change', e => { if (e.target.closest?.('#invoiceForm')) scheduleAutoSave(); });
 
     try {
         await openDb();
@@ -454,7 +477,7 @@ function stornoCurrent() {
         band('storno', { kind: 'info', title: `Storno pentru ${orig.number}${orig.date ? ' din ' + orig.date : ''}.`,
             text: `Factură nouă, nesalvată; ${orig.number} rămâne neschimbată.`,
             actions: [
-                { label: other === next ? `Număr nou: ${next}` : withS, onClick: () => { f('invoiceNumber').value = other; api.refreshAfterFill(); show(); } },
+                { label: other === next ? `Număr nou: ${next}` : withS, onClick: () => { f('invoiceNumber').value = other; renderCrumb(); api.refreshAfterFill(); show(); } },
                 { label: 'Renunță', onClick: () => {
                     removeBand('storno');
                     api.parseXML(back.xml);

@@ -19,8 +19,8 @@ import { S, _markDirty, _setXmlOrig } from './state.js?v=0.9-beta-88';
 import { _currentXMLString, setupInlineEditing, validateForm, updateAllVATTypes, addUnitCode, createUnitCodeOptionsHTML, addPaymentMeansRow, removePaymentMeansRow, addAllowanceCharge, removeAllowanceCharge, addLineItem, withoutEmptyLines, removeLineItem, handleLineItemChange, handleStorno, updateTotals, refreshTotals, setPricesInclVat, _syncInclVatToggle, displayVATBreakdown, addExchangeRateField } from './form.js?v=0.9-beta-88';
 import { parseXML, updateNoteCounter } from './xml-read.js?v=0.9-beta-88';
 import { handleFileSelect, _markActiveDirty, setupDragAndDrop } from './files.js?v=0.9-beta-88';
-import { _updateProfileButtons, saveSupplierProfile, useSupplierProfile, deleteSupplierProfile, _keepInclVatRaw, _restoreInclVatRaw, _checkYearRollover } from './new-invoice.js?v=0.9-beta-88';
-import { _showSuggest, _hideCatalogDropdown, _initCatalogAutocomplete } from './suggest.js?v=0.9-beta-88';
+import { _updateProfileButtons, saveSupplierProfile, useSupplierProfile, deleteSupplierProfile, _keepInclVatRaw, _restoreInclVatRaw, _checkYearRollover } from './new-invoice.js?v=0.9-beta-92';
+import { _showSuggest, _hideCatalogDropdown, _initCatalogAutocomplete } from './suggest.js?v=0.9-beta-92';
 
 // Global variables
 
@@ -112,7 +112,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     // Memorie, ciornă, backup (js/app/). Dacă modulul nu pornește, editorul merge ca până acum.
-    import('./app/index.js?v=0.9-beta-90').catch(err => { window.efacturaAppFailed = true; console.warn('[app] modulul nou nu a pornit:', err); });
+    import('./app/index.js?v=0.9-beta-92').catch(err => { window.efacturaAppFailed = true; console.warn('[app] modulul nou nu a pornit:', err); });
 });
 
 // Initialize event listeners for existing line items
@@ -314,10 +314,11 @@ function openXmlDiff() {
  * „Salvează”: factura intră în memoria browserului (lista Facturi), fără fișier. Merge și cu erori
  * (se țin minte: cipul „Cu erori” din listă); „Generează XML” verifică. Cere doar numărul (cheia din memorie).
  */
-function saveInvoice() {
+function saveInvoice(auto = false) {
     const numEl = document.querySelector('[name="invoiceNumber"]');
     const number = numEl?.value.trim();
     if (!number) {
+        if (auto) return;
         numEl?.classList.add('invalid');
         numEl?.focus();
         showToast('Completați numărul facturii înainte de salvare.', 'warning', 'După număr găsiți factura în lista Facturi.');
@@ -331,7 +332,7 @@ function saveInvoice() {
             const errors = runBRRules(collectInvoiceDataForBR()).filter(v => v.severity === 'fatal' || v.severity === 'error').length;
             S.unsaved = false;
             _seqAdvanceIfUsed(number);
-            document.dispatchEvent(new CustomEvent('efactura:xml-saved', { detail: { xml, number, generated: false, errors } }));
+            document.dispatchEvent(new CustomEvent('efactura:xml-saved', { detail: { xml, number, generated: false, errors, auto } }));
         } catch (error) {
             handleError(error, 'Eroare la salvarea facturii');
         }
@@ -601,6 +602,7 @@ window.lookupCif = async function(party) {
         // câmpurile s-au completat fără evenimente: CIF-ul și erorile BR se recalculează în _updateBRPanel
         if (isSupplier) updateAllVATTypes(); // plătitor TVA → articolele trec pe cota standard
         _updateBRPanel();
+        _markDirty();
 
         _setCifNote(document.querySelector(`[name="${prefix}VAT"]`), result);
         // Toast cu status TVA + eFactura

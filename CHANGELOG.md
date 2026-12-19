@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9-beta-92 - 19.12.2026
+
+### Added
+- Salvare automată pentru o factură deja salvată în lista Facturi: la 1 secundă după ultima modificare se rescrie singură, iar butonul arată „Salvată”. Nu se salvează singure: o factură nouă (până la prima Salvează), o factură căreia i-ai schimbat numărul și una marcată „Trimisă ANAF” (acolo rămâne Salvează, cu întrebarea de confirmare).
+
+### Fixed
+- „Folosește profil”, „Caută” (ANAF) și alegerea unui produs din catalog nu marcau factura ca modificată: pe o factură salvată butonul rămânea „Salvată” și modificarea nu se salva.
+- Breadcrumb: arată mereu numărul din formular (și la XML din fișier, ciornă, Factură Nouă, Duplică, Stornează), actualizat la tastare; „Factură nouă” doar când câmpul e gol. Testele vechi `app-crumb`, `app-adresar` (2) și `app-storno` schimbate cu acordul lui Marius.
+
+### Changed
+- Butoanele de profil de la Furnizor (Salvează / Folosește / Șterge profil) au iconiță deasupra textului, ca celelalte unelte; pe telefon, albe pe titlul verde.
+
 ## 0.9-beta-91 - 19.12.2026
 
 ### Changed

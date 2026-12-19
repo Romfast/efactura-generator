@@ -9,7 +9,7 @@ import { showToast, _escapeHtml } from './dom.js?v=0.9-beta-87';
 import { inclVat } from './totals.js?v=0.9-beta-86';
 import { _updateBRPanel } from './br-panel.js?v=0.9-beta-87';
 import { createEmptyInvoice, fillXmlFromForm } from './xml-write.js?v=0.9-beta-87';
-import { S } from './state.js?v=0.9-beta-88';
+import { S, _markDirty } from './state.js?v=0.9-beta-88';
 import { updateAllVATTypes, addLineItem, updateTotals, _setInclVatState, _syncInclVatToggle, _applyProfileInclVat, _bnrFilled } from './form.js?v=0.9-beta-88';
 import { parseXML } from './xml-read.js?v=0.9-beta-88';
 
@@ -58,6 +58,7 @@ export function useSupplierProfile() {
     // ca la tastarea Codului TVA: articolele „Neplătitor” devin cota standard dacă furnizorul e RO
     updateAllVATTypes(); // include recalcularea erorilor BR
     _applyProfileInclVat(profile);
+    _markDirty(); // câmpurile s-au completat fără tastare: „Salvează” / salvarea automată trebuie să le vadă
     showToast('Profil furnizor aplicat.', 'success');
 }
 
@@ -246,6 +247,7 @@ window.generateNewInvoice = function({ keep = false } = {}) {
     // Setează numărul de factură generat
     const numEl = document.querySelector('[name="invoiceNumber"]');
     if (numEl) numEl.value = invoiceNumber;
+    numEl?.dispatchEvent(new Event('input', { bubbles: true })); // breadcrumb-ul arată numărul (js/app/index.js)
 
     // Setează data emiterii la azi
     const today = new Date();

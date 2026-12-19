@@ -255,7 +255,7 @@ test.describe('pagina Clienți și fișa clientului', () => {
     await expect(page.locator('[name="customerVAT"]')).toHaveValue('RO12345674');
     await expect(page.locator('[name="invoiceNumber"]')).not.toHaveValue('TST 0001');
     // calea din editor pornește din pagina de unde s-a venit (fișa clientului)
-    await expect(crumb(page)).toHaveText('Clienți›CLIENT TEST SRL›Factură nouă');
+    await expect(crumb(page)).toHaveText(`Clienți›CLIENT TEST SRL›${await page.locator('[name="invoiceNumber"]').inputValue()}`); // beta-92: numărul din formular
 
     // clic pe o factură din fișă o deschide în editor
     page.once('dialog', d => d.accept()); // factura nouă are modificări nesalvate
@@ -332,7 +332,7 @@ test.describe('pagina Produse', () => {
     await alfa.click();
     await expect(page.locator('#app-product')).toBeVisible();
     await expect(page.locator('#app-products')).toBeHidden();
-    await expect(crumb(page)).toHaveText('Produse›Produs Alfa← Factură nouă');
+    await expect(crumb(page)).toHaveText(`Produse›Produs Alfa← ${await page.locator('[name="invoiceNumber"]').inputValue()}`); // beta-92: numărul din formular
     await expect(page.locator('#prod-card-title')).toHaveText('Produs Alfa');
     await expect(page.locator('#prod-f-unit')).toHaveValue('H87');
     await expect(page.locator('#prod-f-vat')).toHaveValue('21');

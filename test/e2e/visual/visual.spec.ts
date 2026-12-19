@@ -562,6 +562,20 @@ test.describe('mobil 412x915', () => {
     await shot(page.locator('[data-m-sec="lines"]'), 'mobil412-articole');
   });
 
+  test('profil furnizor: 3 unelte cu iconita pe titlul verde (beta-92)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.evaluate(() => { localStorage.setItem('efactura.profil.v1', JSON.stringify({ supplierName: 'X' })); });
+    await page.locator('#btnSaveProfile').evaluate((b: HTMLElement) => b.click());
+    await page.locator('[data-m-goto="2"]').tap();
+    await expect(page.locator('#btnUseProfile')).toBeVisible();
+    await shot(page.locator('[data-m-sec="supplier"]'), 'mobil412-profil-furnizor');
+    // Verificare: titlul verde, uneltele albe
+    await page.locator('[data-m-goto="5"]').tap();
+    await page.locator('[data-m-sec="supplier"] > .section-title').tap();
+    await expect(page.locator('[data-m-sec="supplier"].m-open #btnUseProfile')).toBeVisible();
+    await shot(page.locator('[data-m-sec="supplier"]'), 'mobil412-profil-furnizor-verificare');
+  });
+
   test('erori listate in sectiunea Furnizor (pornire, furnizor gol)', async ({ page, context }) => {
     await openStable(page, context);
     await page.locator('[data-m-goto="2"]').tap();

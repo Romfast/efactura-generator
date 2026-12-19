@@ -2505,6 +2505,20 @@ body.has-xml-sidebar .container {
         font-size: 12px;
     }
 
+    /* profil furnizor pe telefon: uneltele pe un rând al lor, sub titlu (altfel rup titlul pe două rânduri) */
+    [data-m-sec="supplier"] > .section-title { flex-wrap: wrap; row-gap: 4px; }
+    [data-m-sec="supplier"] > .section-title > .card-actions { order: 2; flex: 0 0 100%; flex-wrap: nowrap; gap: 4px; }
+
+    /* profil furnizor: unelte (iconiță + text), albe pe titlul colorat */
+    body.m-acc [data-m-sec].m-open > .section-title button.page-tool {
+        background: none;
+        border-color: transparent;
+        color: #fff;
+        min-height: 44px;
+        padding: 4px 6px;
+        font-size: 12px;
+    }
+
     body.m-acc [data-m-sec].m-open :is(input, select, textarea) {
         background-color: var(--surface);
     }
@@ -3379,9 +3393,9 @@ body.has-xml-sidebar .container {
 .app-crumb a.app-crumb-back:hover { text-decoration: none; background: var(--primary-soft); }
 @media (max-width: 720px) {
     /* telefon: doar iconițe (textul rămâne nume accesibil), ca să încapă numărul facturii */
-    .page-tool { position: relative; min-width: 44px; padding: 0; }
-    .page-tool .tool-ic { width: 22px; height: 22px; }
-    .page-tool > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .page-tools .page-tool { position: relative; min-width: 44px; padding: 0; }
+    .page-tools .page-tool .tool-ic { width: 22px; height: 22px; }
+    .page-tools .page-tool > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .app-crumb svg { display: none; }
     .app-crumb { font-size: 15px; }
     .app-crumb a { min-height: 44px; }

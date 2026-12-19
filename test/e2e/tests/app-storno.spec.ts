@@ -32,7 +32,7 @@ test('factura salvată din seria aplicației: Stornează → număr următor, da
   await expect(field(page, 'quantity0')).toHaveValue('-2,00');
   await expect(page.locator('#btnSave')).toBeEnabled();
   await expect(page.locator('#btnSave')).toHaveText('Salvează');
-  await expect(page.locator('#app-crumb')).toContainText('Factură nouă');
+  await expect(page.locator('#app-crumb')).toContainText('TST 0002'); // beta-92: numărul din formular, nu „Factură nouă”
   await expect(page.locator('.app-band[data-band="storno"]')).toContainText('Storno pentru TST 0001 din 10.03.2026');
   await page.locator('#btnSave').click();
   const d = await waitInvoices(page, 2);

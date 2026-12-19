@@ -10,6 +10,8 @@ localOnly(test);
 
 const crumb = (page: Page) => page.locator('#app-crumb');
 
+const formNumber = (page: Page) => page.locator('[name="invoiceNumber"]').inputValue();
+
 async function expectEditorCrumb(page: Page, invoice: string) {
   await expect(crumb(page)).toBeVisible();
   await expect(crumb(page)).toHaveText(`Facturi›${invoice}`);
@@ -17,9 +19,10 @@ async function expectEditorCrumb(page: Page, invoice: string) {
 }
 
 test.describe('breadcrumb Facturi', () => {
-  test('nesalvată = „Factură nouă”; după Salvează = numărul; modificată tot numărul; Factură Nouă din nou „Factură nouă”', async ({ page }) => {
+  // beta-92 (cu acordul lui Marius): breadcrumb-ul arată mereu numărul din formular; „Factură nouă” doar cu câmpul gol
+  test('nesalvată = numărul din formular; după Salvează = numărul; modificată tot numărul; Factură Nouă = numărul ei', async ({ page }) => {
     await openWithFixture(page);
-    await expectEditorCrumb(page, 'Factură nouă');
+    await expectEditorCrumb(page, 'TST 0001');
     await page.locator('#btnSave').click();
     await waitInvoices(page, 1);
     await expectEditorCrumb(page, 'TST 0001');
@@ -27,7 +30,7 @@ test.describe('breadcrumb Facturi', () => {
     await expectEditorCrumb(page, 'TST 0001');
     page.once('dialog', d => d.accept()); // beta-67: Factură Nouă direct întreabă de modificările nesalvate
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
-    await expectEditorCrumb(page, 'Factură nouă');
+    await expectEditorCrumb(page, await formNumber(page));
   });
 
   test('„Facturi” deschide lista; în listă „← TST 0001” întoarce la aceeași factură, fără reîncărcare', async ({ page }) => {
@@ -47,13 +50,13 @@ test.describe('breadcrumb Facturi', () => {
     await expectEditorCrumb(page, 'TST 0001');
   });
 
-  test('deschisă din listă = numărul ei; Duplică = „Factură nouă”', async ({ page }) => {
+  test('deschisă din listă = numărul ei; Duplică = numărul nou', async ({ page }) => {
     await openWithFixture(page);
     await page.locator('#btnSave').click();
     await waitInvoices(page, 1);
     await page.getByRole('button', { name: 'Factură Nouă' }).click();
     await crumb(page).getByRole('link', { name: 'Facturi' }).click();
-    await expect(crumb(page).getByRole('link')).toHaveText('← Factură nouă');
+    await expect(crumb(page).getByRole('link')).toHaveText(`← ${await formNumber(page)}`);
     await page.locator('#list-period').selectOption('all');
     await page.locator('#list-body .list-row', { hasText: 'TST 0001' }).click();
     await expectEditorCrumb(page, 'TST 0001');
@@ -61,7 +64,8 @@ test.describe('breadcrumb Facturi', () => {
     await page.locator('#list-period').selectOption('all');
     await page.locator('#list-body .list-row', { hasText: 'TST 0001' }).locator('.list-more').click();
     await page.locator('#list-menu [data-act="dup"]').click();
-    await expectEditorCrumb(page, 'Factură nouă');
+    await expect(page.locator('[name="invoiceNumber"]')).not.toHaveValue('TST 0001');
+    await expectEditorCrumb(page, await formNumber(page));
   });
 });
 

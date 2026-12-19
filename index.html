@@ -7,7 +7,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' blob:">
     <title>Editor Factură Electronică</title>
     <link rel="stylesheet" href="./js/vendor/pikaday.min.css">
-    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-91">
+    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-92">
     <link rel="shortcut icon" href="./favicon.ico" type="image/x-icon" />
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
@@ -110,12 +110,10 @@
                     <h2 class="section-title">
                         Detalii Furnizor
                         <span class="card-actions" id="supplierProfileActions">
-                            <button type="button" class="button button-secondary button-small"
-                                    id="btnSaveProfile" data-click="window.saveSupplierProfile()">Salvează profil</button>
-                            <button type="button" class="button button-secondary button-small"
-                                    id="btnUseProfile" data-click="window.useSupplierProfile()">Folosește profil</button>
-                            <button type="button" class="button button-secondary button-small"
-                                    id="btnDeleteProfile" data-click="window.deleteSupplierProfile()">Șterge profil</button>
+                            <!-- iconiță + text, ca uneltele de pe rândul breadcrumb (19.12.2026) -->
+                            <button type="button" class="page-tool" id="btnSaveProfile" data-click="window.saveSupplierProfile()"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7"/></svg><span>Salvează profil</span></button>
+                            <button type="button" class="page-tool" id="btnUseProfile" data-click="window.useSupplierProfile()"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Folosește profil</span></button>
+                            <button type="button" class="page-tool" id="btnDeleteProfile" data-click="window.deleteSupplierProfile()"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg><span>Șterge profil</span></button>
                         </span>
                     </h2>
                     <div class="compact-grid">
@@ -409,7 +407,7 @@
                 <a href="https://romfast.ro" target="_blank" rel="noopener" class="footer-logo-link" title="romfast.ro">
                     <img src="./assets/romfast_logo.png" alt="Romfast" class="footer-logo">
                 </a>
-                <span id="app-version">v0.9-beta-91</span>
+                <span id="app-version">v0.9-beta-92</span>
                 <button type="button" class="footer-privacy-btn" aria-expanded="false" aria-controls="privacyPanel">Date și confidențialitate</button>
                 <a href="https://romfast.ro/menu/aplicatii-online.html" target="_blank" rel="noopener">Aplicații online</a>
             </div>
@@ -430,7 +428,7 @@
     </div>
 
     <script src="./js/vendor/pikaday.min.js"></script>
-    <script type="module" src="./js/script.js?v=0.9-beta-90"></script> 
+    <script type="module" src="./js/script.js?v=0.9-beta-92"></script> 
 
 
 </body>

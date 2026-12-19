@@ -4,7 +4,7 @@ import { parseStrictOr, setRaw, getRaw, DP_PRICE, DP_RATE } from './numeric.js?v
 import { catalogAdd, catalogSearch } from './catalog.js?v=0.9-beta-76';
 import { showToast, _escapeHtml } from './dom.js?v=0.9-beta-87';
 import { inclVat, grossPrice, _rateOf, lineAmounts } from './totals.js?v=0.9-beta-86';
-import { S } from './state.js?v=0.9-beta-88';
+import { S, _markDirty } from './state.js?v=0.9-beta-88';
 import { updateTotals } from './form.js?v=0.9-beta-88';
 
 /** ID-ul timeout-ului de debounce pentru autocomplete. */
@@ -138,6 +138,7 @@ export function _applyCatalogItem(item, lineIndex) {
     }
 
     updateTotals();
+    _markDirty();
 }
 
 /**
