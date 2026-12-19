@@ -29,7 +29,7 @@
                 <input type="file" id="fileInput" class="file-input" accept=".xml,.zip,application/zip,application/x-zip-compressed" multiple>
                 <button data-click="openFilePicker()" class="button"><span class="d-only">Alege Fișier XML / ZIP</span><span class="m-only">Deschide XML</span></button>
                 <button data-click="window.newInvoice()" class="button" title="Factură nouă goală, cu numărul următor (⚙ lângă număr = numerotare)">Factură Nouă</button>
-                <button data-click="handleStorno()" class="button button-danger">Stornează</button>
+                <button data-click="stornoCurrent()" class="button button-danger">Stornează</button>
             </div>
         </div>
 
@@ -396,7 +396,7 @@
         </div>
 
         <footer class="app-footer">
-            <span id="app-version">v0.9-beta-82</span>
+            <span id="app-version">v0.9-beta-83</span>
             <div class="footer-brand">
                 <a href="https://romfast.ro" target="_blank" rel="noopener" class="footer-logo-link" title="romfast.ro">
                     <img src="./assets/romfast_logo.png" alt="Romfast" class="footer-logo">
@@ -421,7 +421,7 @@
     </div>
 
     <script src="./js/vendor/pikaday.min.js"></script>
-    <script type="module" src="./js/script.js?v=0.9-beta-82"></script> 
+    <script type="module" src="./js/script.js?v=0.9-beta-83"></script> 
 
 
 </body>

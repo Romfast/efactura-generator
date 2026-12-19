@@ -238,18 +238,9 @@ async function duplicate(id) {
     window.generateNewInvoice({ keep: true });
 }
 
-/** Stornează: storno cu numărul următor din serie și data de azi (altfel „Salvează XML” ar înlocui în memorie
- *  factura stornată, care are același număr); referința rămâne la factura stornată. */
+/** Stornează: factura se deschide (salvată), apoi storno nou din ea (index.js: număr, data de azi, banda). */
 async function storno(id) {
-    const inv = await openInvoice(id, false);
-    if (!inv) return;
-    const set = (n, v) => { const el = document.querySelector(`[name="${n}"]`); if (el) el.value = v; };
-    const today = new Date();
-    set('billingRefId', inv.number);
-    set('billingRefDate', roIso(inv.issueDate));
-    set('invoiceNumber', api().nextInvoiceNumber());
-    set('issueDate', `${pad(today.getDate())}.${pad(today.getMonth() + 1)}.${today.getFullYear()}`);
-    api().handleStorno(); // neagă cantitățile și recalculează tot (totaluri, erori BR)
+    if (await openInvoice(id)) window.stornoCurrent();
 }
 
 async function downloadXml(id) {

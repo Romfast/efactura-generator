@@ -1054,3 +1054,20 @@ for (const [label, vp, pre] of [['desktop 1280', { width: 1280, height: 800 }, '
     });
   });
 }
+
+// beta-83: Stornează din antet = storno nou, cu banda „Storno pentru …” (comută numărul, Renunță)
+for (const [label, vp, pre] of [['desktop 1280', { width: 1280, height: 800 }, ''], ['mobil 390x844', { width: 390, height: 844 }, 'mobil-'], ['mobil 412x915', { width: 412, height: 915 }, 'mobil412-']] as const) {
+  test.describe(`Storno din antet: ${label}`, () => {
+    const mob = vp.width < 720;
+    test.use({ viewport: vp, hasTouch: mob, isMobile: mob });
+    test('banda Storno pentru …', async ({ page, context }) => {
+      await openStable(page, context);
+      await loadXmlFile(page, fx('factura-baza.xml'));
+      await page.getByRole('button', { name: 'Stornează' }).click();
+      await expect(page.locator('.app-band[data-band="storno"]')).toBeVisible();
+      await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await shot(page, `${pre}storno-banda`);
+    });
+  });
+}

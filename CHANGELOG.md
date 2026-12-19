@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9-beta-83 - 19.12.2026
+
+### Fixed
+- **Stornează** (antet) pe o factură deschisă: nega sumele pe aceeași factură, cu același număr; Salvează rămânea „Salvată” (inactiv), iar o salvare ar fi înlocuit originalul în memorie. Acum face o factură nouă de storno, ca ⋯ Stornează din listă: referință la factura stornată, data de azi, sume negative, nesalvată (Salvează activ, „Factură nouă”).
+- Numărul storno-ului: următorul din ⚙ Numerotare dacă factura e din seria aplicației; altfel (XML din alt program, ex. ROA) **același număr + „S”** (TST 0001 → TST 0001S).
+- Banda „Storno pentru TST 0001 din 10.03.2026”: buton care comută între numărul următor și numărul cu S; **Renunță** pune la loc factura stornată, cum era (și „Salvată”, dacă era).
+
 ## 0.9-beta-82 - 19.12.2026
 
 ### Changed

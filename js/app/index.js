@@ -7,7 +7,7 @@ import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-be
 import { buildBackup } from './backup.js?v=0.9-beta-76';
 import { initSync, openSyncDialog, syncStatus, ago } from './sync.js?v=0.9-beta-76';
 import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-70';
-import { initList, showList, hideList, refreshList, openInvoice, okToReplace } from './list.js?v=0.9-beta-76';
+import { initList, showList, hideList, refreshList, openInvoice, okToReplace } from './list.js?v=0.9-beta-83';
 import { initReceived, showReceived, hideReceived } from './received.js?v=0.9-beta-76';
 import { syncAdresar, backfillAdresar, refreshAdresar, fillCustomer } from './adresar.js?v=0.9-beta-76';
 import { initClients, showClients, showClient, hideClients, refreshClients } from './clients.js?v=0.9-beta-76';
@@ -428,6 +428,46 @@ async function start() {
     await refreshBackup();
     await checkDue();
 }
+
+// Stornează (antet și ⋯ din listă): storno nou pentru factura din editor, nu negarea ei pe loc.
+// Număr: următorul din ⚙ Numerotare dacă factura e din seria aplicației; altfel același număr + „S” (XML din alt program).
+// Banda „Storno pentru …”: comută între cele două numere; Renunță pune la loc factura stornată, cum era.
+function stornoCurrent() {
+    const api = window.efacturaApi;
+    const f = (n) => document.querySelector(`[name="${n}"]`);
+    const orig = { number: f('invoiceNumber')?.value.trim() || '', date: f('issueDate')?.value || '' };
+    const doc = api.currentInvoiceCopy();
+    api.fillXmlFromForm(doc);
+    const back = { xml: new XMLSerializer().serializeToString(doc), inclRaw: api.keepInclVatRaw(), saved: !!document.getElementById('btnSave')?.disabled };
+    const next = api.nextInvoiceNumber();
+    const serie = next.slice(0, next.lastIndexOf(' '));
+    const withS = orig.number + 'S';
+    const fromSeries = !!serie && orig.number.startsWith(serie + ' ');
+    const d = new Date(), pad = (n) => String(n).padStart(2, '0');
+    api.handleStorno(); // referința (dacă lipsește), cantități negative, recalcularea
+    f('invoiceNumber').value = fromSeries ? next : withS;
+    f('issueDate').value = `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+    api.refreshAfterFill();
+    crumbNumber = null; showEditor(); setSaved(false);
+    const show = () => {
+        const other = f('invoiceNumber').value.trim() === next ? withS : next;
+        band('storno', { kind: 'info', title: `Storno pentru ${orig.number}${orig.date ? ' din ' + orig.date : ''}.`,
+            text: `Factură nouă, nesalvată; ${orig.number} rămâne neschimbată.`,
+            actions: [
+                { label: other === next ? `Număr nou: ${next}` : withS, onClick: () => { f('invoiceNumber').value = other; api.refreshAfterFill(); show(); } },
+                { label: 'Renunță', onClick: () => {
+                    removeBand('storno');
+                    api.parseXML(back.xml);
+                    if (Array.isArray(back.inclRaw)) api.restoreInclVatRaw(back.inclRaw);
+                    setSaved(back.saved);
+                } },
+            ] });
+    };
+    show();
+}
+document.addEventListener('efactura:invoice-loaded', () => removeBand('storno'));
+document.addEventListener('efactura:xml-saved', () => removeBand('storno'));
+window.stornoCurrent = stornoCurrent;
 
 const ready = start().catch(e => console.warn('[app] pornire:', e));
 
