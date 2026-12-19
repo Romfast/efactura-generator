@@ -15,6 +15,7 @@ import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStar
 import { _seqRead, _seqWrite, _seqAdvanceIfUsed, _seqFormat } from './numbering.js?v=0.9-beta-81';
 import { XML_NAMESPACES, VAT_TYPES, INVOICE_TYPES, PAYMENT_MEANS_CODES, VAT_EXEMPTION_CODES, UNIT_CODES, ISO_3166_1_CODES, ROMANIAN_COUNTY_CODES, CHARGE_REASON_CODES, ALLOWANCE_REASON_CODES, IDENTIFICATION_TYPES } from './codes.js?v=0.9-beta-80';
 import { getXMLValue, setXMLValue, createXMLElement, formatXML, creditNoteToInvoiceDoc, finalXMLDoc, serializeXML } from './xml.js?v=0.9-beta-80';
+import { showXmlDiff } from './xmldiff.js?v=0.9-beta-84';
 
 const formatter = new InvoiceFormatter()
 
@@ -26,7 +27,18 @@ let vatRates = new Map();
 let manuallyEditedVatRows = new Set();
 
 // PR-A14: Multi-XML bulk state
-let _multiXmlFiles = [];   // [{name, content, dirty}]
+let _multiXmlFiles = [];   // [{name, content, orig, dirty}]
+// Fișierul XML încărcat, așa cum a venit ({name, xml}): „XML ▾ → Diferențe față de …”. Orice alt parseXML îl uită.
+let _xmlOrig = null;
+function _setXmlOrig(v) {
+    _xmlOrig = v;
+    const btn = document.getElementById('btnXml');
+    if (!btn) return;
+    btn.hidden = !v;
+    document.body.classList.toggle('has-xml-orig', !!v);
+    const it = document.getElementById('btnXmlDiff');
+    if (it) it.querySelector('small').textContent = v ? `față de ${v.name}` : '';
+}
 let _activeFileIdx = -1;   // index în _multiXmlFiles (-1 = single-file mode)
 let _loadingFile = false;  // suprimă dirty events cât timp parseXML populează formularul
 
@@ -93,7 +105,8 @@ document.addEventListener('DOMContentLoaded', async function() {
             if (response.ok) {
                 const xmlContent = await response.text();
                 parseXML(xmlContent);
-                
+                _setXmlOrig({ name: xmlFileName, xml: xmlContent });
+
                 // Curăță fișierul temporar
                 fetch('receiver.php?cleanup=' + xmlFileName)
                     .catch(error => console.error('Eroare la ștergerea fișierului temporar:', error));
@@ -321,9 +334,11 @@ async function loadInvoiceFile(file) {
             xmlEntries.sort((a, b) => a.name.localeCompare(b.name));
             const xmlContent = await xmlEntries[0].async('string');
             parseXML(xmlContent);
+            _setXmlOrig({ name: xmlEntries[0].name.split('/').pop(), xml: xmlContent });
         } else {
             const xmlContent = await file.text();
             parseXML(xmlContent);
+            _setXmlOrig({ name: file.name, xml: xmlContent });
         }
     } catch (err) {
         console.error('Eroare la încărcarea fișierului:', err);
@@ -401,7 +416,7 @@ async function loadMultipleFiles(files) {
     for (const file of files) {
         const content = await _readFileContent(file);
         if (content !== null) {
-            newEntries.push({ name: file.name, content, dirty: false });
+            newEntries.push({ name: file.name, content, orig: content, dirty: false });
         }
         // yield pentru ca UI să rămână responsiv
         await new Promise(r => setTimeout(r, 0));
@@ -458,6 +473,7 @@ function _activateFile(idx, saveFirst = true) {
 
     _loadingFile = true;
     parseXML(entry.content);
+    _setXmlOrig({ name: entry.name, xml: entry.orig ?? entry.content });
     // Suprimă dirty events generate de popularea formularului
     queueMicrotask(() => { _loadingFile = false; });
 
@@ -615,6 +631,7 @@ window.addEventListener('beforeunload', (e) => {
 
 function parseXML(xmlContent) {
     _unsaved = false;
+    _setXmlOrig(null);
     try {
         const parser = new DOMParser();
         let xmlDoc = parser.parseFromString(xmlContent, "text/xml");
@@ -3064,6 +3081,19 @@ function saveXML() {
     withoutEmptyLines(saveXMLCore, true);
 }
 
+/** XML ▾ → Diferențe: fișierul încărcat față de ce ar genera „Generează XML” acum (aceeași formatare). */
+function openXmlDiff() {
+    if (!_xmlOrig) return;
+    let now;
+    withoutEmptyLines(() => {
+        const doc = (currentInvoice || createEmptyInvoice()).cloneNode(true);
+        fillXmlFromForm(doc);
+        now = serializeXML(doc);
+    });
+    const orig = formatXML(_xmlOrig.xml.replace(/^\uFEFF/, '').trim());
+    showXmlDiff({ name: _xmlOrig.name, number: document.querySelector('[name="invoiceNumber"]')?.value.trim(), orig, now });
+}
+
 /**
  * „Salvează”: factura intră în memoria browserului (lista Facturi), fără fișier. Merge și cu erori
  * (se țin minte: cipul „Cu erori” din listă); „Generează XML” verifică. Cere doar numărul (cheia din memorie).
@@ -4464,6 +4494,12 @@ for (const [type, attr] of [['click', 'data-click'], ['change', 'data-change']])
     });
 }
 window.openFilePicker = () => document.getElementById('fileInput').click();
+// Bara de jos pe telefon: XML = Generează; cu un fișier XML încărcat deschide XML ▾ (Generează / Diferențe), ca pe desktop.
+// Pe buton, nu prin data-click: altfel clicul ajunge la document și închide meniul abia deschis.
+document.querySelector('.m-bar-save')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (_xmlOrig) document.getElementById('btnXml')?.click(); else saveXML();
+});
 
 function _escapeHtml(str) {
     return String(str ?? '')
@@ -5408,12 +5444,8 @@ document.querySelector('.footer-privacy-btn')?.addEventListener('click', (e) => 
     document.getElementById('privacyPanel').hidden = !open;
 });
 
-function setupActionsMenu() {
-    const trigger = document.getElementById('btnPrintMenu');
-    const menu = document.getElementById('printMenu');
-    const box = document.querySelector('.doc-actions');
-    if (!trigger || !menu || !box) return;
-
+/** Meniu ▾ sub un buton: clic deschide/închide, clic în afară sau Escape închide. shouldOpen=false → clicul nu deschide. */
+function _dropdown(trigger, menu, shouldOpen = () => true) {
     const setOpen = (open) => {
         menu.hidden = !open;
         trigger.setAttribute('aria-expanded', String(open));
@@ -5423,22 +5455,33 @@ function setupActionsMenu() {
         const r = menu.getBoundingClientRect();
         if (r.bottom > innerHeight && trigger.getBoundingClientRect().top > r.height + 8) menu.classList.add('opens-up');
     };
-
     trigger.addEventListener('click', (e) => {
+        if (!shouldOpen()) return;
         e.stopPropagation();
         setOpen(menu.hidden);
     });
-
     document.addEventListener('click', (e) => {
         if (!menu.hidden && !menu.contains(e.target) && e.target !== trigger) setOpen(false);
     });
-
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !menu.hidden) {
             setOpen(false);
             trigger.focus();
         }
     });
+    return setOpen;
+}
+
+function setupActionsMenu() {
+    const trigger = document.getElementById('btnPrintMenu');
+    const menu = document.getElementById('printMenu');
+    const box = document.querySelector('.doc-actions');
+    if (!trigger || !menu || !box) return;
+
+    const setOpen = _dropdown(trigger, menu);
+    // XML ▾ (doar cu un fișier XML încărcat): Generează XML / Diferențe XML; „XML” rămâne un clic
+    const xmlBtn = document.getElementById('btnXml'), xmlMenu = document.getElementById('xmlMenu');
+    const setXmlOpen = xmlBtn && xmlMenu ? _dropdown(xmlBtn, xmlMenu) : () => {};
 
     // starea meniului: modelul bifat și câte imagini sunt (ex. „1 + 4”)
     const syncBranding = (b = getBranding()) => {
@@ -5468,7 +5511,14 @@ function setupActionsMenu() {
             return;
         }
         setOpen(false);
+        setXmlOpen(false);
         switch (item.dataset.action) {
+            case 'xml':
+                saveXML();
+                break;
+            case 'xmlDiff':
+                openXmlDiff();
+                break;
             case 'branding':
                 openBrandingDialog();
                 break;

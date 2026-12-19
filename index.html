@@ -7,7 +7,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' blob:">
     <title>Editor Factură Electronică</title>
     <link rel="stylesheet" href="./js/vendor/pikaday.min.css">
-    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-79">
+    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-84">
     <link rel="shortcut icon" href="./favicon.ico" type="image/x-icon" />
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
@@ -353,7 +353,14 @@
                     <!-- G4 (18.12.2026): Salvează · XML · Validare · PDF ▾, iconiță + nume; pe telefon aceleași în bara de jos -->
                     <div class="doc-tools">
                         <button type="button" id="btnSave" class="doc-tool doc-store" data-click="saveInvoice()" title="Salvează factura în lista Facturi"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7"/></svg><span>Salvează</span></button>
-                        <button type="button" class="doc-tool doc-save" data-click="saveXML()" aria-label="Generează XML" title="Generează XML: salvează, verifică și descarcă fișierul"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg><span>XML</span></button>
+                        <div class="actions-menu-wrapper">
+                            <button type="button" class="doc-tool doc-save" data-click="saveXML()" aria-label="Generează XML" title="Generează XML: salvează, verifică și descarcă fișierul"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg><span>XML</span></button>
+                            <button id="btnXml" type="button" class="doc-xml-more" aria-haspopup="menu" aria-expanded="false" aria-controls="xmlMenu" aria-label="XML: mai multe" title="Generează XML sau diferențele față de fișierul încărcat" hidden></button>
+                        </div>
+                        <div id="xmlMenu" class="actions-menu" role="menu" aria-labelledby="btnXml" hidden>
+                            <button type="button" role="menuitem" class="actions-menu-item actions-menu-strong" data-action="xml"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg><span>Generează XML<small>salvează, verifică și descarcă fișierul</small></span></button>
+                            <button id="btnXmlDiff" type="button" role="menuitem" class="actions-menu-item" data-action="xmlDiff"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v12M3 12l3 3 3-3M18 21V9M15 12l3-3 3 3"/></svg><span>Diferențe XML<small></small></span></button>
+                        </div>
                         <button id="btnValidateAnaf" type="button" class="doc-tool is-success actions-menu-anaf" data-action="validateAnaf" aria-label="Validare ANAF" title="Validare prin API ANAF a XML-ului din editor (necesită receiver.php)" hidden><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM8.5 12l2.5 2.5 4.5-5"/></svg><span>Validare</span></button>
                         <div class="actions-menu-wrapper">
                             <button id="btnPrintMenu" type="button" class="doc-tool" aria-haspopup="menu" aria-expanded="false" aria-controls="printMenu" aria-label="Tipărește / PDF"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg><span>PDF <span class="actions-menu-chevron" aria-hidden="true">▾</span></span></button>
@@ -391,12 +398,12 @@
             <span class="m-bar-total mono"></span>
             <button type="button" class="m-bar-err" aria-controls="br-panel"></button>
             <button type="button" class="button button-secondary m-bar-store" data-click="saveInvoice()" aria-label="Salvează"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7"/></svg></button>
-            <button type="button" class="button m-bar-save" data-click="saveXML()" aria-label="Generează XML"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg></button>
+            <button type="button" class="button m-bar-save" aria-label="Generează XML"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg></button>
             <button type="button" class="button m-bar-next"></button>
         </div>
 
         <footer class="app-footer">
-            <span id="app-version">v0.9-beta-83</span>
+            <span id="app-version">v0.9-beta-84</span>
             <div class="footer-brand">
                 <a href="https://romfast.ro" target="_blank" rel="noopener" class="footer-logo-link" title="romfast.ro">
                     <img src="./assets/romfast_logo.png" alt="Romfast" class="footer-logo">
@@ -421,7 +428,7 @@
     </div>
 
     <script src="./js/vendor/pikaday.min.js"></script>
-    <script type="module" src="./js/script.js?v=0.9-beta-83"></script> 
+    <script type="module" src="./js/script.js?v=0.9-beta-84"></script> 
 
 
 </body>

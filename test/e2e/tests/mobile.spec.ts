@@ -1,3 +1,4 @@
+import * as fs from 'fs';
 import { test, expect } from '../helpers/test';
 import { localOnly, openApp, openWithFixture, loadXmlFile, saveXml, setField, getField, fx } from '../helpers/app';
 import { readFileSync } from 'fs';
@@ -96,13 +97,16 @@ test.describe('P1 — bara de jos, foaia de erori, Mai multe', () => {
     await expect(groupOf(page, 'discountReasonCode0')).toBeVisible();
   });
 
-  test('exact un buton "Salvează XML" vizibil, iar saveXml() merge', async ({ page }) => {
+  test('exact un buton "Salvează XML" vizibil; cu fișier încărcat, XML ▾ → Generează XML descarcă', async ({ page }) => {
     await openWithFixture(page);
     // butonul din antet e ascuns pe mobil; getByRole ignora elementele display:none
     await expect(page.getByRole('button', { name: 'Generează XML' })).toHaveCount(1);
     await expect(page.locator('.m-bar').getByRole('button', { name: 'Generează XML' })).toBeVisible();
-    const { xml } = await saveXml(page);
-    expect(xml).toContain('<cbc:ID>');
+    // beta-84: cu un fișier XML încărcat, XML din bară deschide XML ▾ (Generează / Diferențe); descarcă din meniu
+    const dl = page.waitForEvent('download');
+    await page.locator('.m-bar').getByRole('button', { name: 'Generează XML' }).click();
+    await page.locator('#xmlMenu').getByRole('menuitem', { name: /Generează XML/ }).click();
+    expect(fs.readFileSync((await (await dl).path())!, 'utf8')).toContain('<cbc:ID>');
   });
 
   test('Bucuresti: Oras devine lista de sectoare si ramane pe jumatate de latime', async ({ page }) => {

@@ -1071,3 +1071,40 @@ for (const [label, vp, pre] of [['desktop 1280', { width: 1280, height: 800 }, '
     });
   });
 }
+
+// beta-84 (A15): XML ▾ deschis, Diferențe XML unul sub altul / alături (desktop), pe telefon foaia de jos
+for (const [label, vp, pre] of [['desktop 1280', { width: 1280, height: 800 }, ''], ['mobil 390x844', { width: 390, height: 844 }, 'mobil-'], ['mobil 412x915', { width: 412, height: 915 }, 'mobil412-']] as const) {
+  test.describe(`Diferențe XML: ${label}`, () => {
+    const mob = vp.width < 720;
+    test.use({ viewport: vp, hasTouch: mob, isMobile: mob });
+    test('XML ▾ și fereastra Diferențe', async ({ page, context }) => {
+      await openStable(page, context);
+      await loadXmlFile(page, fx('factura-baza.xml'));
+      await page.evaluate(() => {
+        const set = (n: string, v: string) => { const el = document.querySelector(`[name="${n}"]`) as HTMLInputElement; el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); };
+        set('dueDate', '30.04.2026'); set('quantity0', '3');
+        document.querySelectorAll('.toast').forEach(t => t.remove());
+      });
+      await page.keyboard.press('Escape');
+      await page.locator('body').click({ position: { x: 5, y: 400 } });
+      if (mob) {
+        await page.locator('.m-bar-save').click();
+        await expect(page.locator('#xmlMenu')).toBeVisible();
+        await shot(page, `${pre}xml-meniu`);
+        await page.locator('#xmlMenu').getByRole('menuitem', { name: /Diferențe XML/ }).click();
+      } else {
+        await page.locator('#btnXml').click();
+        await expect(page.locator('#xmlMenu')).toBeVisible();
+        await shot(page, `${pre}xml-meniu`);
+        await page.locator('#xmlMenu').getByRole('menuitem', { name: /Diferențe XML/ }).click();
+      }
+      await expect(page.locator('#modal-xmldiff')).toBeVisible();
+      await shot(page, `${pre}xml-diff`);
+      if (!mob) {
+        await page.locator('#modal-xmldiff').getByRole('button', { name: 'Alături' }).click();
+        await shot(page, `${pre}xml-diff-alaturi`);
+        await page.locator('#modal-xmldiff').getByRole('button', { name: 'Unul sub altul' }).click();
+      }
+    });
+  });
+}

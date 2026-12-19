@@ -1,5 +1,7 @@
 # Diff XML (A15) — plan
 
+**Făcut în 0.9-beta-84** (`js/xmldiff.js`, teste `test/e2e/tests/xml-diff.spec.ts`). Pe desktop: **buton împărțit**, „XML” descarcă dintr-un clic (testele vechi cer asta), „▾” de lângă el deschide meniul. Pe telefon (decis cu Marius): cu un fișier încărcat, XML din bara de jos devine „XML ▾” și deschide meniul; testul vechi `mobile.spec` „exact un buton Salvează XML” descarcă acum din meniu.
+
 Decis cu Marius, 19.12.2026. Machetele (capturi peste aplicația reală): `diff-A-unul-sub-altul.png`, `diff-B-alaturi.png`, `diff-telefon.png` (trimise în conversație; se refac cu `test/e2e/visual`).
 
 ## Ce face

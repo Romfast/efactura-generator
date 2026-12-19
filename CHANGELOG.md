@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9-beta-84 - 19.12.2026
+
+### Added
+- **Diferențe XML** (A15): la o factură încărcată dintr-un fișier XML, **XML ▾ → Diferențe XML** arată, rând cu rând, ce s-a schimbat între fișier și XML-ul pe care l-ar genera aplicația acum (ca un diff de cod): rândurile scoase cu roșu, cele noi cu verde, partea schimbată îngroșată, blocuri cu titlu (Data scadenței, TVA, Totaluri, Articolul 1 · Produs…). Comutator **Unul sub altul / Alături**, **Tot fișierul**, **Descarcă diff**.
+- „XML” rămâne un clic (descarcă); săgeata ▾ de lângă el apare doar cu un fișier XML încărcat. Pe telefon: cu un fișier încărcat, XML din bara de jos devine „XML ▾” (Generează XML / Diferențe XML); diferențele doar unul sub altul.
+- Cu mai multe fișiere (bara laterală), diferențele sunt față de fișierul activ, așa cum a fost încărcat.
+
 ## 0.9-beta-83 - 19.12.2026
 
 ### Fixed

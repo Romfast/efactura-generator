@@ -66,7 +66,7 @@ Plan: `docs/plan-aplicatie-portabila.md`, machete: https://claude.ai/artifact/N5
 
 ## Idei amânate (fără cerere reală)
 
-- [ ] **Diff XML** (A15, decis 19.12.2026, `docs/plan-diff-xml.md`): fișierul încărcat față de XML-ul de acum, unul sub altul / alături, din „XML ▾”.
+- [x] **Diff XML** (A15, beta-84, `docs/plan-diff-xml.md`): fișierul încărcat față de XML-ul de acum, unul sub altul / alături, din „XML ▾” (pe telefon „Diferențe” în bara de jos).
 - [ ] Verificare semnătură XML, doar citire (A7)
 
 ## Calitate
