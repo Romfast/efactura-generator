@@ -1018,7 +1018,7 @@ button.button {
 
 .app-footer {
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
     align-items: center;
     gap: var(--space-3);
     text-align: center;
@@ -1029,12 +1029,16 @@ button.button {
 }
 
 .app-footer { flex-wrap: wrap; }
-.footer-privacy-btn { all: unset; cursor: pointer; color: var(--text-muted); border-bottom: 1px dotted var(--border-strong); padding-bottom: 1px; margin-right: auto; margin-left: var(--space-4); }
+/* logo, versiune, confidențialitate, aplicații: un singur rând; dacă nu încape, se scurtează „Date și confidențialitate” (…) */
+.footer-row { display: flex; align-items: center; justify-content: center; gap: var(--space-5); max-width: 100%; white-space: nowrap; }
+.footer-row > * { flex-shrink: 0; }
+.app-footer .footer-logo-link { border-bottom: none; padding-bottom: 0; }
+.footer-row > .footer-privacy-btn { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.footer-privacy-btn { all: unset; cursor: pointer; color: var(--text-muted); border-bottom: 1px dotted var(--border-strong); padding-bottom: 1px; }
 .footer-privacy-btn:hover { color: var(--primary); border-bottom-color: var(--primary); }
 .footer-privacy-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.app-footer .footer-brand { order: 2; }
 /* tabelul se deschide sub subsol, pe toată lățimea */
-.privacy-panel { order: 3; flex-basis: 100%; text-align: left; font-size: 12px; color: var(--text); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.privacy-panel { align-self: stretch; text-align: left; font-size: 12px; color: var(--text); padding-top: var(--space-3); border-top: 1px solid var(--border); }
 .privacy-panel table { border-collapse: collapse; width: 100%; }
 .privacy-panel th, .privacy-panel td { text-align: left; vertical-align: top; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--border); font-weight: 400; }
 .privacy-panel th { font-weight: 600; width: 32%; }
@@ -1046,12 +1050,6 @@ body:not(.has-receiver) .privacy-panel .if-receiver, body.has-receiver .privacy-
     font-family: 'Geist Mono', ui-monospace, monospace;
     font-weight: 500;
     color: var(--text-muted);
-}
-
-.footer-brand {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
 }
 
 .footer-logo-link {
@@ -1708,11 +1706,10 @@ div.card-actions {
         grid-column: 1 / -1;
     }
 
-    .app-footer {
-        flex-direction: column;
-        gap: var(--space-2);
-    }
-    .footer-privacy-btn { margin: 0; }
+    /* telefon: tot pe un rând, cu spații mai mici */
+    .app-footer { padding-inline: 0; }
+    .footer-row { gap: var(--space-2); }
+    .footer-logo { width: 48px; height: 29px; }
 
     .total-row-final > span:last-child {
         font-size: 16px;

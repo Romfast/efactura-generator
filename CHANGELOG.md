@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-89 - 19.12.2026
+
+### Changed
+- Subsol pe un singur rând, pe desktop și pe telefon: logo Romfast, versiune, „Date și confidențialitate”, „Aplicații online”. Fără linia punctată sub logo. Tabelul „Date și confidențialitate” se deschide dedesubt, ca până acum.
+
 ## 0.9-beta-88 - 19.12.2026
 
 ### Changed
