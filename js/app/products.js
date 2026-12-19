@@ -4,7 +4,7 @@
 
 import { tx, req, getAll, uuid, broadcast } from './db.js?v=0.9-beta-76';
 import { prodKey, fold, priceHistory, proposedPrice, formCustomerKey } from './adresar.js?v=0.9-beta-76';
-import { esc } from './ui.js?v=0.9-beta-70';
+import { esc } from './ui.js?v=0.9-beta-90';
 import { Big, formatDp, parseStrict } from '../numeric.js?v=0.9-beta-70';
 
 const toast = (...a) => window.showToast?.(...a);
@@ -219,7 +219,7 @@ export function initProducts(nav = {}) {
     _nav = nav;
     _sec = buildList();
     _card = buildCard();
-    (document.getElementById('app-client') || document.getElementById('app-list') || document.getElementById('app-crumb')).after(_sec, _card);
+    (document.getElementById('app-client') || document.getElementById('app-list') || document.getElementById('page-bar')).after(_sec, _card);
 }
 
 export async function showProducts() {

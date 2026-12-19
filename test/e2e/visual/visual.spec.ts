@@ -50,6 +50,22 @@ async function eurWithBnr(page: any) {
 // Ruleaza la fel pe orice calculator (Windows/Linux). Ceas inghetat (15.03.2026), viewport 1280x900.
 
 test.describe('formular', () => {
+  test('antet scund, unelte pe randul breadcrumb (beta-90)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await shot(page, 'antet-unelte');
+  });
+  test('lista Facturi: unelte langa breadcrumb (beta-90)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('#app-crumb').getByRole('link', { name: 'Facturi' }).click();
+    await page.locator('#app-list').waitFor();
+    await shot(page, 'antet-unelte-lista');
+  });
+  test('subsol la stanga (beta-90)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('.app-footer').scrollIntoViewIfNeeded();
+    await shot(page.locator('.app-footer'), 'subsol');
+  });
+
   test('formular gol', async ({ page, context }) => {
     await openStable(page, context);
     await shot(page, 'formular-gol', { fullPage: true });
@@ -327,6 +343,22 @@ test.describe('previzualizare tiparire', () => {
 
 test.describe('mobil 390x844', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test('antet scund, unelte pe randul breadcrumb (beta-90)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await shot(page, 'mobil-antet-unelte');
+  });
+  test('lista Facturi: unelte langa breadcrumb (beta-90)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('#app-crumb').getByRole('link', { name: 'Facturi' }).click();
+    await page.locator('#app-list').waitFor();
+    await shot(page, 'mobil-antet-unelte-lista');
+  });
+  test('subsol la stanga (beta-90)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('.app-footer').scrollIntoViewIfNeeded();
+    await shot(page.locator('.app-footer'), 'mobil-subsol');
+  });
+
 
   test('curs BNR automat: pasul Document in EUR (mobil 390)', async ({ page, context }) => {
     await mockBnr(page);
@@ -415,6 +447,22 @@ test.describe('mobil 390x844', () => {
 // (✕ peste săgeată, erori nevăzute, TVA rămas Neplătitor după „Caută”, titlu fix la derulare).
 test.describe('mobil 412x915', () => {
   test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
+  test('antet scund, unelte pe randul breadcrumb (beta-90)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await shot(page, 'mobil412-antet-unelte');
+  });
+  test('lista Facturi: unelte langa breadcrumb (beta-90)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('#app-crumb').getByRole('link', { name: 'Facturi' }).click();
+    await page.locator('#app-list').waitFor();
+    await shot(page, 'mobil412-antet-unelte-lista');
+  });
+  test('subsol la stanga (beta-90)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('.app-footer').scrollIntoViewIfNeeded();
+    await shot(page.locator('.app-footer'), 'mobil412-subsol');
+  });
+
   const CIF = { found: true, cui: 1879855, denumire: 'ROMFAST SRL', nrRegCom: 'J13/626/1991', tvaActiv: true,
     strada: 'Bld. Mamaia 17', adresa: 'BLD. MAMAIA 17, CONSTANTA', oras: 'CONSTANTA', judetCod: 'RO-CT', codPostal: '900000' };
 

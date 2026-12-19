@@ -112,7 +112,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     // Memorie, ciornă, backup (js/app/). Dacă modulul nu pornește, editorul merge ca până acum.
-    import('./app/index.js?v=0.9-beta-87').catch(err => { window.efacturaAppFailed = true; console.warn('[app] modulul nou nu a pornit:', err); });
+    import('./app/index.js?v=0.9-beta-90').catch(err => { window.efacturaAppFailed = true; console.warn('[app] modulul nou nu a pornit:', err); });
 });
 
 // Initialize event listeners for existing line items

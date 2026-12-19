@@ -7,10 +7,10 @@ localOnly(test);
 // Antet: butoane, incarcare fisiere (buton, Ctrl+O, ZIP, drag-and-drop), linkuri, scurtaturi.
 
 test.describe('antet: incarcare fisiere', () => {
-  test('buton "Alege Fisier XML / ZIP": deschide selectorul de fisiere; fisierul ales populeaza formularul', async ({ page }) => {
+  test('buton "Deschide XML": deschide selectorul de fisiere; fisierul ales populeaza formularul', async ({ page }) => {
     await openApp(page);
     const chooser = page.waitForEvent('filechooser');
-    await page.getByRole('button', { name: 'Alege Fișier XML / ZIP' }).click();
+    await page.getByRole('button', { name: 'Deschide XML' }).click();
     const fc = await chooser;
     expect(fc.isMultiple()).toBe(true);
     await fc.setFiles(fx('factura-baza.xml'));

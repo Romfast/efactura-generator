@@ -8,13 +8,13 @@
 // ponytail: sub ~5.000 de facturi e instant; peste, cursor pe indexul issueDate.
 
 import { tx, req, getAll, broadcast, tomb, untomb } from './db.js?v=0.9-beta-76';
-import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-76';
-import { removeBand, esc } from './ui.js?v=0.9-beta-70';
+import { readDraft, applyDraft, pauseDraft } from './draft.js?v=0.9-beta-90';
+import { removeBand, esc } from './ui.js?v=0.9-beta-90';
 import { Big, format2 } from '../numeric.js?v=0.9-beta-70';
-import { payStates, isStorno, toggleSpv, openPay } from './payments.js?v=0.9-beta-76';
-import { repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-76';
-import { resolveConflict } from './sync.js?v=0.9-beta-76';
-import { importFiles, showImportReport, exportZip } from './transfer.js?v=0.9-beta-76';
+import { payStates, isStorno, toggleSpv, openPay } from './payments.js?v=0.9-beta-90';
+import { repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-90';
+import { resolveConflict } from './sync.js?v=0.9-beta-90';
+import { importFiles, showImportReport, exportZip } from './transfer.js?v=0.9-beta-90';
 
 const api = () => window.efacturaApi;
 const toast = (...a) => window.showToast?.(...a);
@@ -441,7 +441,7 @@ function build() {
 </table>
 <p class="list-empty" id="list-empty" hidden></p>`;
     // sub benzi (ui.js le pune imediat după antet, deci rămân deasupra listei și când apar mai târziu)
-    (document.getElementById('app-bands') || document.getElementById('app-crumb') || document.querySelector('.container > .header')).after(sec);
+    (document.getElementById('app-bands') || document.getElementById('page-bar') || document.querySelector('.container > .header')).after(sec);
 
     ['#list-q', '#list-from', '#list-to'].forEach(s => sec.querySelector(s).addEventListener('input', render));
     ['#list-period', '#list-client'].forEach(s => sec.querySelector(s).addEventListener('change', render));

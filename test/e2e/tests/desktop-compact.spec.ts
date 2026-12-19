@@ -40,9 +40,10 @@ test.describe('actiuni sub total', () => {
     await box.getByRole('button', { name: /Tipărește \/ PDF/ }).click();
     await expect(box.getByRole('menuitem', { name: 'Descarcă PDF' })).toBeVisible();
     await page.keyboard.press('Escape');
-    const head = page.locator('.header .button-group .button');
+    // beta-90: uneltele stau pe rândul breadcrumb, nu în antet (schimbat cu acordul lui Marius, 19.12.2026)
+    const head = page.locator('.page-tools .page-tool');
     await expect(head).toHaveCount(3);
-    for (const [i, n] of ['Alege Fișier XML / ZIP', 'Factură Nouă', 'Stornează'].entries()) await expect(head.nth(i)).toHaveAccessibleName(n);
+    for (const [i, n] of ['Deschide XML', 'Factură Nouă', 'Stornează'].entries()) await expect(head.nth(i)).toHaveAccessibleName(n);
     // Recalculeaza sta la defalcarea TVA, nu printre actiuni
     await page.locator('#vatBreakdown > h3').click();
     await expect(page.locator('#vatBreakdown').getByRole('button', { name: 'Recalculează Totaluri' })).toBeVisible();
@@ -138,10 +139,10 @@ test.describe('antet pe telefon', () => {
   test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
   test('cele trei butoane stau pe un rand si incap in ecran', async ({ page }) => {
     await openApp(page);
-    const boxes = await page.locator('.header .button-group .button').evaluateAll(b => b.map(e => e.getBoundingClientRect().toJSON()));
+    const boxes = await page.locator('.page-tools .page-tool').evaluateAll(b => b.map(e => e.getBoundingClientRect().toJSON()));
     expect(boxes).toHaveLength(3);
     expect(new Set(boxes.map((b: DOMRect) => Math.round(b.top))).size).toBe(1);
     for (const b of boxes) expect(b.right).toBeLessThanOrEqual(412);
-    await expect(page.locator('.header .button-group .button').first()).toHaveAccessibleName('Deschide XML');
+    await expect(page.locator('.page-tools .page-tool').first()).toHaveAccessibleName('Deschide XML');
   });
 });

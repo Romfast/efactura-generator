@@ -9,7 +9,7 @@ import JSZip from '../vendor/jszip.mjs';
 import { tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, customerKeyOf, uuid, broadcast, dupKey } from './db.js?v=0.9-beta-76';
 import { supplierCui, download } from './backup.js?v=0.9-beta-76';
 import { refreshAdresar } from './adresar.js?v=0.9-beta-76';
-import { esc } from './ui.js?v=0.9-beta-70';
+import { esc } from './ui.js?v=0.9-beta-90';
 import { Big } from '../numeric.js?v=0.9-beta-70';
 
 const UBL = { Invoice: 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2', CreditNote: 'urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2' };

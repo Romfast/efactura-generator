@@ -5,7 +5,7 @@
 // Modul multi-fișier (bulk) nu are ciornă. La pornire, dacă există ciornă: banda cu Continuă / Renunță.
 
 import { getMeta, setMeta, delMeta } from './db.js?v=0.9-beta-76';
-import { band, removeBand, whenText } from './ui.js?v=0.9-beta-70';
+import { band, removeBand, whenText } from './ui.js?v=0.9-beta-90';
 
 const DELAY = 1000;
 let _owner = false;

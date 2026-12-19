@@ -4,7 +4,7 @@
 
 import { tx, req } from './db.js?v=0.9-beta-76';
 import { download } from './backup.js?v=0.9-beta-76';
-import { esc } from './ui.js?v=0.9-beta-70';
+import { esc } from './ui.js?v=0.9-beta-90';
 import { Big, format2 } from '../numeric.js?v=0.9-beta-70';
 
 let _root = null;

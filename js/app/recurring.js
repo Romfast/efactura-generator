@@ -3,8 +3,8 @@
 // day null = ziua facturii (se fixează la salvare). Factura emisă preia regula (lanț), cea veche o pierde.
 
 import { tx, req, getAll, getMeta, setMeta, broadcast } from './db.js?v=0.9-beta-76';
-import { band, removeBand, esc } from './ui.js?v=0.9-beta-70';
-import { payStates, isStorno, isoDate } from './payments.js?v=0.9-beta-76';
+import { band, removeBand, esc } from './ui.js?v=0.9-beta-90';
+import { payStates, isStorno, isoDate } from './payments.js?v=0.9-beta-90';
 import { Big, format2 } from '../numeric.js?v=0.9-beta-70';
 
 const SNOOZE_MS = 24 * 3600 * 1000;

@@ -15,7 +15,7 @@
 import { tx, req, getMeta, setMeta, broadcast, count, dupKey } from './db.js?v=0.9-beta-76';
 import { buildBackup, readBackup, restore, supplierCui, device, mergeSettings, download } from './backup.js?v=0.9-beta-76';
 import { prodKey } from './adresar.js?v=0.9-beta-76';
-import { whenText, esc } from './ui.js?v=0.9-beta-70';
+import { whenText, esc } from './ui.js?v=0.9-beta-90';
 
 const KEEP = 30;            // versiuni păstrate pe dispozitiv, în folder
 const SNAPS = 10;           // copii locale (fără folder)

@@ -5,9 +5,9 @@
 // facturile în valută fără TVA în RON nu intră în totaluri și se numără separat.
 
 import { getAll } from './db.js?v=0.9-beta-76';
-import { esc } from './ui.js?v=0.9-beta-70';
+import { esc } from './ui.js?v=0.9-beta-90';
 import { Big, format2 } from '../numeric.js?v=0.9-beta-70';
-import { payStates, isStorno } from './payments.js?v=0.9-beta-76';
+import { payStates, isStorno } from './payments.js?v=0.9-beta-90';
 
 const pad = (n) => String(n).padStart(2, '0');
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -311,7 +311,7 @@ function build() {
         <ol class="rep-top-list" id="rep-top-list"></ol>
     </div>
 </div>`;
-    (document.getElementById('app-bands') || document.getElementById('app-crumb') || document.querySelector('.container > .header')).after(sec);
+    (document.getElementById('app-bands') || document.getElementById('page-bar') || document.querySelector('.container > .header')).after(sec);
     sec.querySelector('#rep-period').addEventListener('change', refreshReports);
     ['#rep-from', '#rep-to'].forEach(s => sec.querySelector(s).addEventListener('input', refreshReports));
     sec.querySelector('#btnRepPrint').addEventListener('click', printReport);

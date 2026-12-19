@@ -30,6 +30,9 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 412, height: 915 }, { w
     // nimic nu iese din ecran și niciun text nu se rupe pe două rânduri
     expect(boxes[3].x + boxes[3].width).toBeLessThanOrEqual(vp.width);
     expect(boxes[0].x).toBeGreaterThanOrEqual(0);
+    // rândul pornește din stânga (beta-90), aliniat cu formularul, nu centrat
+    const form = (await page.locator('.container').boundingBox())!;
+    expect(boxes[0].x - form.x, 'logo-ul nu e în stânga').toBeLessThan(40);
     for (const b of boxes.slice(1)) expect(b.height).toBeLessThan(24);
   });
 }

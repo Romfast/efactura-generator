@@ -7,7 +7,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' blob:">
     <title>Editor Factură Electronică</title>
     <link rel="stylesheet" href="./js/vendor/pikaday.min.css">
-    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-89">
+    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-90">
     <link rel="shortcut icon" href="./favicon.ico" type="image/x-icon" />
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
@@ -25,15 +25,17 @@
                     <div class="app-author">Romfast SRL</div>
                 </div>
             </div>
-            <div class="button-group">
-                <input type="file" id="fileInput" class="file-input" accept=".xml,.zip,application/zip,application/x-zip-compressed" multiple>
-                <button data-click="openFilePicker()" class="button"><span class="d-only">Alege Fișier XML / ZIP</span><span class="m-only">Deschide XML</span></button>
-                <button data-click="window.newInvoice()" class="button" title="Factură nouă goală, cu numărul următor (⚙ lângă număr = numerotare)">Factură Nouă</button>
-                <button data-click="stornoCurrent()" class="button button-danger">Stornează</button>
-            </div>
         </div>
 
-        <nav id="app-crumb" class="app-crumb" aria-label="Unde sunteți" hidden></nav>
+        <div id="page-bar" class="page-bar">
+            <nav id="app-crumb" class="app-crumb" aria-label="Unde sunteți" hidden></nav>
+            <div class="page-tools">
+                <input type="file" id="fileInput" class="file-input" accept=".xml,.zip,application/zip,application/x-zip-compressed" multiple>
+                <button type="button" data-click="openFilePicker()" class="page-tool" title="Deschide un fișier XML sau ZIP (Ctrl+O)"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg><span>Deschide XML</span></button>
+                <button type="button" data-click="window.newInvoice()" class="page-tool" title="Factură nouă goală, cu numărul următor (⚙ lângă număr = numerotare)"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M12 12v6M9 15h6"/></svg><span>Factură Nouă</span></button>
+                <button type="button" data-click="stornoCurrent()" class="page-tool page-tool-danger" title="Stornează factura din editor"><svg class="tool-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8M3 3v5h5"/></svg><span>Stornează</span></button>
+            </div>
+        </div>
 
         <nav class="m-steps" aria-label="Pașii facturii">
             <button type="button" data-m-goto="1" data-label="Document" aria-label="Pasul 1: Document"></button>
@@ -407,7 +409,7 @@
                 <a href="https://romfast.ro" target="_blank" rel="noopener" class="footer-logo-link" title="romfast.ro">
                     <img src="./assets/romfast_logo.png" alt="Romfast" class="footer-logo">
                 </a>
-                <span id="app-version">v0.9-beta-89</span>
+                <span id="app-version">v0.9-beta-90</span>
                 <button type="button" class="footer-privacy-btn" aria-expanded="false" aria-controls="privacyPanel">Date și confidențialitate</button>
                 <a href="https://romfast.ro/menu/aplicatii-online.html" target="_blank" rel="noopener">Aplicații online</a>
             </div>
@@ -428,7 +430,7 @@
     </div>
 
     <script src="./js/vendor/pikaday.min.js"></script>
-    <script type="module" src="./js/script.js?v=0.9-beta-88"></script> 
+    <script type="module" src="./js/script.js?v=0.9-beta-90"></script> 
 
 
 </body>

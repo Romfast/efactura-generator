@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9-beta-90 - 19.12.2026
+
+### Changed
+- Antet mai scund: rămân doar ☰, logo și „Editor eFactura”. Deschide XML, Factură Nouă și Stornează trec pe rândul cu „Facturi › număr”, în dreapta, ca unelte cu iconiță deasupra și text dedesubt (ca Salvează / XML / PDF). Pe calculator butonul de deschidere se numește acum tot „Deschide XML”. În lista Facturi: Deschide XML și Factură Nouă, lângă „← număr”.
+- Subsolul pornește din stânga, aliniat cu formularul.
+
 ## 0.9-beta-89 - 19.12.2026
 
 ### Changed

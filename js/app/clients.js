@@ -3,7 +3,7 @@
 
 import { tx, req, getAll, customerKeyOf, broadcast } from './db.js?v=0.9-beta-76';
 import { CUSTOMER_FIELDS, clientKeys, fold, fillCustomer } from './adresar.js?v=0.9-beta-76';
-import { esc } from './ui.js?v=0.9-beta-70';
+import { esc } from './ui.js?v=0.9-beta-90';
 import { Big, format2 } from '../numeric.js?v=0.9-beta-70';
 
 const api = () => window.efacturaApi;
@@ -260,7 +260,7 @@ export function initClients(nav) {
     _nav = nav;
     _list = buildList();
     _card = buildCard();
-    const anchor = document.getElementById('app-list') || document.getElementById('app-bands') || document.getElementById('app-crumb');
+    const anchor = document.getElementById('app-list') || document.getElementById('app-bands') || document.getElementById('page-bar');
     anchor.after(_list, _card);
     initClientSuggest();
 }

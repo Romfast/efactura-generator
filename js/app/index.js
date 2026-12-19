@@ -3,21 +3,21 @@
 // Legătura cu editorul: evenimentele efactura:xml-saved / efactura:invoice-loaded și window.efacturaApi.
 
 import { openDb, tx, req, getMeta, setMeta, invoiceFromXml, newInvoiceRecord, invoicesSince, broadcast, onBroadcast } from './db.js?v=0.9-beta-76';
-import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-76';
+import { startDraft, showDraftBand, cancelDraftTimer } from './draft.js?v=0.9-beta-90';
 import { buildBackup } from './backup.js?v=0.9-beta-76';
-import { initSync, openSyncDialog, syncStatus, ago } from './sync.js?v=0.9-beta-76';
+import { initSync, openSyncDialog, syncStatus, ago } from './sync.js?v=0.9-beta-90';
 import { initMenu, setHint, setDot, setCurrent } from './menu.js?v=0.9-beta-70';
-import { initList, showList, hideList, refreshList, openInvoice, okToReplace } from './list.js?v=0.9-beta-83';
-import { initReceived, showReceived, hideReceived } from './received.js?v=0.9-beta-76';
+import { initList, showList, hideList, refreshList, openInvoice, okToReplace } from './list.js?v=0.9-beta-90';
+import { initReceived, showReceived, hideReceived } from './received.js?v=0.9-beta-90';
 import { syncAdresar, backfillAdresar, refreshAdresar, fillCustomer } from './adresar.js?v=0.9-beta-76';
-import { initClients, showClients, showClient, hideClients, refreshClients } from './clients.js?v=0.9-beta-76';
-import { initProducts, showProducts, showProduct, hideProducts, refreshProducts, suggestProducts } from './products.js?v=0.9-beta-76';
-import { band, removeBand, daysSince, esc } from './ui.js?v=0.9-beta-70';
-import { payStateOf, toggleSpv, openPay } from './payments.js?v=0.9-beta-76';
-import { initRecurring, linkOnSave, afterSave, checkDue, repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-76';
+import { initClients, showClients, showClient, hideClients, refreshClients } from './clients.js?v=0.9-beta-90';
+import { initProducts, showProducts, showProduct, hideProducts, refreshProducts, suggestProducts } from './products.js?v=0.9-beta-90';
+import { band, removeBand, daysSince, esc } from './ui.js?v=0.9-beta-90';
+import { payStateOf, toggleSpv, openPay } from './payments.js?v=0.9-beta-90';
+import { initRecurring, linkOnSave, afterSave, checkDue, repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-90';
 import { format2 } from '../numeric.js?v=0.9-beta-70';
 import { initPwa } from './pwa.js?v=0.9-beta-87';
-import { initReports, showReports, hideReports, refreshReports } from './reports.js?v=0.9-beta-78';
+import { initReports, showReports, hideReports, refreshReports } from './reports.js?v=0.9-beta-90';
 
 const BACKUP_DAYS = 7;
 const SNOOZE_MS = 24 * 3600 * 1000;
@@ -120,7 +120,7 @@ async function renderState() {
         box.id = 'app-state';
         box.className = 'app-state';
         box.hidden = true;
-        document.getElementById('app-crumb')?.after(box);
+        document.getElementById('page-bar')?.after(box);
         box.addEventListener('click', async (e) => {
             const t = e.target.closest('.app-tile');
             if (!t) return;

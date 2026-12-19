@@ -7,7 +7,7 @@ function host() {
         h = document.createElement('div');
         h.id = 'app-bands';
         h.className = 'app-bands';
-        const header = document.getElementById('app-crumb') || document.querySelector('.container > .header');
+        const header = document.getElementById('page-bar') || document.querySelector('.container > .header');
         header ? header.after(h) : document.querySelector('.container')?.prepend(h);
     }
     return h;
