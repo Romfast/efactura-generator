@@ -66,10 +66,7 @@ Plan: `docs/plan-aplicatie-portabila.md`, machete: https://claude.ai/artifact/N5
 
 ## Idei amânate (fără cerere reală)
 
-- [ ] **E2b Arhiva SPV** (amânat 17.12.2026 de Marius): importul manual de zip-uri SPV nu folosește nimănui, utilizatorul nu le descarcă de mână. Util doar cu descărcare automată din SPV, care cere server (vezi `docs/analiza-server-spv.md`, nu prin Romfast). Planul și macheta rămân: `docs/plan-e2b-arhiva-spv.md`.
 - [ ] Diferențe XML original vs editat (A15)
-- [ ] Tipărire în engleză pentru clienți străini (A17)
-- [ ] Import din CSV / SmartBill / Saga (A21)
 - [ ] Verificare semnătură XML, doar citire (A7)
 
 ## Calitate
