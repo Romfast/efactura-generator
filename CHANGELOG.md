@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-88 - 19.12.2026
+
+### Changed
+- Cod (`docs/plan-script-split.md`, pașii 5–7, planul încheiat), fără schimbări de comportament: `state.js` (starea comună `S`: factura, totalurile din XML, fișierul original, „nesalvat”), `form.js` (articole, reduceri, rânduri TVA, plată, totaluri, TVA inclus, curs, Stornează, validare), `xml-read.js` (`parseXML`, `populate*`), `files.js` (un fișier / ZIP / mai multe, bara laterală, drag & drop), `new-invoice.js` (Factură Nouă, numerotare, an nou, profil furnizor), `suggest.js` (sugestii din catalog). Importuri într-o singură direcție: niciun modul nu importă din `script.js`. script.js: 3.595 → 860 linii (5.539 la început).
+
 ## 0.9-beta-87 - 19.12.2026
 
 ### Changed

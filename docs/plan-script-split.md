@@ -30,10 +30,10 @@ Rămâne în `script.js` (~900): pornirea, `initializeUI`, Salvează / Genereaz�
 2. ✅ beta-87. `dom.js` primește `_runInlineAction` + `handleError`; instanța `formatter`.
 3. ✅ beta-87. `br-panel.js` — depinde doar de totals.
 4. ✅ beta-87. `xml-write.js` — fără stare; cel mai mare câștig la cel mai mic risc.
-5a. `state.js` — redenumiri mecanice (~65) întâi pe loc în `script.js`.
-5b. `form.js` — mutare întreagă, nu pe bucăți. Risc mediu.
-6. `xml-read.js`. Risc mediu.
-7. `files.js`, `new-invoice.js`, `suggest.js` — frunze, câte unul.
+5a. ✅ beta-88. `state.js` — redenumiri mecanice (~65) întâi pe loc în `script.js`.
+5b. ✅ beta-88. `form.js` — mutare întreagă, nu pe bucăți. Risc mediu.
+6. ✅ beta-88. `xml-read.js`. Risc mediu.
+7. ✅ beta-88. `files.js`, `new-invoice.js`, `suggest.js` — frunze, câte unul.
 
 Se poate opri după pasul 6: grosul câștigului e deja luat.
 
