@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-85 - 19.12.2026
+
+### Changed
+- Cod: din `js/script.js` (5.539 → 5.056 linii) mutate în module separate, fără schimbări de comportament: `dates.js` (datele zz.ll.aaaa, calendarul), `locations.js` (țară / județ / sector), `identifications.js` (identificatorii pe articol), `dom.js` (notificările și escapeHtml). Scoase importurile nefolosite și blocul `module.exports` (cod mort într-un modul ES).
+
 ## 0.9-beta-84 - 19.12.2026
 
 ### Added

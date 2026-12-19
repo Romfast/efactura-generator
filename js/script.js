@@ -1,21 +1,25 @@
 import { InvoiceFormatter } from './formatter.js?v=0.9-beta-70';
 import {
     Big, parseStrict, parseStrictOr, formatRaw, format2, formatDp,
-    setRaw, getRaw, markDirty, DP_QTY, DP_PRICE, DP_RATE, lineTotal as numericLineTotal, wireDatasetRaw, withinTolerance
+    setRaw, getRaw, markDirty, DP_QTY, DP_PRICE, DP_RATE, wireDatasetRaw
 } from './numeric.js?v=0.9-beta-70';
-import { getJSON, setJSON, cacheGet, cacheSet } from './storage.js?v=0.9-beta-76';
+import { getJSON, setJSON } from './storage.js?v=0.9-beta-76';
 import JSZip from './vendor/jszip.mjs';
 import { validateCIF } from './validation/cif.js?v=0.9-beta-70';
 import { validateIBAN } from './validation/iban.js?v=0.9-beta-70';
 import { runBRRules } from './validation/br-ro.js?v=0.9-beta-75';
 import { probeReceiver, sendErrorsTo, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-74';
 import { bnrFill, bnrCurrencyChanged, bnrTaxCurrencyTyped, bnrMarkManual } from './bnr.js?v=0.9-beta-77';
-import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-76';
+import { catalogAdd, catalogSearch } from './catalog.js?v=0.9-beta-76';
 import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-79';
 import { _seqRead, _seqWrite, _seqAdvanceIfUsed, _seqFormat } from './numbering.js?v=0.9-beta-81';
 import { XML_NAMESPACES, VAT_TYPES, INVOICE_TYPES, PAYMENT_MEANS_CODES, VAT_EXEMPTION_CODES, UNIT_CODES, ISO_3166_1_CODES, ROMANIAN_COUNTY_CODES, CHARGE_REASON_CODES, ALLOWANCE_REASON_CODES, IDENTIFICATION_TYPES } from './codes.js?v=0.9-beta-80';
 import { getXMLValue, setXMLValue, createXMLElement, formatXML, creditNoteToInvoiceDoc, finalXMLDoc, serializeXML } from './xml.js?v=0.9-beta-80';
 import { showXmlDiff } from './xmldiff.js?v=0.9-beta-84';
+import { showToast, _escapeHtml } from './dom.js?v=0.9-beta-85';
+import { formatDateToRomanian, parseRomanianDate, createDatePicker, validateDateInput, restrictDateInput } from './dates.js?v=0.9-beta-85';
+import { initializeLocationSelectors, bucharestSector } from './locations.js?v=0.9-beta-85';
+import { parseIdentifications, saveIdentificationsToXML } from './identifications.js?v=0.9-beta-85';
 
 const formatter = new InvoiceFormatter()
 
@@ -1133,245 +1137,6 @@ function handleError(error, message) {
     alert(`${message}\nVă rugăm să verificați consola pentru detalii.`);
 }
 
-function formatDateToRomanian(date) {
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const year = date.getFullYear();
-    return `${day}.${month}.${year}`;
-}
-
-function parseRomanianDate(dateStr) {
-    const [day, month, year] = dateStr.split('.');
-    return `${year}-${month}-${day}`;
-}
-
-function createDatePicker(input, button) {
-    const picker = new Pikaday({
-        field: input,
-        trigger: button,
-        format: 'DD.MM.YYYY',
-        // fără moment.js Pikaday citește data cu Date.parse (lună.zi) și inversa 05.11 în 11.05
-        parse: (str) => {
-            const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec((str || '').trim());
-            if (!m) return null;
-            const d = new Date(+m[3], +m[2] - 1, +m[1]);
-            // data imposibilă (31.02) nu se normalizează tacit; câmpul rămâne și e marcat invalid
-            return (d.getMonth() === +m[2] - 1 && d.getDate() === +m[1]) ? d : null;
-        },
-        toString: (date) => formatDateToRomanian(date),
-        i18n: {
-            previousMonth: 'Luna anterioară',
-            nextMonth: 'Luna următoare',
-            months: ['Ianuarie', 'Februarie', 'Martie', 'Aprilie', 'Mai', 'Iunie', 'Iulie', 'August', 'Septembrie', 'Octombrie', 'Noiembrie', 'Decembrie'],
-            weekdays: ['Duminică', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă'],
-            weekdaysShort: ['Dum', 'Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm']
-        },
-        firstDay: 1,
-        onSelect: function(date) {
-            input.value = formatDateToRomanian(date);
-            validateDateInput(input);
-            if (input.name === 'deliveryDate' || input.name === 'dueDate') _updateBRPanel();
-        }
-    });
-    return picker;
-}
-
-function validateDateInput(input) {
-    const value = input.value;
-
-    // Câmp gol = valid (regula "required" e tratată separat în validateForm).
-    if (value === '') {
-        input.classList.remove('invalid');
-        return true;
-    }
-
-    const regex = /^(\d{2})\.(\d{2})\.(\d{4})$/;
-    const match = value.match(regex);
-
-    if (match) {
-        const day = parseInt(match[1]);
-        const month = parseInt(match[2]);
-        const year = parseInt(match[3]);
-
-        const date = new Date(year, month - 1, day);
-        if (date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day) {
-            input.classList.remove('invalid');
-            return true;
-        }
-    }
-
-    input.classList.add('invalid');
-    return false;
-}
-
-function restrictDateInput(input) {
-    input.addEventListener('input', function(e) {
-        let value = e.target.value;
-        
-        // Remove any non-digit characters except dots
-        value = value.replace(/[^\d.]/g, '');
-        
-        // Auto-add dots after day and month
-        if (value.length >= 2 && value.charAt(2) !== '.') {
-            value = value.slice(0, 2) + '.' + value.slice(2);
-        }
-        if (value.length >= 5 && value.charAt(5) !== '.') {
-            value = value.slice(0, 5) + '.' + value.slice(5);
-        }
-        
-        // Restrict to exactly 10 characters (dd.mm.yyyy)
-        value = value.slice(0, 10);
-        
-        e.target.value = value;
-    });
-
-    input.addEventListener('blur', function() {
-        validateDateInput(input);
-    });
-}
-
-function createCountryOptions() {
-    return Array.from(ISO_3166_1_CODES).map(code => 
-        `<option value="${code}" ${code === 'RO' ? 'selected' : ''}>${code}</option>`
-    ).join('');
-}
-
-function createCountyOptions() {
-    return Array.from(ROMANIAN_COUNTY_CODES).map(code => {
-        const label = code.replace('RO-', '');
-        const counties = {
-            'AB': 'Alba', 'AR': 'Arad', 'AG': 'Argeș', 'BC': 'Bacău', 'BH': 'Bihor', 
-            'BN': 'Bistrița-Năsăud', 'BT': 'Botoșani', 'BV': 'Brașov', 'BR': 'Brăila', 
-            'B': 'București', 'BZ': 'Buzău', 'CS': 'Caraș-Severin', 'CL': 'Călărași', 
-            'CJ': 'Cluj', 'CT': 'Constanța', 'CV': 'Covasna', 'DB': 'Dâmbovița', 
-            'DJ': 'Dolj', 'GL': 'Galați', 'GR': 'Giurgiu', 'GJ': 'Gorj', 'HR': 'Harghita', 
-            'HD': 'Hunedoara', 'IL': 'Ialomița', 'IS': 'Iași', 'IF': 'Ilfov', 
-            'MM': 'Maramureș', 'MH': 'Mehedinți', 'MS': 'Mureș', 'NT': 'Neamț', 
-            'OT': 'Olt', 'PH': 'Prahova', 'SM': 'Satu Mare', 'SJ': 'Sălaj', 
-            'SB': 'Sibiu', 'SV': 'Suceava', 'TR': 'Teleorman', 'TM': 'Timiș', 
-            'TL': 'Tulcea', 'VS': 'Vaslui', 'VL': 'Vâlcea', 'VN': 'Vrancea'
-        };
-        return `<option value="${code}">${counties[label] || label} (${label})</option>`;
-    }).join('');
-}
-
-function initializeLocationSelectors() {
-    // Replace country inputs with selects for both supplier and customer
-    ['supplier', 'customer', 'delivery'].forEach(party => {
-        const isDelivery = party === 'delivery';
-        const countryInput = document.querySelector(`[name="${party}Country"]`);
-        if (countryInput) {
-            const select = document.createElement('select');
-            select.className = 'form-input';
-            select.name = countryInput.name;
-            select.innerHTML = (isDelivery ? '<option value=""></option>' : '') + createCountryOptions();
-            select.value = countryInput.dataset.xmlValue || countryInput.value || (isDelivery ? '' : 'RO');
-            countryInput.parentNode?.replaceChild(select, countryInput);
-        }
-
-        const countyInput = document.querySelector(`[name="${party}CountrySubentity"]`);
-        if (countyInput) {
-            const select = document.createElement('select');
-            select.className = 'form-input';
-            select.name = countyInput.name;
-            select.innerHTML = (isDelivery ? '<option value=""></option>' : '') + createCountyOptions();
-            select.value = countyInput.dataset.xmlValue || countyInput.value || '';
-            countyInput.parentNode?.replaceChild(select, countyInput);
-        }
-    });
-
-    // Initialize location handlers for both parties
-    setupPartyLocationHandlers('supplier');
-    setupPartyLocationHandlers('customer');
-    setupPartyLocationHandlers('delivery');
-}
-
-function updateCountyVisibility(countrySelect, countySelect) {
-    if (!countrySelect || !countySelect) return;
-    const showCounty = countrySelect.value === 'RO';
-    countySelect.style.display = showCounty ? 'block' : 'none';
-    countySelect.required = showCounty;
-    // livrare în afara RO: subdiviziunea ISO 3166-2 se scrie ca text (BR-RO-211)
-    const other = countySelect.name === 'deliveryCountrySubentity' ? document.querySelector('[name="deliverySubdivision"]') : null;
-    const showOther = !!other && !!countrySelect.value && !showCounty;
-    if (other) other.style.display = showOther ? 'block' : 'none';
-    // fără niciun câmp vizibil, eticheta „Județ” nu rămâne singură
-    const group = countySelect.closest('.form-group');
-    if (group) {
-        group.style.display = (showCounty || showOther) ? '' : 'none';
-        group.toggleAttribute('data-no-county', !(showCounty || showOther)); // pe mobil Orașul ia rândul întreg
-    }
-}
-
-// București: orașul e întotdeauna SECTOR1..SECTOR6 (CIUS-RO), nu ce dă ANAF/XML-ul
-// ("BUCURESTI SECTORUL 1", "Sector 1 Mun. București", "Sec. 1"...). Fallback: codul
-// poștal bucureștean 0Sxxxx, unde S = sectorul.
-function bucharestSector(...texts) {
-    for (const t of texts) {
-        const m = String(t || '').match(/SEC(?:TOR(?:UL)?)?\.?\s*([1-6])(?!\d)/i);
-        if (m) return `SECTOR${m[1]}`;
-    }
-    for (const t of texts) {
-        const m = String(t || '').trim().match(/^0([1-6])\d{4}$/);
-        if (m) return `SECTOR${m[1]}`;
-    }
-    return '';
-}
-
-function setupPartyLocationHandlers(party) {
-    const countrySelect = document.querySelector(`[name="${party}Country"]`);
-    const countySelect = document.querySelector(`[name="${party}CountrySubentity"]`);
-    const cityContainer = document.querySelector(`[name="${party}City"]`)?.parentNode;
-
-    if (!countrySelect || !countySelect || !cityContainer) return;
-
-    const handleLocationChange = () => {
-        const isBucharest = countrySelect.value === 'RO' && countySelect.value === 'RO-B';
-        const currentElement = cityContainer.querySelector('input, select');
-        const isCurrentlySector = currentElement.tagName.toLowerCase() === 'select';
-
-        if (isBucharest && !isCurrentlySector) {
-            const sectorSelect = document.createElement('select');
-            sectorSelect.className = 'form-input';
-            sectorSelect.name = `${party}City`;
-            sectorSelect.innerHTML = `
-                <option value="">Selectați sectorul</option>
-                <option value="SECTOR1">Sectorul 1</option>
-                <option value="SECTOR2">Sectorul 2</option>
-                <option value="SECTOR3">Sectorul 3</option>
-                <option value="SECTOR4">Sectorul 4</option>
-                <option value="SECTOR5">Sectorul 5</option>
-                <option value="SECTOR6">Sectorul 6</option>
-            `;
-
-            // Try to preserve any existing sector value
-            const sector = bucharestSector(currentElement.value);
-            if (sector) sectorSelect.value = sector;
-
-            cityContainer.replaceChild(sectorSelect, currentElement);
-        } else if (!isBucharest && isCurrentlySector) {
-            const cityInput = document.createElement('input');
-            cityInput.type = 'text';
-            cityInput.className = 'form-input';
-            cityInput.name = `${party}City`;
-            cityInput.value = '';
-            cityContainer.replaceChild(cityInput, currentElement);
-        }
-    };
-
-    // Set up event listeners
-    countrySelect.addEventListener('change', () => {
-        updateCountyVisibility(countrySelect, countySelect);
-        handleLocationChange();
-    });
-
-    countySelect.addEventListener('change', handleLocationChange);
-
-    // Initial setup
-    updateCountyVisibility(countrySelect, countySelect);
-    handleLocationChange();
-}
-
 // ============================================================================
 // PR-VALID-IDS (A9 + A10): Helpers validare CIF și IBAN pe blur.
 // Afișează eroare inline sub câmp: border --danger + bg --danger-soft +
@@ -1491,7 +1256,7 @@ function initializeUI() {
     const dateInputs = document.querySelectorAll('.date-input');
     dateInputs.forEach(input => {
         const button = input.parentElement.querySelector('.calendar-button');
-        createDatePicker(input, button);
+        createDatePicker(input, button, (el) => { if (el.name === 'deliveryDate' || el.name === 'dueDate') _updateBRPanel(); });
         restrictDateInput(input);
     });
 
@@ -3864,174 +3629,6 @@ function reindexHandlers(root, newIndex) {
 }
 
 
-function createIdentificationHTML(index, type, value = '', schemeId = '') {
-    const typeInfo = IDENTIFICATION_TYPES[type];
-    const id = `${type.toLowerCase()}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-    
-    if (type === 'COMMODITY') {
-        return `
-            <div class="identification-row" data-type="${type}" data-id="${id}">
-                <div class="identification-content">
-                    <select class="form-input scheme-select" name="scheme_${id}">
-                        ${typeInfo.schemes.map(scheme => 
-                            `<option value="${scheme.id}" ${scheme.id === schemeId ? 'selected' : ''}>
-                                ${scheme.name}
-                            </option>`
-                        ).join('')}
-                    </select>
-                    <input type="text" class="form-input" name="value_${id}" 
-                           value="${_escapeHtml(value)}" placeholder="${typeInfo.label}">
-                    <button type="button" class="button button-small button-danger delete-identification" 
-                            data-click="removeIdentification('${id}')">✕</button>
-                </div>
-            </div>`;
-    }
-    
-    return `
-        <div class="identification-row" data-type="${type}" data-id="${id}">
-            <div class="identification-content">
-                ${type === 'STANDARD' ? `<input type="hidden" name="scheme_${id}" value="0160">` : ''}
-                <input type="text" class="form-input" name="value_${id}" 
-                       value="${_escapeHtml(value)}" placeholder="${typeInfo.label}">
-                <button type="button" class="button button-small button-danger delete-identification" 
-                        data-click="removeIdentification('${id}')">✕</button>
-            </div>
-        </div>`;
-}
-
-window.addIdentification = function(lineItemIndex, type) {
-    const container = document.querySelector(`#identifications${lineItemIndex}`);
-    if (container) {
-        container.insertAdjacentHTML('beforeend', createIdentificationHTML(lineItemIndex, type));
-        validateIdentifications(lineItemIndex);
-    }
-}
-
-window.removeIdentification = function(id) {
-    const element = document.querySelector(`[data-id="${id}"]`);
-    if (element) {
-        const lineItem = element.closest('.line-item');
-        element.remove();
-        if (lineItem) {
-            validateIdentifications(parseInt(lineItem.dataset.index));
-        }
-    }
-};
-
-
-// Update XML parsing
-function parseIdentifications(itemElement, lineItemIndex) {
-    // console.log("Parsing identifications for line", lineItemIndex);
-
-    const container = document.querySelector(`#identifications${lineItemIndex}`);
-    if (!container) return;
-
-    const listContainer = container.querySelector('.identifications-list');
-    listContainer.innerHTML = '';
-
-    // Parse BuyersItemIdentification
-    const buyersId = itemElement.querySelector('cac\\:BuyersItemIdentification cbc\\:ID, BuyersItemIdentification ID');
-    if (buyersId) {
-        listContainer.insertAdjacentHTML('beforeend',
-            createIdentificationHTML(lineItemIndex, 'BUYERS', buyersId.textContent)
-        );
-    }
-
-    // Parse SellersItemIdentification
-    const sellersId = itemElement.querySelector('cac\\:SellersItemIdentification cbc\\:ID, SellersItemIdentification ID');
-    if (sellersId) {
-        listContainer.insertAdjacentHTML('beforeend',
-            createIdentificationHTML(lineItemIndex, 'SELLERS', sellersId.textContent)
-        );
-    }
-
-    // Parse StandardItemIdentification
-    const standardId = itemElement.querySelector('cac\\:StandardItemIdentification cbc\\:ID, StandardItemIdentification ID');
-    if (standardId) {
-        listContainer.insertAdjacentHTML('beforeend',
-            createIdentificationHTML(lineItemIndex, 'STANDARD', standardId.textContent)
-        );
-    }
-
-    // Parse CommodityClassifications
-    const commodityClassifications = itemElement.querySelectorAll('cac\\:CommodityClassification cbc\\:ItemClassificationCode, CommodityClassification ItemClassificationCode');
-    commodityClassifications.forEach(classification => {
-        const listId = classification.getAttribute('listID') || 'CV';
-        const code = classification.textContent;
-        if (code && listId) {
-            listContainer.insertAdjacentHTML('beforeend',
-                createIdentificationHTML(lineItemIndex, 'COMMODITY', code, listId)
-            );
-        }
-    });
-}
-
-// Update XML saving
-function saveIdentificationsToXML(xmlDoc, itemElement, lineItemIndex) {
-    const container = document.querySelector(`#identifications${lineItemIndex}`);
-    if (!container) return;
-
-    container.querySelectorAll('.identification-row').forEach(row => {
-        const type = row.dataset.type;
-        const id = row.dataset.id;
-        const schemeInput = document.querySelector(`[name="scheme_${id}"]`);
-        const valueInput = document.querySelector(`[name="value_${id}"]`);
-
-        if (!valueInput?.value) return;
-
-        if (type === 'COMMODITY') {
-            const schemeSelect = document.querySelector(`[name="scheme_${id}"]`);
-            if (!schemeSelect) return;
-
-            const identificationElement = createXMLElement(xmlDoc, XML_NAMESPACES.cac, 'cac:CommodityClassification');
-            const idElement = createXMLElement(xmlDoc, XML_NAMESPACES.cbc, 'cbc:ItemClassificationCode', valueInput.value);
-            idElement.setAttribute('listID', schemeSelect.value);
-            identificationElement.appendChild(idElement);
-            itemElement.appendChild(identificationElement);
-        } else {
-            const typeInfo = IDENTIFICATION_TYPES[type];
-            const identificationElement = createXMLElement(xmlDoc, XML_NAMESPACES.cac, `cac:${typeInfo.xmlTag}`);
-            const idElement = createXMLElement(xmlDoc, XML_NAMESPACES.cbc, 'cbc:ID', valueInput.value);
-            
-            if (type === 'STANDARD') {
-                idElement.setAttribute('schemeID', '0160');
-            }
-            
-            identificationElement.appendChild(idElement);
-            itemElement.appendChild(identificationElement);
-        }
-    });
-}
-
-
-// Add validation
-function validateIdentifications(lineItemIndex) {
-    const container = document.querySelector(`#identifications${lineItemIndex}`);
-    if (!container) return true;
-
-    let isValid = true;
-    container.querySelectorAll('.identification-row').forEach(row => {
-        const type = row.dataset.type;
-        const id = row.dataset.id;
-        const input = row.querySelector(`[name="value_${id}"]`);
-        
-        if (type === 'COMMODITY') {
-            const scheme = row.querySelector('.scheme-select').value;
-            if (scheme === 'TSP' && !/^\d{8}-\d$/.test(input.value)) {
-                input.classList.add('invalid');
-                isValid = false;
-            } else if (scheme === 'STI' && !/^\d{8}$/.test(input.value)) {
-                input.classList.add('invalid');
-                isValid = false;
-            } else {
-                input.classList.remove('invalid');
-            }
-        }
-    });
-    
-    return isValid;
-}
-
 // ============================================================================
 // PR-A11: math validation inline (badge per-line / per-VAT-row / footer total)
 // ============================================================================
@@ -4159,61 +3756,6 @@ function validateMath() {
         footerOver = _a11SetBadge(totalBadge, computed, displayed, eps, { footer: true }) === true;
     }
     return { footerDiff, footerOver };
-}
-
-/**
- * PR-A11: minimal toast helper. Compatibil cu DESIGN.md spec D14 (border-left
- * 3px semantic, slide-in 150ms, auto-dismiss success 4s / info 6s / warning 6s
- * / error persistent). NU bloca save — doar avertizează.
- */
-function showToast(message, variant = 'info', subtext = '', action = null, duration = null) {
-    let container = document.getElementById('toast-container');
-    if (!container) {
-        container = document.createElement('div');
-        container.id = 'toast-container';
-        container.className = 'toast-container';
-        container.setAttribute('aria-live', 'polite');
-        document.body.appendChild(container);
-    }
-    const toast = document.createElement('div');
-    toast.className = `toast toast-${variant}`;
-    toast.setAttribute('role', (variant === 'warning' || variant === 'error') ? 'alert' : 'status');
-
-    const msgEl = document.createElement('div');
-    msgEl.className = 'toast-message';
-    msgEl.textContent = message;
-    if (subtext) {
-        const subEl = document.createElement('span');
-        subEl.className = 'toast-sub';
-        subEl.textContent = subtext;
-        msgEl.appendChild(subEl);
-    }
-    toast.appendChild(msgEl);
-
-    if (action) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'toast-action';
-        btn.textContent = action.label;
-        btn.onclick = () => { toast.remove(); action.onClick(); };
-        toast.appendChild(btn);
-    }
-
-    const dismiss = document.createElement('button');
-    dismiss.className = 'toast-dismiss';
-    dismiss.type = 'button';
-    dismiss.setAttribute('aria-label', 'Închide');
-    dismiss.textContent = '×';
-    dismiss.onclick = () => toast.remove();
-    toast.appendChild(dismiss);
-
-    container.appendChild(toast);
-
-    const timeouts = { success: 4000, info: 6000, warning: 6000, error: 0 };
-    const ms = duration ?? timeouts[variant] ?? 6000; // 0 = rămâne până la ✕ / acțiune
-    if (ms > 0) {
-        setTimeout(() => { if (toast.isConnected) toast.remove(); }, ms);
-    }
 }
 
 // Expose pentru consumeri externi / debugging.
@@ -4501,14 +4043,6 @@ document.querySelector('.m-bar-save')?.addEventListener('click', (e) => {
     if (_xmlOrig) document.getElementById('btnXml')?.click(); else saveXML();
 });
 
-function _escapeHtml(str) {
-    return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
 
 // ============================================================================
 // PR-ANAF: Integrare API ANAF (validare + CIF lookup)
@@ -5383,24 +4917,7 @@ window.saveLineToLocalCatalog = async function(lineIndex) {
 // Inițializare catalog la DOMContentLoaded
 document.addEventListener('DOMContentLoaded', _initCatalogAutocomplete);
 
-// Export for testing if needed
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = {
-        calculateTotals,
-        validateForm,
-        roundNumber,
-        formatXML,
-        createXMLElement,
-        getXMLValue,
-        setXMLValue,
-        formatter,
-        setupInlineEditing,
-        updateTotalDisplay,
-        displayTotals,
-        updateVATDisplay,
-        getDisplayValue
-    };
-}                
+
 
 import { InvoicePrintHandler } from './print.js?v=0.9-beta-76';
 
