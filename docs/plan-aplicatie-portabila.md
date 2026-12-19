@@ -336,6 +336,8 @@ Decizii (Marius, 18.12.2026):
 
 **Teste:** `tests/app-rapoarte.spec.ts`: sume pe exemple cunoscute (2 cote, storno, factură EUR cu curs, factură EUR fără curs, primite), Big exact (fără erori de 0,01); TVA de plată negativă; perioadele (lună/trimestru/an/interval, granițele de zi); încasat/sold; top clienți și „Alți N”; „Tipărește” deschide pagina de tipărire cu aceleași cifre (`page.emulateMedia({ media: 'print' })`). Așezare: Rapoarte plină și goală, la 1280 / 390 / 412, și pagina tipărită.
 
+**Am ales eu (E6, 19.12.2026):** perioada implicită = trimestrul curent; „Încasat” și „Sold” = ale facturilor emise în perioadă (nu încasările cu data în perioadă), încasările în valută la cursul facturii; cursul pe fiecare cotă, rotunjit la 2 zecimale pe factură, iar TVA colectată = suma cotelor; top clienți: cel mult 5 rânduri (4 + „Alți N” când sunt peste 5); rândul „facturi în valută fără curs” arată numerele, fără clic spre Facturi; TVA de plată negativă rămâne negativă, în roșu; pe interval și pe an nu apare termenul, ci numele perioadei; pagina tipărită folosește fontul sistemului (ca fișa primitei).
+
 ## E7 — Instalabilă, merge fără internet (PWA)
 
 **Ce înseamnă:** azi aplicația e o pagină web: fără internet nu se deschide deloc. După E7:

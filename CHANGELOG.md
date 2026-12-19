@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9-beta-78 - 19.12.2026
+
+### Added
+- **Rapoarte** (E6, `docs/plan-aplicatie-portabila.md` § E6, macheta https://claude.ai/artifact/MATYzaQ8PQmGCKTaY35MjX, varianta B): ☰ → Rapoarte. Perioadă: luna, luna trecută, trimestrul, trimestrul trecut, anul, anul trecut, interval. Patru carduri: **Facturat** (cu încasat și sold), **TVA colectată** (pe cote), **TVA deductibilă** (din facturile primite), **TVA de plată** = colectată − deductibilă, „până la 25” ale lunii de după perioadă. Dedesubt: tabelul pe luni (Facturi, Bază, TVA, Total, rând de total) și top clienți cu bare (primii 4 + „Alți N clienți”).
+- Facturile în valută intră în RON, la cursul din factură (TVA în RON / TVA în monedă); cele fără TVA în RON rămân în afara totalurilor și apar numărate, cu numerele lor. Notele de credit / storno scad.
+- **„Tipărește / PDF”**: raportul pe o pagină A4 (firma, perioada, totalurile, TVA pe cote emise și primite, pe luni cu încasat, top clienți cu CUI), într-o fereastră separată. Pe telefon în ⋯. Exportul ZIP rămâne în Facturi.
+
 ## 0.9-beta-77 - 18.12.2026
 
 ### Added

@@ -3857,3 +3857,58 @@ body.is-offline :is(.anaf-cif-btn, #btnValidateAnaf, #btnPdfAnaf, .m-tool-anaf) 
     .recv-card { padding: var(--space-3); }
     .imp-actions .button { min-height: 44px; }
 }
+
+/* ---------------------------------------------------------------------------
+   E6 Rapoarte (js/app/reports.js; macheta varianta B)
+   --------------------------------------------------------------------------- */
+.app-reports .rep-bar { flex-wrap: wrap; }
+.rep-bar #rep-period { width: 220px; }
+.rep-print { margin-left: auto; }
+.rep-more { display: none; }
+.rep-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.rep-card { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); min-width: 0; }
+.rep-label { font-size: 13px; color: var(--text-muted); }
+.rep-val { font-size: 22px; font-weight: 700; }
+.rep-val.is-neg { color: var(--danger); }
+.rep-sub { font-size: 14px; color: var(--text-muted); }
+.rep-sub .is-over { color: var(--danger); }
+.rep-norate { margin: 0; font-size: 14px; color: var(--text-muted); }
+.rep-norate[hidden] { display: none; }
+.rep-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.rep-months { width: 100%; border-collapse: separate; border-spacing: 0; overflow: clip; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); font-size: 14px; }
+.rep-months th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-muted); padding: 10px 12px; background: var(--surface-muted); border-bottom: 1px solid var(--border); }
+.rep-months td { padding: 10px 12px; border-bottom: 1px solid var(--surface-muted); white-space: nowrap; }
+.rep-months .r { text-align: right; }
+.rep-months .rep-total td { font-weight: 700; background: var(--surface-muted); border-bottom: 0; }
+.rep-n { display: none; color: var(--text-muted); }
+.rep-empty { color: var(--text-muted); text-align: center; list-style: none; }
+.rep-top { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.rep-top-title { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.rep-top-list { margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.rep-top-row { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-size: 14px; }
+.rep-top-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rep-meter { grid-column: 1 / -1; display: block; height: 6px; background: var(--surface-muted); border-radius: 3px; }
+.rep-meter > span { display: block; height: 6px; background: var(--primary); border-radius: 3px; }
+
+@media (max-width: 1000px) and (min-width: 721px) {
+    .rep-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .rep-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+    .app-reports .rep-bar { display: flex; flex-wrap: wrap; }
+    .rep-bar #rep-period { flex: 1; width: auto; min-width: 0; }
+    .app-reports .list-range { display: grid; grid-template-columns: 1fr 1fr; order: 3; flex-basis: 100%; }
+    .app-reports .list-range[hidden] { display: none; }
+    .rep-print { display: none; }
+    .rep-more { display: inline-block; flex: none; }
+    .rep-cards { grid-template-columns: 1fr; gap: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+    .rep-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label val" "sub val"; align-items: center; gap: 4px 12px; padding: 14px 16px; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: none; }
+    .rep-card:last-child { border-bottom: 0; }
+    .rep-label { grid-area: label; }
+    .rep-sub { grid-area: sub; }
+    .rep-val { grid-area: val; font-size: 18px; }
+    .rep-grid { grid-template-columns: 1fr; }
+    .rep-c-n, .rep-c-base { display: none; }
+    .rep-n { display: inline; }
+    .rep-months th, .rep-months td { padding: 10px; }
+}

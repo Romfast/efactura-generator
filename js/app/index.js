@@ -17,6 +17,7 @@ import { payStateOf, toggleSpv, openPay } from './payments.js?v=0.9-beta-76';
 import { initRecurring, linkOnSave, afterSave, checkDue, repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-76';
 import { format2 } from '../numeric.js?v=0.9-beta-70';
 import { initPwa } from './pwa.js?v=0.9-beta-76';
+import { initReports, showReports, hideReports, refreshReports } from './reports.js?v=0.9-beta-78';
 
 const BACKUP_DAYS = 7;
 const SNOOZE_MS = 24 * 3600 * 1000;
@@ -62,8 +63,9 @@ const ICONS = {
     list: svg('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r=".8" fill="currentColor"/><circle cx="4" cy="12" r=".8" fill="currentColor"/><circle cx="4" cy="18" r=".8" fill="currentColor"/>'),
     clients: svg('<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5.5"/>'),
     products: svg('<path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/>'),
+    reports: svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
 };
-const SECTION = { list: 'Facturi', clients: 'Clienți', products: 'Produse' };
+const SECTION = { list: 'Facturi', clients: 'Clienți', products: 'Produse', reports: 'Rapoarte' };
 const sectionOf = (v) => (v === 'client' ? 'clients' : v === 'product' ? 'products' : v === 'recv' ? 'list' : v);
 
 function renderCrumb() {
@@ -79,7 +81,7 @@ function renderCrumb() {
     const sep = () => { const e = el('span', 'app-crumb-sep', '›'); e.setAttribute('aria-hidden', 'true'); return e; };
     const current = (text, cls = '') => { const e = el('span', `app-crumb-cur ${cls}`.trim(), text); e.setAttribute('aria-current', 'page'); return e; };
     const invoice = crumbNumber || 'Factură nouă';
-    const open = { list: showListView, clients: showClientsView, products: showProductsView };
+    const open = { list: showListView, clients: showClientsView, products: showProductsView, reports: showReportsView };
     const cardOpen = { clients: () => showClientView(card.key), products: () => showProductView(card.key), list: () => showReceivedView(card.key) };
     // calea: secțiunea (cu iconiță), apoi fișa, dacă e cazul
     const where = view === 'editor' ? from : view;
@@ -262,6 +264,7 @@ function refreshViews() {
     refreshList();
     refreshClients();
     refreshProducts();
+    refreshReports();
 }
 
 /** Trece la pagina `v` (alta decât editorul); `menuId` = intrarea din ☰ marcată. */
@@ -273,6 +276,7 @@ function switchTo(v, menuId) {
     hideReceived();
     hideClients();
     hideProducts();
+    hideReports();
     setCurrent(menuId);
     window.scrollTo(0, 0);
 }
@@ -285,6 +289,7 @@ function showEditor() {
     hideReceived();
     hideClients();
     hideProducts();
+    hideReports();
     setCurrent('invoice');
     renderCrumb();
     window.scrollTo(0, 0);
@@ -335,6 +340,12 @@ async function showProductView(id) {
     renderCrumb();
 }
 
+async function showReportsView() {
+    switchTo('reports', 'reports');
+    renderCrumb();
+    await showReports();
+}
+
 /** „Factură nouă pentru client”: Factură Nouă (fără „Păstrează”), apoi clientul completat din fișă. */
 function newInvoiceFor(client) {
     if (!okToReplace()) return;
@@ -360,6 +371,7 @@ async function start() {
         { id: 'list', label: 'Facturi', onClick: showListView },
         { id: 'clients', label: 'Clienți', onClick: showClientsView },
         { id: 'products', label: 'Produse', onClick: showProductsView },
+        { id: 'reports', label: 'Rapoarte', onClick: showReportsView },
         { id: 'sync', label: 'Sincronizare', sep: true, onClick: () => openSyncDialog() },
         { id: 'install', label: 'Instalează aplicația', sep: true, onClick: () => document.getElementById('app-menu-install')?.efacturaInstall?.() },
     ]);
@@ -370,6 +382,7 @@ async function start() {
     initReceived();
     initClients({ openClient: showClientView, openInvoice: id => openInvoice(id), newInvoiceFor });
     initProducts({ openProduct: showProductView });
+    initReports();
     initRecurring({ openInvoice });
     renderCrumb();
     document.addEventListener('efactura:xml-saved', e => remember(e.detail || {}));
@@ -422,6 +435,6 @@ start().catch(e => console.warn('[app] pornire:', e));
 // Factură Nouă (antet): direct factura goală; fără fereastră la mijloc, deci întâi „modificări nesalvate?”
 window.newInvoice = () => { if (okToReplace()) window.generateNewInvoice(); };
 
-window.efacturaApp = { openSyncDialog, buildBackup, refreshBackup, showListView, showEditor, showClientsView, showProductsView, checkDue,
+window.efacturaApp = { openSyncDialog, buildBackup, refreshBackup, showListView, showEditor, showClientsView, showProductsView, showReportsView, checkDue,
     // sugestiile de la Denumire (script.js): catalog + produsele din facturi, cu prețul propus; fără memorie → catalogul de azi
     suggestProducts: (prefix) => (dbOk ? suggestProducts(prefix) : undefined) };

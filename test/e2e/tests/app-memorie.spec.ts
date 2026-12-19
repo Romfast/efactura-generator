@@ -106,7 +106,7 @@ test.describe('meniul ☰', () => {
     await expect(menu).toBeVisible();
     await expect(btn).toHaveAttribute('aria-expanded', 'true');
     // :visible — din beta-71 „Instalează aplicația” e în meniu, ascunsă până când browserul permite instalarea
-    await expect(menu.locator('.app-menu__item:visible')).toHaveText(['Factură', 'Facturi', 'Clienți', 'Produse', /Sincronizare/]);
+    await expect(menu.locator('.app-menu__item:visible')).toHaveText(['Factură', 'Facturi', 'Clienți', 'Produse', 'Rapoarte', /Sincronizare/]);
     await expect(menu.locator('[aria-current="page"]')).toHaveText('Factură');
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();

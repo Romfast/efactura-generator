@@ -6,6 +6,7 @@ import { logoBmp, certBmp } from '../helpers/images';
 import { makeZip } from '../helpers/ui';
 import { seedDb, waitDraft, xmlWithNumber, waitInvoices } from '../helpers/appdb';
 import * as fs from 'fs';
+import { ubl, quarterData, addPayment } from '../helpers/rapoarte';
 
 /** Logo + certificări încărcate prin fereastra din meniul „Tipărește / PDF”; fereastra rămâne deschisă. */
 async function openPrintMenu(page: any) {
@@ -1018,3 +1019,38 @@ for (const [label, vp, pre] of [['desktop 1280', { width: 1280, height: 800 }, '
   });
 }
 
+
+// E6 (beta-78): Rapoarte plină și goală, ⋯ pe telefon, pagina tipărită A4 (doar la desktop: e aceeași pagină)
+for (const [label, vp, pre] of [['desktop 1280', { width: 1280, height: 800 }, ''], ['mobil 390x844', { width: 390, height: 844 }, 'mobil-'], ['mobil 412x915', { width: 412, height: 915 }, 'mobil412-']] as const) {
+  test.describe(`E6 Rapoarte: ${label}`, () => {
+    const mob = vp.width < 720;
+    test.use({ viewport: vp, hasTouch: mob, isMobile: mob });
+    test('Rapoarte goală, plină, ⋯ / pagina tipărită', async ({ page, context }) => {
+      await openStable(page, context);
+      await page.evaluate(() => localStorage.setItem('efactura.profil.v1', JSON.stringify({ supplierName: 'FURNIZOR TEST SRL', supplierVAT: 'RO76543210' })));
+      const go = async () => { await page.locator('#btnAppMenu').click(); await page.locator('#app-menu-reports').click(); await expect(page.locator('#app-reports')).toBeVisible(); };
+      await go();
+      await shot(page, `${pre}rapoarte-goala`);
+      const q = quarterData(2026, 1);
+      await page.locator('#btnAppMenu').click(); await page.locator('#app-menu-list').click();
+      await page.locator('#importInput').setInputFiles([...q.emise, ...q.primite].map(i => ({ name: `${i.number}.xml`, mimeType: 'application/xml', buffer: Buffer.from(ubl(i)) })));
+      await expect(page.locator('#modal-import')).toHaveClass(/is-open/);
+      await page.locator('#btnImpClose').click();
+      for (const p of q.payments) await addPayment(page, p.number, p.amount, p.date);
+      await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
+      await go();
+      await expect(page.locator('#rep-billed .rep-val')).toHaveText('1.873,13');
+      await shot(page, `${pre}rapoarte-plina`);
+      if (mob) {
+        await page.locator('#btnRepMore').click();
+        await expect(page.locator('#rep-menu')).toBeVisible();
+        await shot(page, `${pre}rapoarte-meniu`);
+      } else {
+        const [pop] = await Promise.all([page.waitForEvent('popup'), page.locator('#btnRepPrint').click()]);
+        await pop.setViewportSize({ width: 794, height: 1123 });
+        await expect(pop.locator('body')).toContainText('Raport facturare');
+        await shot(pop, 'rapoarte-tiparit');
+      }
+    });
+  });
+}
