@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-79 - 19.12.2026
+
+### Fixed
+- Telefon (Android): după scris într-un câmp, închiderea tastaturii cu ⌄ lăsa câmpul în focus și bara de jos (Salvează, XML, Continuă) rămânea ascunsă până la o nouă deschidere și închidere a tastaturii. Acum bara se ascunde doar cât e deschisă tastatura (`visualViewport` mai scund cu peste 150px), nu cât timp câmpul e în focus.
+
 ## 0.9-beta-78 - 19.12.2026
 
 ### Added

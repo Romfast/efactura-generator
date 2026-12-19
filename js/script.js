@@ -11,7 +11,7 @@ import { runBRRules } from './validation/br-ro.js?v=0.9-beta-75';
 import { probeReceiver, sendErrorsTo, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-74';
 import { bnrFill, bnrCurrencyChanged, bnrTaxCurrencyTyped, bnrMarkManual } from './bnr.js?v=0.9-beta-77';
 import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-76';
-import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-70';
+import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-79';
 
 // Constants
 const XML_NAMESPACES = {

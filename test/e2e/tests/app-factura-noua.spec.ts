@@ -138,6 +138,26 @@ test.describe('telefon: bara de jos rămâne după o bifă', () => {
     await expect(page.locator('#pricesInclVat')).toBeChecked();
     await expect(page.locator('.m-bar-next')).toBeVisible();
   });
+
+  // beta-79: Android închide tastatura (săgeata ⌄) fără să scoată focusul din câmp; bara rămânea ascunsă
+  test('tastatura închisă, câmpul încă în focus: bara revine; tastatura redeschisă: se ascunde', async ({ page }) => {
+    await openApp(page);
+    await page.getByRole('button', { name: 'Factură Nouă' }).tap();
+    await page.locator('[data-m-goto="4"]').tap();
+    const kbd = (h: number) => page.evaluate((h) => {
+      const vv = window.visualViewport!;
+      Object.defineProperty(vv, 'height', { get: () => h, configurable: true });
+      vv.dispatchEvent(new Event('resize'));
+    }, h);
+    await page.locator('#lineItems [name^="description"]').first().tap();
+    await kbd(500);
+    await expect(page.locator('.m-bar-next')).toBeHidden();
+    await kbd(915);
+    await expect(page.locator('#lineItems [name^="description"]').first()).toBeFocused();
+    await expect(page.locator('.m-bar-next')).toBeVisible();
+    await kbd(500);
+    await expect(page.locator('.m-bar-next')).toBeHidden();
+  });
 });
 
 test.describe('G4: Salvează · XML · Validare · PDF ▾, iconiță + nume (beta-70)', () => {

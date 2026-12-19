@@ -411,6 +411,18 @@ $$('[data-m-proxy]').forEach(b => b.addEventListener('click', (e) => {
     document.getElementById(b.dataset.mProxy)?.click();
 }));
 
+// Android închide tastatura (⌄) fără blur: câmpul rămâne în focus și CSS-ul ar ține bara ascunsă.
+// Tastatura deschisă = fereastra vizibilă mai scundă cu peste 150px decât cea mai înaltă văzută (la aceeași lățime).
+const vv = window.visualViewport;
+if (vv) {
+    let maxH = vv.height, w = vv.width;
+    vv.addEventListener('resize', () => {
+        if (vv.width !== w) { w = vv.width; maxH = vv.height; } // rotire
+        maxH = Math.max(maxH, vv.height);
+        document.body.classList.toggle('m-kbd-off', vv.height > maxH - 150);
+    });
+}
+
 // La pornire pe mobil: pașii, de la Document (o factură încărcată trece apoi pe Verificare prin mobileAfterLoad).
 // Pe desktop: acordeonul, fără efect vizual.
 if (isMobile()) setStep(1);
