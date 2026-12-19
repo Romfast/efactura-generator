@@ -25,8 +25,8 @@ Analiză Fable, 19.12.2026, după beta-85 (script.js ≈ 5.056 linii). Nimic din
 Rămâne în `script.js` (~900): pornirea, `initializeUI`, Salvează / Generează XML / Diferențe, butoanele ANAF și PDF, tipărirea, meniurile, `efacturaApi`. `formatter.js` exportă și o instanță `formatter`.
 
 ## Ordinea (câte un release)
-0. Ștergeri (mai jos) + importurile din mijlocul fișierului urcate sus.
-1. `totals.js` — nu depinde de nimic. Risc minim.
+0. ✅ beta-86. Ștergeri (mai jos) + importurile din mijlocul fișierului urcate sus.
+1. ✅ beta-86. `totals.js` — nu depinde de nimic. Risc minim.
 2. `dom.js` primește `_runInlineAction` + `handleError`; instanța `formatter`.
 3. `br-panel.js` — depinde doar de totals.
 4. `xml-write.js` — fără stare; cel mai mare câștig la cel mai mic risc.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-86 - 19.12.2026
+
+### Changed
+- Cod (`docs/plan-script-split.md`, pașii 0 și 1), fără schimbări de comportament: calculul facturii (valorile pe linie și pe reducere, totalurile, defalcarea TVA, verificarea A11) mutat din `js/script.js` în `js/totals.js`, care nu depinde de script.js. Șterse 7 funcții/variabile nefolosite; `_currentXMLString` (Validare / PDF ANAF) folosește acum `fillXmlFromForm` în loc de o copie rând cu rând; totalurile originale nu se mai calculează de două ori la încărcare; importurile din mijlocul fișierului urcate sus. script.js: 5.056 → 4.729 linii.
+
 ## 0.9-beta-85 - 19.12.2026
 
 ### Changed
