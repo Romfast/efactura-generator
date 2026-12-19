@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-82 - 19.12.2026
+
+### Changed
+- Teste: `openApp` așteaptă și pornirea modulului `js/app/` (`window.efacturaApp.ready`). Trei teste picau uneori sub încărcarea suitei pentru că lucrau înainte ca aplicația să termine pornirea: app-pwa „după o deschidere” (copia fără internet neîncepută → `main.css` lipsă), app-adresar „de dinainte de E3” (completarea adresarului rula peste factura scrisă de test), app-sincronizare (`persist` încă necerut). Verificate: offline 60/60 cu 10 rulări în paralel, adresar + sincronizare 208/208. Fără schimbări vizibile.
+
 ## 0.9-beta-81 - 19.12.2026
 
 ### Changed

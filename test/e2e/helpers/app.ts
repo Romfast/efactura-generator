@@ -10,6 +10,11 @@ export const fx = (name: string) => path.join(FIXTURES_DIR, name);
 export async function openApp(page: Page) {
   await page.goto('/');
   await page.waitForFunction(() => typeof (window as any).saveXML === 'function' && !!(window as any).addLineItem);
+  // și pornirea modulului js/app/ (memoria, adresarul de la prima pornire, sincronizarea, copia fără internet):
+  // altfel testul scrie sau verifică în timp ce aplicația încă pornește (teste instabile sub încărcare)
+  // (dacă modulul e refuzat — testul „modulul nou blocat” — editorul merge singur: nu e nimic de așteptat)
+  await page.waitForFunction(() => (window as any).efacturaApp?.ready || (window as any).efacturaAppFailed);
+  await page.evaluate(() => (window as any).efacturaApp?.ready);
 }
 
 /** Incarca un XML prin input-ul de fisiere si asteapta liniile. */

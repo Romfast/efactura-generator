@@ -429,12 +429,12 @@ async function start() {
     await checkDue();
 }
 
-start().catch(e => console.warn('[app] pornire:', e));
+const ready = start().catch(e => console.warn('[app] pornire:', e));
 
 // pentru teste și pentru etapele următoare
 // Factură Nouă (antet): direct factura goală; fără fereastră la mijloc, deci întâi „modificări nesalvate?”
 window.newInvoice = () => { if (okToReplace()) window.generateNewInvoice(); };
 
-window.efacturaApp = { openSyncDialog, buildBackup, refreshBackup, showListView, showEditor, showClientsView, showProductsView, showReportsView, checkDue,
+window.efacturaApp = { ready, openSyncDialog, buildBackup, refreshBackup, showListView, showEditor, showClientsView, showProductsView, showReportsView, checkDue,
     // sugestiile de la Denumire (script.js): catalog + produsele din facturi, cu prețul propus; fără memorie → catalogul de azi
     suggestProducts: (prefix) => (dbOk ? suggestProducts(prefix) : undefined) };
