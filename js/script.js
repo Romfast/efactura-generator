@@ -1,26 +1,26 @@
 import { format2, formatDp, getRaw, markDirty, DP_PRICE, DP_RATE } from './numeric.js?v=0.9-beta-70';
 import { validateCIF } from './validation/cif.js?v=0.9-beta-70';
 import { validateIBAN } from './validation/iban.js?v=0.9-beta-70';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-93';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-94';
 import { probeReceiver, sendErrorsTo, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-74';
 import { _seqRead, _seqAdvanceIfUsed, _seqFormat } from './numbering.js?v=0.9-beta-81';
 import { formatXML, serializeXML } from './xml.js?v=0.9-beta-80';
 import { showXmlDiff } from './xmldiff.js?v=0.9-beta-84';
 import { showToast, handleError } from './dom.js?v=0.9-beta-87';
 import { formatDateToRomanian, createDatePicker, restrictDateInput } from './dates.js?v=0.9-beta-85';
-import { initializeLocationSelectors, bucharestSector } from './locations.js?v=0.9-beta-85';
+import { initializeLocationSelectors, bucharestSector } from './locations.js?v=0.9-beta-94';
 import { inclVat, lineAmounts, validateMath } from './totals.js?v=0.9-beta-86';
 import { buildInvoicePdf } from './pdf.js?v=0.9-beta-70';
 import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-76';
 import { InvoicePrintHandler } from './print.js?v=0.9-beta-87';
-import { _setFieldError, _clearFieldError, _wireCIFValidation, collectInvoiceDataForBR, _setCifNote, _updateBRPanel } from './br-panel.js?v=0.9-beta-93';
+import { _setFieldError, _clearFieldError, _wireCIFValidation, collectInvoiceDataForBR, _setCifNote, _updateBRPanel, anafReadable } from './br-panel.js?v=0.9-beta-94';
 import { createEmptyInvoice, fillXmlFromForm } from './xml-write.js?v=0.9-beta-87';
 import { S, _markDirty, _setXmlOrig } from './state.js?v=0.9-beta-88';
-import { _currentXMLString, setupInlineEditing, validateForm, updateAllVATTypes, addUnitCode, createUnitCodeOptionsHTML, addPaymentMeansRow, removePaymentMeansRow, addAllowanceCharge, removeAllowanceCharge, addLineItem, withoutEmptyLines, removeLineItem, handleLineItemChange, handleStorno, updateTotals, refreshTotals, setPricesInclVat, _syncInclVatToggle, displayVATBreakdown, addExchangeRateField } from './form.js?v=0.9-beta-93';
-import { parseXML, updateNoteCounter } from './xml-read.js?v=0.9-beta-93';
-import { handleFileSelect, _markActiveDirty, setupDragAndDrop } from './files.js?v=0.9-beta-93';
-import { _updateProfileButtons, saveSupplierProfile, useSupplierProfile, deleteSupplierProfile, _keepInclVatRaw, _restoreInclVatRaw, _checkYearRollover } from './new-invoice.js?v=0.9-beta-93';
-import { _showSuggest, _hideCatalogDropdown, _initCatalogAutocomplete } from './suggest.js?v=0.9-beta-93';
+import { _currentXMLString, setupInlineEditing, validateForm, updateAllVATTypes, addUnitCode, createUnitCodeOptionsHTML, addPaymentMeansRow, removePaymentMeansRow, addAllowanceCharge, removeAllowanceCharge, addLineItem, withoutEmptyLines, removeLineItem, handleLineItemChange, handleStorno, updateTotals, refreshTotals, setPricesInclVat, _syncInclVatToggle, displayVATBreakdown, addExchangeRateField } from './form.js?v=0.9-beta-94';
+import { parseXML, updateNoteCounter } from './xml-read.js?v=0.9-beta-94';
+import { handleFileSelect, _markActiveDirty, setupDragAndDrop } from './files.js?v=0.9-beta-94';
+import { _updateProfileButtons, saveSupplierProfile, useSupplierProfile, deleteSupplierProfile, _keepInclVatRaw, _restoreInclVatRaw, _checkYearRollover } from './new-invoice.js?v=0.9-beta-94';
+import { _showSuggest, _hideCatalogDropdown, _initCatalogAutocomplete } from './suggest.js?v=0.9-beta-94';
 
 // Global variables
 
@@ -429,6 +429,12 @@ function _btnDone(btn) {
     if (orig) { btn.replaceChildren(...orig.map(n => n.cloneNode(true))); _btnOrig.delete(btn); }
 }
 
+/** Erorile ANAF, câte una pe rând, lizibile (primele 5). */
+function _anafList(messages) {
+    const lines = anafReadable(messages);
+    return lines.slice(0, 5).map(l => '• ' + l).join('\n') + (lines.length > 5 ? `\n… și încă ${lines.length - 5}` : '');
+}
+
 /**
  * Validează factura curentă prin API-ul ANAF.
  * Necesită receiver.php cu "anaf_token" configurat în config.json.
@@ -453,8 +459,7 @@ window.validateAnaf = async function() {
             const parts  = [];
             if (errors.length) parts.push(`${errors.length} erori`);
             if (warns.length)  parts.push(`${warns.length} avertismente`);
-            const sub = result.messages.slice(0, 3).map(m => m.message).join(' | ');
-            showToast(`ANAF: ${parts.join(', ')}`, 'error', sub.slice(0, 200));
+            showToast(`ANAF a respins factura: ${parts.join(', ')}`, 'error', _anafList(result.messages));
         }
     } catch (err) {
         showToast('Eroare validare ANAF: ' + err.message, 'error',
@@ -487,12 +492,7 @@ window.downloadPdfAnaf = async function() {
         if (result.errors && result.errors.length) {
             // ANAF a respins XML-ul la validare; afișează primele erori în toast.
             const errs = result.errors.filter(m => m.severity === 'ERROR' || m.severity === 'FATAL');
-            const sub = result.errors.slice(0, 3).map(m => m.message).join(' | ');
-            showToast(
-                `ANAF a respins XML-ul: ${errs.length || result.errors.length} mesaje`,
-                'error',
-                sub.slice(0, 220)
-            );
+            showToast(`ANAF a respins XML-ul: ${errs.length || result.errors.length} erori`, 'error', _anafList(result.errors));
             return;
         }
 

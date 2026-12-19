@@ -64,6 +64,25 @@ test.describe('validare / PDF ANAF (receiver simulat)', () => {
     await expect(t).toContainText('BR-CO-15 total gresit');
   });
 
+  // 20.12.2026: mesajul real ANAF („tipAssert=…; codEroare=…; textEroare=[cod]-…”) era afișat brut și tăiat la 200 de caractere
+  test('Validare ANAF: mesajele reale devin lizibile (regula aplicației în română, altfel textul fără tipAssert)', async ({ page }) => {
+    await setup(page);
+    const raw = (cod: string, text: string) => `E: validari globale  ; tipAssert=FailedAssert; codEroare=${cod}; localizareEroare=/Invoice; textEroare=[${cod}]-${text}; expresieValidata=exists(x)`;
+    await page.route(/receiver\.php\?action=validate/, route => route.fulfill({
+      json: { stare: 'nok', Messages: [
+        { message: raw('BR-IC-02', 'An Invoice that contains an Invoice line (BG-25) where the Invoiced item VAT category code (BT-151) is Intra-community supply shall contain the Seller VAT Identifier') },
+        { message: raw('BR-CO-26', 'In order for the buyer to automatically identify a supplier, the Seller identifier shall be present.') },
+      ] },
+    }));
+    await page.locator('#btnValidateAnaf').click();
+    const t = page.locator('.toast-error');
+    await expect(t).toContainText('ANAF a respins factura: 2 erori');
+    await expect(t).toContainText('BR-IC-02: Factura are linii cu TVA categoria K (livrare intracomunitară)');
+    await expect(t).toContainText('BR-CO-26: In order for the buyer to automatically identify a supplier, the Seller identifier shall be present.');
+    await expect(t).not.toContainText('tipAssert');
+    await expect(t).not.toContainText('[BR-CO-26]');
+  });
+
   test('Validare ANAF: raspuns fara "stare" (ex. Unauthorized) nu e "Factura valida"', async ({ page }) => {
     await setup(page);
     await page.route(/receiver\.php\?action=validate/, route => route.fulfill({ json: { message: 'Unauthorized', status: '401' } }));

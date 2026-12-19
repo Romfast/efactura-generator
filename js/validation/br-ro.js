@@ -488,6 +488,15 @@ export const BR_RULES = [
     },
 
     {
+        // Generează XML oprea deja (validateVATExemption), dar fără mesaj în panou; ANAF: BR-E-10
+        code: 'BR-E-10',
+        severity: 'error',
+        message: 'Categoria E (scutit) cere motivul scutirii: alegeți codul sau scrieți motivul în Defalcarea TVA.',
+        fieldRef: '.vat-exemption-code',
+        check: (d) => d.vatRows.filter(r => r.type === 'E').every(r => r.exemption !== ''),
+    },
+
+    {
         code: 'BR-E-01',
         severity: 'warning',
         message: 'Categoria E (Neimpozabil) trebuie să aibă cota TVA 0%.',

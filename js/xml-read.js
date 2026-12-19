@@ -7,12 +7,12 @@ import { mobileAfterLoad } from './mobile.js?v=0.9-beta-79';
 import { INVOICE_TYPES } from './codes.js?v=0.9-beta-80';
 import { getXMLValue, creditNoteToInvoiceDoc } from './xml.js?v=0.9-beta-80';
 import { handleError } from './dom.js?v=0.9-beta-87';
-import { initializeLocationSelectors } from './locations.js?v=0.9-beta-85';
+import { initializeLocationSelectors } from './locations.js?v=0.9-beta-94';
 import { parseIdentifications } from './identifications.js?v=0.9-beta-87';
 import { validateMath } from './totals.js?v=0.9-beta-86';
-import { _updateBRPanel } from './br-panel.js?v=0.9-beta-93';
+import { _updateBRPanel } from './br-panel.js?v=0.9-beta-94';
 import { S, _setXmlOrig } from './state.js?v=0.9-beta-88';
-import { addDynamicVatExemptionCode, createLineItemHTML, addVATBreakdownRow, addUnitCode, populatePaymentMeans, seedNumericRawForLineItem, setupAllowanceChargeListeners, addChargeVatTypeChangeListener, displayAllowanceCharges, handleLineItemChange, _setInclVatState, _syncInclVatToggle, displayVATBreakdown, _updateExchangeRateField } from './form.js?v=0.9-beta-93';
+import { addDynamicVatExemptionCode, createLineItemHTML, addVATBreakdownRow, addUnitCode, populatePaymentMeans, seedNumericRawForLineItem, setupAllowanceChargeListeners, addChargeVatTypeChangeListener, displayAllowanceCharges, handleLineItemChange, _setInclVatState, _syncInclVatToggle, displayVATBreakdown, _updateExchangeRateField } from './form.js?v=0.9-beta-94';
 
 export function parseXML(xmlContent) {
     S.unsaved = false;

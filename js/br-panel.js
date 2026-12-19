@@ -3,7 +3,7 @@
 import { getRaw } from './numeric.js?v=0.9-beta-70';
 import { validateCIF } from './validation/cif.js?v=0.9-beta-70';
 import { validateIBAN } from './validation/iban.js?v=0.9-beta-70';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-93';
+import { runBRRules, BR_RULES } from './validation/br-ro.js?v=0.9-beta-94';
 import { mobileRefresh, revealField } from './mobile.js?v=0.9-beta-79';
 import { _escapeHtml } from './dom.js?v=0.9-beta-87';
 import { inclVat, lineAmounts, isEmptyLineItem } from './totals.js?v=0.9-beta-86';
@@ -116,6 +116,7 @@ export function collectInvoiceDataForBR() {
             rate: rEl ? (rEl.dataset.raw || rEl.value) : '0',
             base: bEl ? (bEl.dataset.raw || bEl.value) : '0',
             amount: aEl ? (aEl.dataset.raw || aEl.value) : '0',
+            exemption: ((row.querySelector('.vat-exemption-code')?.value || '') + (row.querySelector('.vat-exemption-reason')?.value || '')).trim(),
         };
     });
 
@@ -325,5 +326,25 @@ export function _updateBRPanel() {
         item.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handler(); }
         });
+    });
+}
+
+/**
+ * Mesajele ANAF („tipAssert=…; codEroare=BR-IC-02; localizareEroare=…; textEroare=[BR-IC-02]-An Invoice…”), lizibile:
+ * „BR-IC-02: <mesajul aplicației în română>” când avem regula, altfel „cod: textEroare” fără prefixul [cod]-.
+ */
+export function anafReadable(messages) {
+    let d = null;
+    try { d = collectInvoiceDataForBR(); } catch { /* fără formular: textul ANAF */ }
+    return messages.map(m => {
+        const raw = String(m.message ?? m);
+        const code = (raw.match(/codEroare=([^;]*)/) || [])[1]?.trim() || '';
+        let text = ((raw.match(/textEroare=([\s\S]*?)(?:;\s*expresieValidata=|$)/) || [])[1] || raw)
+            .replace(/^\s*\[[^\]]+\]\s*-?\s*/, '').replace(/\s+/g, ' ').trim();
+        const rule = code && BR_RULES.find(r => r.code === code);
+        if (rule) {
+            try { text = typeof rule.message === 'function' ? rule.message(d) : rule.message; } catch { /* textul ANAF */ }
+        }
+        return code ? `${code}: ${text}` : text;
     });
 }

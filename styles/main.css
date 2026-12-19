@@ -1523,6 +1523,7 @@ div.card-actions {
 
 .toast-sub {
     display: block;
+    white-space: pre-line; /* erorile ANAF, câte una pe rând */
     font-size: 11px;
     color: var(--text-muted);
     margin-top: 2px;

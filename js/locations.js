@@ -1,10 +1,20 @@
 // Țară / județ / oraș pe furnizor și client: listele, București = sectoare, județul doar pentru RO. Mutate din script.js (beta-85).
 import { ISO_3166_1_CODES, ROMANIAN_COUNTY_CODES } from './codes.js?v=0.9-beta-80';
 
+// numele țării în română din browser, ca la județe: „Germania (DE)”; ordonate după nume
+const _regionName = (() => { try { return new Intl.DisplayNames(['ro'], { type: 'region' }); } catch { return null; } })();
+export const countryLabel = (code) => {
+    let name = code;
+    try { name = _regionName?.of(code) || code; } catch { /* cod necunoscut browserului */ }
+    return name === code ? code : `${name} (${code})`;
+};
+
 export function createCountryOptions() {
-    return Array.from(ISO_3166_1_CODES).map(code => 
-        `<option value="${code}" ${code === 'RO' ? 'selected' : ''}>${code}</option>`
-    ).join('');
+    return Array.from(ISO_3166_1_CODES)
+        .map(code => [code, countryLabel(code)])
+        .sort((a, b) => a[1].localeCompare(b[1], 'ro'))
+        .map(([code, label]) => `<option value="${code}" ${code === 'RO' ? 'selected' : ''}>${label}</option>`)
+        .join('');
 }
 
 export function createCountyOptions() {

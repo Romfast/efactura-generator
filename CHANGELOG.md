@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9-beta-94 - 20.12.2026
+
+### Fixed
+- Categoria E (scutit) fără motivul scutirii: apare acum ca eroare în panou și în bara de jos (BR-E-10, ca la ANAF). Înainte Generează XML oprea factura fără să spună de ce, iar Validare ANAF o respingea.
+
+### Changed
+- Lista Țară arată numele țării și codul, ordonate după nume („Germania (DE)”, „România (RO)”), ca la județe. În XML rămâne codul.
+- Validare ANAF și PDF ANAF: erorile ANAF apar câte una pe rând, lizibile: „BR-IC-02: <mesajul aplicației în română>” când aplicația are aceeași regulă, altfel textul ANAF fără „tipAssert / localizareEroare”. Înainte: textul brut, tăiat la 200 de caractere.
+
+### Tests
+- Matrice categorii TVA la ANAF real (anaf-categorii): S, Z, E, AE, K, G, O × furnizor cu/fără RO × client cu/fără RO; „fără erori în aplicație” trebuie să însemne „ANAF acceptă”.
+
 ## 0.9-beta-93 - 20.12.2026
 
 ### Fixed
