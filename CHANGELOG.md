@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-81 - 19.12.2026
+
+### Changed
+- Cod: numerotarea (serie + an + contor în localStorage) mutată din `js/script.js` în `js/numbering.js`; previzualizarea din ⚙ Numerotare folosește aceeași funcție de formatare (nu o copie). `script.js`: 5.525 → 5.488 linii. Fără schimbări vizibile.
+
 ## 0.9-beta-80 - 19.12.2026
 
 ### Fixed

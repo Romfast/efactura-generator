@@ -77,7 +77,7 @@ Plan: `docs/plan-aplicatie-portabila.md`, machete: https://claude.ai/artifact/N5
 - [x] **Escapare** (0.9-beta-65, 17.12.2026) în `js/print.js` (părți, articole, defalcare TVA) și peste tot unde textul din XML ajunge în HTML + Content-Security-Policy + test cu XML care conține cod. Înainte de E2b (facturi primite de la alții).
 - [x] **`parseFloat` → `numeric.js`/`Big`** peste tot în `js/` (beta-75): TVA în moneda TVA rotunjit greșit (47.50 × 4.0100 → 190.47), reducerea sub 1 leu ascunsă la tipărirea compactă; `test/reguli.sh` (în `run.sh` și CI) pică dacă `parseFloat(` reapare.
 - [x] **Buget `js/vendor/`** (beta-75): `test/reguli.sh` pică peste 256 KB gzip (azi 181 KB; fonturile nu intră).
-- [ ] `js/script.js` (5.525 linii după beta-80; mutate deja `codes.js`, `xml.js`): urmează Numerotarea și „Caută” / validare ANAF în `anaf.js`; apoi, la fiecare atingere a unei zone, mutare într-un modul separat (ca `anaf.js`, `mobile.js`, `pdf.js`). Fără rescriere mare.
+- [ ] `js/script.js` (5.488 linii după beta-81; mutate `codes.js`, `xml.js`, `numbering.js`; funcțiile ANAF din editor rămân, depind de formular): la fiecare atingere a unei zone, mutare într-un modul separat (ca `anaf.js`, `mobile.js`, `pdf.js`). Fără rescriere mare.
 - [ ] Verificare pe telefon real: bara de jos se ascunde cu tastatura deschisă (Android verificat de Marius; iOS neverificat).
 
 ## Scoase din plan

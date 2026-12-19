@@ -12,6 +12,7 @@ import { probeReceiver, sendErrorsTo, anafValidate, anafCifLookup, anafPdf } fro
 import { bnrFill, bnrCurrencyChanged, bnrTaxCurrencyTyped, bnrMarkManual } from './bnr.js?v=0.9-beta-77';
 import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-76';
 import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-79';
+import { _seqRead, _seqWrite, _seqAdvanceIfUsed, _seqFormat } from './numbering.js?v=0.9-beta-81';
 import { XML_NAMESPACES, VAT_TYPES, INVOICE_TYPES, PAYMENT_MEANS_CODES, VAT_EXEMPTION_CODES, UNIT_CODES, ISO_3166_1_CODES, ROMANIAN_COUNTY_CODES, CHARGE_REASON_CODES, ALLOWANCE_REASON_CODES, IDENTIFICATION_TYPES } from './codes.js?v=0.9-beta-80';
 import { getXMLValue, setXMLValue, createXMLElement, formatXML, creditNoteToInvoiceDoc, finalXMLDoc, serializeXML } from './xml.js?v=0.9-beta-80';
 
@@ -4801,55 +4802,17 @@ window.downloadPDF = async function() {
 // Generează numere de forma: RFT2026-0001
 // ============================================================================
 
-const SEQ_KEY = 'efactura.sequence.v1';
-const SEQ_DEFAULT = { serie: 'RFT', an: new Date().getFullYear(), contor: 1, includeAn: true, cifre: 4 };
-
-/** Citește secvența curentă din localStorage. */
-function _seqRead() {
-    const stored = getJSON(SEQ_KEY, null);
-    return { ...SEQ_DEFAULT, ...stored };
-}
-
-/** Salvează secvența în localStorage. */
-function _seqWrite(seq) {
-    setJSON(SEQ_KEY, seq);
-}
-
-/** După salvarea XML: dacă factura are exact numărul următor din serie, îl consumă. */
-function _seqAdvanceIfUsed(invoiceNumber) {
-    const seq = _seqRead();
-    if ((invoiceNumber || '').trim() === _seqFormat(seq)) _seqWrite({ ...seq, contor: (parseInt(seq.contor) || 1) + 1 });
-}
-
-/**
- * Formatează un număr de factură din secvență.
- * Cu includeAn=true:  "{serie} {an}{pad}"  → ex. "RFT 20260042"
- * Cu includeAn=false: "{serie} {pad}"      → ex. "RFT 0042"
- */
-function _seqFormat(seq) {
-    const cifre  = Math.max(1, Math.min(8, parseInt(seq.cifre) || 4));
-    const pad    = String(seq.contor).padStart(cifre, '0');
-    const serie  = (seq.serie || 'RFT').trim();
-    const an     = seq.an || new Date().getFullYear();
-    return seq.includeAn
-        ? `${serie} ${an}${pad}`
-        : `${serie} ${pad}`;
-}
 
 /** Actualizează previzualizarea din modal cu valorile curente. */
 function _seqUpdatePreview() {
-    const serie      = (document.getElementById('seq-serie')?.value     || '').trim().toUpperCase();
-    const year       = parseInt(document.getElementById('seq-year')?.value)    || new Date().getFullYear();
-    const contor     = parseInt(document.getElementById('seq-counter')?.value) || 1;
-    const includeAn  = document.getElementById('seq-include-an')?.checked ?? true;
-    const cifre      = Math.max(1, Math.min(8, parseInt(document.getElementById('seq-cifre')?.value) || 4));
-    const preview    = document.getElementById('seq-preview');
-    if (preview) {
-        const pad = String(Math.max(1, contor)).padStart(cifre, '0');
-        preview.textContent = includeAn
-            ? `${serie || 'RFT'} ${year}${pad}`
-            : `${serie || 'RFT'} ${pad}`;
-    }
+    const preview = document.getElementById('seq-preview');
+    if (preview) preview.textContent = _seqFormat({
+        serie:     (document.getElementById('seq-serie')?.value || '').trim().toUpperCase(),
+        an:        parseInt(document.getElementById('seq-year')?.value) || new Date().getFullYear(),
+        contor:    Math.max(1, parseInt(document.getElementById('seq-counter')?.value) || 1),
+        includeAn: document.getElementById('seq-include-an')?.checked ?? true,
+        cifre:     document.getElementById('seq-cifre')?.value,
+    });
 }
 
 /** Injectează modal-ul în DOM dacă nu există deja. */
