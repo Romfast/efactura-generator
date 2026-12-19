@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9-beta-80 - 19.12.2026
+
+### Fixed
+- Fără internet → cu internet: „Caută” (ANAF) și butoanele Validare / PDF ANAF nu mai apăreau dacă aplicația pornise fără rețea (sau cu rețeaua telefonului încă în reconectare), uneori nici după reîncărcare. Verificarea `receiver.php` se făcea o singură dată, la pornire; acum se reia la revenirea internetului, la revenirea în aplicație și după 5 / 15 / 45 s, până răspunde.
+
+### Changed
+- Cod: listele de coduri UBL / ANAF mutate din `js/script.js` în `js/codes.js`, funcțiile XML (citire, scriere, formatare, Invoice ↔ CreditNote) în `js/xml.js`; scos `resolver` (nefolosit). `script.js`: 5.818 → ~5.525 linii. Fără schimbări vizibile.
+
 ## 0.9-beta-79 - 19.12.2026
 
 ### Fixed

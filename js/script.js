@@ -12,189 +12,11 @@ import { probeReceiver, sendErrorsTo, anafValidate, anafCifLookup, anafPdf } fro
 import { bnrFill, bnrCurrencyChanged, bnrTaxCurrencyTyped, bnrMarkManual } from './bnr.js?v=0.9-beta-77';
 import { catalogAdd, catalogSearch, catalogDelete } from './catalog.js?v=0.9-beta-76';
 import { mobileRefresh, revealField, mobileOpenLine, mobileAfterLoad, mobileStartWizard } from './mobile.js?v=0.9-beta-79';
-
-// Constants
-const XML_NAMESPACES = {
-    ubl: "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2",
-    cbc: "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2",
-    cac: "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
-};
-
-const VAT_TYPES = {
-    "S": "Cotă Standard",
-    "AE": "Taxare Inversă",
-    "O": "Neplătitor TVA",
-    "Z": "Cotă 0% TVA",
-    "E": "Neimpozabil",
-    "K": "Livrare Intracomunitară",
-    "G": "Export"
-};
-
-// PR-TIPURI (A4): UN/CEFACT 1001 InvoiceTypeCode — subset folosit în RO.
-//   380 = Factură comercială (default)
-//   381 = Notă de credit (storno)
-//   384 = Factură corectată (rectificare)
-//   389 = Autofactură (self-billed)
-const INVOICE_TYPES = {
-    '380': 'Factură comercială',
-    '381': 'Notă de credit',
-    '384': 'Factură corectată',
-    '389': 'Autofactură'
-};
-
-// PR-TODO (A5): cod-uri UN/CEFACT 4461 PaymentMeansCode folosite frecvent în RO.
-const PAYMENT_MEANS_CODES = {
-    '30': 'Transfer bancar',
-    '10': 'Numerar',
-    '48': 'Card',
-    '58': 'Transfer SEPA',
-    '42': 'Plată în cont furnizor',
-    '49': 'Debit direct',
-    '97': 'Compensare',
-    '1': 'Instrument neidentificat'
-};
-
-const VAT_EXEMPTION_CODES = {
-    'AE': {
-        code: 'VATEX-EU-AE',
-        reason: 'Taxare inversa'
-    },
-    'K': {
-        code: 'VATEX-EU-IC',
-        reason: 'Livrare intracomunitara'
-    },
-    'G': {
-        code: 'VATEX-EU-G',
-        reason: 'Export in afara UE'
-    },
-    'O': {
-        code: 'VATEX-EU-O',
-        reason: 'Neplatitor TVA'
-    },
-    'E': [
-        {
-            code: '',
-            reason: 'Scutit'
-        },
-        {
-            code: 'VATEX-EU-F',
-            reason: 'Bunuri second hand'
-        },
-        {
-            code: 'VATEX-EU-D',
-            reason: 'Regim special agentii de turism'
-        }
-    ]
-};
-
-const UNIT_CODES = new Map([
-    ['EA', 'Bucată (EA)'],
-    ['XPP', 'Bucată (XPP)'],
-    ['KGM', 'Kilogram (KGM)'],
-    ['MTR', 'Metri (MTR)'],
-    ['LTR', 'Litru (LTR)'],
-    ['H87', 'Bucată (H87)'],
-    ['MTQ', 'Metri cubi (MTQ)']
-]);
-
-const ISO_3166_1_CODES = new Set([
-    'AD', 'AE', 'AF', 'AG', 'AI', 'AL', 'AM', 'AO', 'AQ', 'AR', 'AS', 'AT', 'AU', 'AW', 'AX', 
-    'AZ', 'BA', 'BB', 'BD', 'BE', 'BF', 'BG', 'BH', 'BI', 'BJ', 'BL', 'BM', 'BN', 'BO', 'BQ', 
-    'BR', 'BS', 'BT', 'BV', 'BW', 'BY', 'BZ', 'CA', 'CC', 'CD', 'CF', 'CG', 'CH', 'CI', 'CK', 
-    'CL', 'CM', 'CN', 'CO', 'CR', 'CU', 'CV', 'CW', 'CX', 'CY', 'CZ', 'DE', 'DJ', 'DK', 'DM', 
-    'DO', 'DZ', 'EC', 'EE', 'EG', 'EH', 'ER', 'ES', 'ET', 'FI', 'FJ', 'FK', 'FM', 'FO', 'FR', 
-    'GA', 'GB', 'GD', 'GE', 'GF', 'GG', 'GH', 'GI', 'GL', 'GM', 'GN', 'GP', 'GQ', 'GR', 'GS', 
-    'GT', 'GU', 'GW', 'GY', 'HK', 'HM', 'HN', 'HR', 'HT', 'HU', 'ID', 'IE', 'IL', 'IM', 'IN', 
-    'IO', 'IQ', 'IR', 'IS', 'IT', 'JE', 'JM', 'JO', 'JP', 'KE', 'KG', 'KH', 'KI', 'KM', 'KN', 
-    'KP', 'KR', 'KW', 'KY', 'KZ', 'LA', 'LB', 'LC', 'LI', 'LK', 'LR', 'LS', 'LT', 'LU', 'LV', 
-    'LY', 'MA', 'MC', 'MD', 'ME', 'MF', 'MG', 'MH', 'MK', 'ML', 'MM', 'MN', 'MO', 'MP', 'MQ', 
-    'MR', 'MS', 'MT', 'MU', 'MV', 'MW', 'MX', 'MY', 'MZ', 'NA', 'NC', 'NE', 'NF', 'NG', 'NI', 
-    'NL', 'NO', 'NP', 'NR', 'NU', 'NZ', 'OM', 'PA', 'PE', 'PF', 'PG', 'PH', 'PK', 'PL', 'PM', 
-    'PN', 'PR', 'PS', 'PT', 'PW', 'PY', 'QA', 'RE', 'RO', 'RS', 'RU', 'RW', 'SA', 'SB', 'SC', 
-    'SD', 'SE', 'SG', 'SH', 'SI', 'SJ', 'SK', 'SL', 'SM', 'SN', 'SO', 'SR', 'SS', 'ST', 'SV', 
-    'SX', 'SY', 'SZ', 'TC', 'TD', 'TF', 'TG', 'TH', 'TJ', 'TK', 'TL', 'TM', 'TN', 'TO', 'TR', 
-    'TT', 'TV', 'TW', 'TZ', 'UA', 'UG', 'UM', 'US', 'UY', 'UZ', 'VA', 'VC', 'VE', 'VG', 'VI', 
-    'VN', 'VU', 'WF', 'WS', 'XI', 'YE', 'YT', 'ZA', 'ZM', 'ZW'
-]);
-
-const ROMANIAN_COUNTY_CODES = new Set([
-    'RO-AB', 'RO-AG', 'RO-AR', 'RO-B', 'RO-BC', 'RO-BH', 'RO-BN', 'RO-BR', 'RO-BT', 'RO-BV', 
-    'RO-BZ', 'RO-CJ', 'RO-CL', 'RO-CS', 'RO-CT', 'RO-CV', 'RO-DB', 'RO-DJ', 'RO-GJ', 'RO-GL', 
-    'RO-GR', 'RO-HD', 'RO-HR', 'RO-IF', 'RO-IL', 'RO-IS', 'RO-MH', 'RO-MM', 'RO-MS', 'RO-NT', 
-    'RO-OT', 'RO-PH', 'RO-SB', 'RO-SJ', 'RO-SM', 'RO-SV', 'RO-TL', 'RO-TM', 'RO-TR', 'RO-VL', 
-    'RO-VN', 'RO-VS'
-]);
-
-const CHARGE_REASON_CODES = {
-    'TV': 'Cheltuieli de transport',
-    'FC': 'Taxe transport',
-    'ZZZ': 'Definite reciproc'
-};
-
-const ALLOWANCE_REASON_CODES = {
-    '95': 'Reducere',
-    '41': 'Bonus lucrări în avans',
-    '42': 'Alt bonus',
-    '60': 'Reducere volum',
-    '62': 'Alte reduceri',
-    '63': 'Reducere producător',
-    '64': 'Din cauza războiului',
-    '65': 'Reducere outlet nou',
-    '66': 'Reducere mostre',
-    '67': 'Reducere end-of-range',
-    '68': 'Cost ambalaj returnabil',
-    '70': 'Reducere Incoterm',
-    '71': 'Prag vânzări',
-    '88': 'Suprataxă/deducere materiale',
-    '100': 'Reducere specială',
-    '102': 'Termen lung fix',
-    '103': 'Temporar',
-    '104': 'Standard',
-    '105': 'Cifră de afaceri anuală'
-};
-
-// Structure for item identifications
-const IDENTIFICATION_TYPES = {
-    SELLERS: {
-        type: 'sellers',
-        label: 'Cod Furnizor',
-        xmlTag: 'SellersItemIdentification'
-    },
-    BUYERS: {
-        type: 'buyers',
-        label: 'Cod Client',
-        xmlTag: 'BuyersItemIdentification'
-    },
-    STANDARD: {
-        type: 'standard',
-        label: 'Cod Bare',
-        xmlTag: 'StandardItemIdentification',
-        schemeID: '0160'
-    },
-    COMMODITY: {
-        type: 'commodity',
-        label: 'Cod Clasificare',
-        xmlTag: 'CommodityClassification',
-        schemes: [
-            { id: 'CV', name: 'Cod Vamal' },
-            { id: 'TSP', name: 'Cod CPV' },
-            { id: 'STI', name: 'Cod NC8' }
-        ]
-    }
-};
+import { XML_NAMESPACES, VAT_TYPES, INVOICE_TYPES, PAYMENT_MEANS_CODES, VAT_EXEMPTION_CODES, UNIT_CODES, ISO_3166_1_CODES, ROMANIAN_COUNTY_CODES, CHARGE_REASON_CODES, ALLOWANCE_REASON_CODES, IDENTIFICATION_TYPES } from './codes.js?v=0.9-beta-80';
+import { getXMLValue, setXMLValue, createXMLElement, formatXML, creditNoteToInvoiceDoc, finalXMLDoc, serializeXML } from './xml.js?v=0.9-beta-80';
 
 const formatter = new InvoiceFormatter()
 
-const resolver = {
-    lookupNamespaceURI: prefix => {
-        const ns = {
-            'cbc': 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2',
-            'cac': 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2',
-            'ubl': 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2'
-        };
-        return ns[prefix] || null;
-    }
-};
 
 // Global variables
 let currentInvoice = null;
@@ -3960,135 +3782,6 @@ function addExchangeRateField() {
 
 
 // Utility functions
-function getXMLValue(xmlDoc, selector, defaultValue = '') {
-    if (!xmlDoc) return defaultValue;
-    try {
-        const element = xmlDoc.querySelector(selector);
-        const value = element ? element.textContent : defaultValue;
-        // console.log(`getXMLValue: Selector: ${selector}, Value: ${value}`);
-        return value;
-    } catch (error) {
-        console.warn(`Eroare la obținerea valorii pentru selectorul ${selector}:`, error);
-        return defaultValue;
-    }
-}
-
-function setXMLValue(xmlDoc, selector, value) {
-    try {
-        const element = xmlDoc.querySelector(selector);
-        if (element) {
-            element.textContent = value;
-            return true;
-        }
-        return false;
-    } catch (error) {
-        console.warn(`Eroare la setarea valorii pentru selectorul ${selector}:`, error);
-        return false;
-    }
-}
-
-function createXMLElement(xmlDoc, namespace, elementName, value = '', attributes = {}) {
-    const element = xmlDoc.createElementNS(namespace, elementName);
-    if (value) {
-        element.textContent = value;
-    }
-    Object.entries(attributes).forEach(([key, value]) => {
-        element.setAttribute(key, value);
-    });
-    return element;
-}
-
-function formatXML(xmlString) {
-    let formatted = '';
-    let indent = '';
-    const tab = '  ';
-    
-    xmlString.split(/>\s*</).forEach(node => {
-        if (node.match(/^\/\w/)) {
-            indent = indent.substring(tab.length);
-        }
-        formatted += indent + '<' + node + '>\r\n';
-        if (node.match(/^<?\w[^>]*[^\/]$/) && !node.startsWith("?")) {
-            indent += tab;
-        }
-    });
-    
-    return formatted.substring(1, formatted.length - 3);
-}
-
-const CREDIT_NOTE_NS = "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2";
-
-// 381 se scrie ca <CreditNote> (ANAF FCN); documentul intern ramane <Invoice>.
-function renameXMLElement(el, localName) {
-    const n = el.ownerDocument.createElementNS(el.namespaceURI, (el.prefix ? el.prefix + ':' : '') + localName);
-    Array.from(el.attributes).forEach(a => n.setAttribute(a.name, a.value));
-    while (el.firstChild) n.appendChild(el.firstChild);
-    el.replaceWith(n);
-    return n;
-}
-
-function changeRootElement(doc, ns, name) {
-    const root = doc.documentElement;
-    const nr = doc.createElementNS(ns, name);
-    Array.from(root.attributes).forEach(a => {
-        if (a.name !== 'xmlns' && a.localName !== 'schemaLocation') nr.setAttributeNS(a.namespaceURI, a.name, a.value);
-    });
-    while (root.firstChild) nr.appendChild(root.firstChild);
-    doc.replaceChild(nr, root);
-}
-
-function renameAllXML(doc, from, to) {
-    doc.querySelectorAll(`cac\\:${from}, cbc\\:${from}, ${from}`).forEach(el => renameXMLElement(el, to));
-}
-
-function toCreditNoteDoc(xmlDoc) {
-    const doc = xmlDoc.cloneNode(true);
-    changeRootElement(doc, CREDIT_NOTE_NS, 'CreditNote');
-    const due = doc.querySelector('cbc\\:DueDate, DueDate');
-    if (due) {
-        // CreditNote nu are DueDate la radacina: scadenta merge in PaymentMeans (daca nu exista, nu se scrie)
-        const code = doc.querySelector('cac\\:PaymentMeans > cbc\\:PaymentMeansCode, PaymentMeans > PaymentMeansCode');
-        if (code && due.textContent) code.after(createXMLElement(doc, XML_NAMESPACES.cbc, 'cbc:PaymentDueDate', due.textContent));
-        due.remove();
-    }
-    const typeEl = renameXMLElement(doc.querySelector('cbc\\:InvoiceTypeCode, InvoiceTypeCode'), 'CreditNoteTypeCode');
-    const taxPoint = doc.querySelector('cbc\\:TaxPointDate, TaxPointDate');
-    if (taxPoint) typeEl.before(taxPoint);
-    renameAllXML(doc, 'InvoiceLine', 'CreditNoteLine');
-    renameAllXML(doc, 'InvoicedQuantity', 'CreditedQuantity');
-    return doc;
-}
-
-function creditNoteToInvoiceDoc(doc) {
-    changeRootElement(doc, XML_NAMESPACES.ubl, 'Invoice');
-    const typeEl = renameXMLElement(doc.querySelector('cbc\\:CreditNoteTypeCode, CreditNoteTypeCode'), 'InvoiceTypeCode');
-    const pdd = doc.querySelector('cbc\\:PaymentDueDate, PaymentDueDate');
-    if (pdd) {
-        typeEl.before(createXMLElement(doc, XML_NAMESPACES.cbc, 'cbc:DueDate', pdd.textContent));
-        pdd.remove();
-    }
-    const taxPoint = doc.querySelector('cbc\\:TaxPointDate, TaxPointDate');
-    const cur = doc.querySelector('cbc\\:DocumentCurrencyCode, DocumentCurrencyCode');
-    if (taxPoint && cur) cur.before(taxPoint);
-    renameAllXML(doc, 'CreditNoteLine', 'InvoiceLine');
-    renameAllXML(doc, 'CreditedQuantity', 'InvoicedQuantity');
-    return doc;
-}
-
-function finalXMLDoc(xmlDoc) {
-    const typeEl = xmlDoc.querySelector('cbc\\:InvoiceTypeCode, InvoiceTypeCode');
-    return typeEl && typeEl.textContent === '381' ? toCreditNoteDoc(xmlDoc) : xmlDoc;
-}
-
-
-/** Textul XML final (declarație + formatare), exact ce se descarcă. */
-function serializeXML(xmlDoc) {
-    let xmlString = new XMLSerializer().serializeToString(finalXMLDoc(xmlDoc));
-    if (!xmlString.startsWith('<?xml')) {
-        xmlString = '<?xml version="1.0" encoding="UTF-8"?>\n' + xmlString;
-    }
-    return formatXML(xmlString);
-}
 
 function downloadXML(xmlDoc) {
     const xmlString = serializeXML(xmlDoc);
@@ -5028,20 +4721,34 @@ window.lookupCif = async function(party) {
     }
 };
 
-// Probează receiver.php la startup — dacă e disponibil, afișează item-urile ANAF.
-(async () => {
+// Probează receiver.php — dacă e disponibil, afișează item-urile ANAF.
+// Pornită fără internet (sau rețeaua telefonului încă se reconectează): se reîncearcă la revenirea
+// internetului, la revenirea în aplicație și după 5 / 15 / 45 s, până răspunde o dată.
+let _receiverOk = false, _probing = false;
+async function _probeAnaf() {
+    if (_receiverOk || _probing) return;
+    _probing = true;
     const available = await probeReceiver().catch(() => false);
+    _probing = false;
+    if (!available && _receiverOk) return;
+    _receiverOk = available;
     sendErrorsTo(available);
     // subsolul „Date și confidențialitate”: adresa reală a receiver.php, fără https://
     document.body.classList.toggle('has-receiver', available);
-    const url = new URL('./receiver.php', location.href);
-    document.querySelectorAll('.receiver-url').forEach(el => { el.textContent = url.host + url.pathname; });
     if (available) {
         // Item-urile ANAF din meniul "Acțiuni" sunt grupate într-un wrapper hidden.
         document.querySelectorAll('.actions-menu-anaf').forEach(el => el.removeAttribute('hidden'));
         document.querySelectorAll('.anaf-cif-btn').forEach(b => b.style.removeProperty('display'));
     }
-})();
+}
+{
+    const url = new URL('./receiver.php', location.href);
+    document.querySelectorAll('.receiver-url').forEach(el => { el.textContent = url.host + url.pathname; });
+    _probeAnaf();
+    [5000, 15000, 45000].forEach(ms => setTimeout(_probeAnaf, ms));
+    window.addEventListener('online', _probeAnaf);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) _probeAnaf(); });
+}
 
 // ============================================================================
 // Descarcă PDF: PDF cu text real (jsPDF + font DejaVu cu diacritice), vezi js/pdf.js.

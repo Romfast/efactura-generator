@@ -87,6 +87,30 @@ test('internetul cade cu pagina deschisă: eticheta în antet, butoanele ANAF es
   await expect(page.locator('.offline-chip')).toBeHidden();
 });
 
+// beta-80: verificarea receiver.php se făcea o singură dată, la pornire; deschisă fără internet, aplicația rămânea fără ANAF
+test('deschisă fără internet: când revine internetul apar „Caută” și butoanele ANAF, fără reîncărcare', async ({ page, context }) => {
+  let up = false;
+  await context.route(/receiver\.php\?action=ping/, r => up ? r.fulfill({ json: { pong: true } }) : r.abort());
+  await openApp(page);
+  await loadXmlFile(page, fx('factura-baza.xml'));
+  await expect(page.locator('#btnLookupSupplierCif')).toBeHidden();
+  await context.setOffline(true);
+  up = true;
+  await context.setOffline(false);
+  await expect(page.locator('#btnLookupSupplierCif')).toBeVisible();
+  await expect(page.locator('#btnValidateAnaf')).toBeVisible();
+});
+
+test('rețeaua revine abia după pornire (ping picat, fără eveniment online): se reîncearcă', async ({ page, context }) => {
+  let pings = 0;
+  await context.route(/receiver\.php\?action=ping/, r => ++pings > 1 ? r.fulfill({ json: { pong: true } }) : r.abort());
+  await page.clock.install();
+  await openApp(page);
+  await expect(page.locator('#btnLookupSupplierCif')).toBeHidden();
+  await page.clock.runFor(6000);
+  await expect(page.locator('#btnLookupSupplierCif')).toBeVisible();
+});
+
 test('versiune nouă pe server: „Versiune nouă · Reîncarcă” jos, rămâne; Reîncarcă reîncarcă pagina', async ({ page }) => {
   await openApp(page);
   await page.route(u => new URL(u).pathname === '/', async r => {
