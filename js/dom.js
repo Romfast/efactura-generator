@@ -63,3 +63,27 @@ export function _escapeHtml(str) {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
 }
+
+export function handleError(error, message) {
+    console.error(message, error);
+    alert(`${message}\nVă rugăm să verificați consola pentru detalii.`);
+}
+
+// Content-Security-Policy (index.html) oprește codul inline: butoanele scriu data-click="fn(1, 'x')"
+// și data-change="…"; aici se cheamă window.fn cu argumentele (numere sau texte între ''), fără eval.
+function _runInlineAction(spec, el) {
+    const m = /^\s*(?:window\.)?([\w$]+)\((.*)\)\s*$/.exec(spec || '');
+    const fn = m && window[m[1]];
+    if (typeof fn !== 'function') { console.warn('[acțiune] necunoscută:', spec, el); return; }
+    const args = m[2].trim() ? m[2].split(',').map(a => {
+        a = a.trim();
+        return /^'.*'$/.test(a) ? a.slice(1, -1) : Number(a);
+    }) : [];
+    return fn(...args);
+}
+for (const [type, attr] of [['click', 'data-click'], ['change', 'data-change']]) {
+    document.addEventListener(type, (e) => {
+        const el = e.target.closest?.(`[${attr}]`);
+        if (el && !el.disabled) _runInlineAction(el.getAttribute(attr), el);
+    });
+}

@@ -16,7 +16,7 @@ import { band, removeBand, daysSince, esc } from './ui.js?v=0.9-beta-70';
 import { payStateOf, toggleSpv, openPay } from './payments.js?v=0.9-beta-76';
 import { initRecurring, linkOnSave, afterSave, checkDue, repLabel, openRepeatFor } from './recurring.js?v=0.9-beta-76';
 import { format2 } from '../numeric.js?v=0.9-beta-70';
-import { initPwa } from './pwa.js?v=0.9-beta-76';
+import { initPwa } from './pwa.js?v=0.9-beta-87';
 import { initReports, showReports, hideReports, refreshReports } from './reports.js?v=0.9-beta-78';
 
 const BACKUP_DAYS = 7;

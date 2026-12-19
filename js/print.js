@@ -1,4 +1,4 @@
-import { InvoiceFormatter } from './formatter.js?v=0.9-beta-70';
+import { InvoiceFormatter } from './formatter.js?v=0.9-beta-87';
 import { parseStrictOr } from './numeric.js?v=0.9-beta-70';
 import { getBranding } from './branding.js?v=0.9-beta-76';
 // escapare locală: editorul nu depinde de js/app/ (merge și dacă modulul e blocat)

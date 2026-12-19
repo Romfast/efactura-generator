@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-87 - 19.12.2026
+
+### Changed
+- Cod (`docs/plan-script-split.md`, pașii 2–4), fără schimbări de comportament: `js/xml-write.js` (formular → XML: `createEmptyInvoice`, `fillXmlFromForm`, toate `update*`), `js/br-panel.js` (erorile pe câmp CIF/IBAN și panoul BR/CIUS-RO); `dom.js` primește dispecerul `data-click` / `data-change` și `handleError`; `formatter.js` exportă instanța `formatter`. script.js: 4.729 → 3.595 linii.
+
 ## 0.9-beta-86 - 19.12.2026
 
 ### Changed

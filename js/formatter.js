@@ -69,3 +69,6 @@ export class InvoiceFormatter {
         return Number(parseStrictOr(value, '0').toString());
     }
 }
+
+/** Instanța folosită de editor (clasa nu ține stare). */
+export const formatter = new InvoiceFormatter();

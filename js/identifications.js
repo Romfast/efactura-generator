@@ -1,7 +1,7 @@
 // Identificatori pe articol (cod vânzător / cumpărător / standard, clasificare CPV…): HTML, citire din XML, scriere în XML, validare. Mutate din script.js (beta-85).
 import { XML_NAMESPACES, IDENTIFICATION_TYPES } from './codes.js?v=0.9-beta-80';
 import { createXMLElement } from './xml.js?v=0.9-beta-80';
-import { _escapeHtml } from './dom.js?v=0.9-beta-85';
+import { _escapeHtml } from './dom.js?v=0.9-beta-87';
 
 export function createIdentificationHTML(index, type, value = '', schemeId = '') {
     const typeInfo = IDENTIFICATION_TYPES[type];
