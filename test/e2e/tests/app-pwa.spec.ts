@@ -61,6 +61,22 @@ test.describe('fără internet (cu sw.js)', () => {
     await context.setOffline(false);
     await expect(page.locator('.offline-chip')).toBeHidden();
   });
+
+  // beta-80: pornită din copie fără internet, „Caută” rămânea ascuns și după revenirea internetului
+  test('pornită fără internet, apoi internetul revine: „Caută” apare fără reîncărcare', async ({ page, context }) => {
+    let net = true;
+    await context.route(/receiver\.php\?action=ping/, r => net ? r.fulfill({ json: { pong: true } }) : r.abort('internetdisconnected'));
+    await openApp(page);
+    await page.evaluate(() => (window as any).efacturaOfflineReady);
+    net = false; await context.setOffline(true);
+    await page.reload();
+    await page.waitForFunction(() => typeof (window as any).saveXML === 'function');
+    await expect(page.locator('.offline-chip')).toBeVisible();
+    await expect(page.locator('#btnLookupSupplierCif')).toBeHidden();
+    net = true; await context.setOffline(false);
+    await expect(page.locator('.offline-chip')).toBeHidden();
+    await expect(page.locator('#btnLookupSupplierCif')).toBeVisible();
+  });
 });
 
 test('internetul cade cu pagina deschisă: eticheta în antet, butoanele ANAF estompate, la apăsare mesaj și nicio cerere', async ({ page, context }) => {
