@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-93 - 20.12.2026
+
+### Fixed
+- Linii cu TVA categoria K (livrare intracomunitară): aplicația cere acum, ca ANAF, cod TVA cu prefixul țării și la furnizor, și la client (BR-IC-02). Înainte arăta „fără erori”, iar ANAF respingea factura. La fel pentru categoria G (export): furnizorul cu cod TVA cu prefix (BR-G-02).
+
 ## 0.9-beta-92 - 19.12.2026
 
 ### Added

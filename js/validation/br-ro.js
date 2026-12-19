@@ -50,6 +50,13 @@ function parseRoDate(str) {
 }
 
 /** Factura conține categoria K pe linii sau pe reduceri/taxe */
+/** Cod TVA (BT-31 / BT-48): în XML ajunge doar cu prefixul țării. */
+const hasVatId = (v) => /^[A-Z]{2}/.test((v || '').trim());
+
+function hasCategory(d, t) {
+    return d.lineItems.some(li => li.vatType === t) || (d.chargeVatTypes || []).includes(t);
+}
+
 function hasCategoryK(d) {
     return d.lineItems.some(li => li.vatType === 'K') || (d.chargeVatTypes || []).includes('K');
 }
@@ -345,6 +352,24 @@ export const BR_RULES = [
     },
 
     // ── Livrare intracomunitară (categoria K) ────────────────────────────────
+
+    // BT-31 / BT-48 ies în XML doar cu prefix de țară (xml-write.js: hasVatPrefix); fără el ANAF respinge
+    {
+        code: 'BR-IC-02',
+        severity: 'error',
+        message: (d) => `Factura are linii cu TVA categoria K (livrare intracomunitară), deci ${hasVatId(d.supplierVAT) ? 'clientul' : 'furnizorul'} trebuie să aibă cod TVA cu prefixul țării (ex. ${hasVatId(d.supplierVAT) ? 'DE123456789' : 'RO12345678'}).`,
+        fieldRef: '[name="customerVAT"]',
+        fieldRefDynamic: (d) => hasVatId(d.supplierVAT) ? '[name="customerVAT"]' : '[name="supplierVAT"]',
+        check: (d) => !hasCategoryK(d) || (hasVatId(d.supplierVAT) && hasVatId(d.customerVAT)),
+    },
+
+    {
+        code: 'BR-G-02',
+        severity: 'error',
+        message: 'Factura are linii cu TVA categoria G (export în afara UE), deci furnizorul trebuie să aibă cod TVA cu prefixul țării (ex. RO12345678).',
+        fieldRef: '[name="supplierVAT"]',
+        check: (d) => !hasCategory(d, 'G') || hasVatId(d.supplierVAT),
+    },
 
     {
         code: 'BR-IC-11',

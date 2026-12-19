@@ -3,7 +3,7 @@
 import { getRaw } from './numeric.js?v=0.9-beta-70';
 import { validateCIF } from './validation/cif.js?v=0.9-beta-70';
 import { validateIBAN } from './validation/iban.js?v=0.9-beta-70';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-75';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-93';
 import { mobileRefresh, revealField } from './mobile.js?v=0.9-beta-79';
 import { _escapeHtml } from './dom.js?v=0.9-beta-87';
 import { inclVat, lineAmounts, isEmptyLineItem } from './totals.js?v=0.9-beta-86';

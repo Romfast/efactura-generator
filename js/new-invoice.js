@@ -7,11 +7,11 @@ import { mobileStartWizard } from './mobile.js?v=0.9-beta-79';
 import { _seqRead, _seqWrite, _seqFormat } from './numbering.js?v=0.9-beta-81';
 import { showToast, _escapeHtml } from './dom.js?v=0.9-beta-87';
 import { inclVat } from './totals.js?v=0.9-beta-86';
-import { _updateBRPanel } from './br-panel.js?v=0.9-beta-87';
+import { _updateBRPanel } from './br-panel.js?v=0.9-beta-93';
 import { createEmptyInvoice, fillXmlFromForm } from './xml-write.js?v=0.9-beta-87';
 import { S, _markDirty } from './state.js?v=0.9-beta-88';
-import { updateAllVATTypes, addLineItem, updateTotals, _setInclVatState, _syncInclVatToggle, _applyProfileInclVat, _bnrFilled } from './form.js?v=0.9-beta-88';
-import { parseXML } from './xml-read.js?v=0.9-beta-88';
+import { updateAllVATTypes, addLineItem, updateTotals, _setInclVatState, _syncInclVatToggle, _applyProfileInclVat, _bnrFilled } from './form.js?v=0.9-beta-93';
+import { parseXML } from './xml-read.js?v=0.9-beta-93';
 
 export const SUPPLIER_PROFILE_KEY = 'efactura.profil.v1';
 

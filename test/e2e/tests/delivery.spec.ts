@@ -166,6 +166,22 @@ test.describe('livrare: reguli BR-IC-11 / BR-IC-12 / BR-57', () => {
     expect(codes.filter(c => /^BR-IC|^BR-57|^BR-45/.test(c))).toEqual([]);
   });
 
+  // 20.12.2026: ANAF a respins BR-IC-02 pe o factură K cu clientul fără prefix RO, deși aplicația arăta „fără erori”
+  test('linie K: furnizorul și clientul cu cod TVA cu prefix de țară (BR-IC-02); linie G: furnizorul (BR-G-02)', async ({ page }) => {
+    await openWithFixture(page, 'factura-k-livrare.xml');
+    expect(await brCodes(page)).not.toContain('BR-IC-02');
+    await setField(page, 'customerVAT', '12345674');
+    expect(await brCodes(page)).toContain('BR-IC-02');
+    await setField(page, 'customerVAT', 'RO12345674');
+    expect(await brCodes(page)).not.toContain('BR-IC-02');
+    await setField(page, 'supplierVAT', '76543210');
+    expect(await brCodes(page)).toContain('BR-IC-02');
+    await openWithFixture(page, 'factura-k-g.xml');
+    expect(await brCodes(page)).not.toContain('BR-G-02');
+    await setField(page, 'supplierVAT', '76543210');
+    expect(await brCodes(page)).toContain('BR-G-02');
+  });
+
   test('fara linii K nu se cere livrare', async ({ page }) => {
     await openWithFixture(page);
     expect((await brCodes(page)).filter(c => /^BR-IC/.test(c))).toEqual([]);

@@ -9,7 +9,7 @@ import { getXMLValue, finalXMLDoc } from './xml.js?v=0.9-beta-80';
 import { showToast, _escapeHtml } from './dom.js?v=0.9-beta-87';
 import { validateDateInput } from './dates.js?v=0.9-beta-85';
 import { inclVat, netPrice, grossPrice, netOfGross, _rateOf, computeInvoice, calculateVATBreakdown, validateMath, isVATRegistered, isEmptyLineItem } from './totals.js?v=0.9-beta-86';
-import { _updateBRPanel } from './br-panel.js?v=0.9-beta-87';
+import { _updateBRPanel } from './br-panel.js?v=0.9-beta-93';
 import { updateTaxTotals, fillXmlFromForm } from './xml-write.js?v=0.9-beta-87';
 import { S, _markDirty } from './state.js?v=0.9-beta-88';
 
