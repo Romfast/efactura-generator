@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-91 - 19.12.2026
+
+### Changed
+- Telefon: Deschide XML, Factură Nouă și Stornează rămân doar iconițe (numele lor îl citește în continuare cititorul de ecran), iar „Facturi” din breadcrumb nu mai are iconiță în față. Numărul facturii (ex. RFT 20260006) încape întreg pe rând, la 390 și 412.
+
 ## 0.9-beta-90 - 19.12.2026
 
 ### Changed

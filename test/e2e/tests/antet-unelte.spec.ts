@@ -13,6 +13,7 @@ const mid = (b: { y: number; height: number }) => b.y + b.height / 2;
 
 for (const vp of [{ width: 1280, height: 800 }, { width: 412, height: 915 }, { width: 390, height: 844 }]) {
   test(`unelte pe rândul breadcrumb, nu în antet (${vp.width}px)`, async ({ page }) => {
+    const phone = vp.width < 721;
     await page.setViewportSize(vp);
     await openWithFixture(page);
     await expect(page.locator('.container > .header button', { hasText: /Deschide|Factură Nouă|Stornează/ })).toHaveCount(0);
@@ -29,11 +30,26 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 412, height: 915 }, { w
       expect(b.x, 'peste breadcrumb sau peste unealta de dinainte').toBeGreaterThanOrEqual(prevRight - 0.5);
       expect(b.x + b.width).toBeLessThanOrEqual(vp.width);
       expect(b.height, 'țintă de deget').toBeGreaterThanOrEqual(vp.width < 721 ? 44 : 32);
-      // iconița deasupra textului
-      const ic = (await t.locator('svg').boundingBox())!;
-      const tx = (await t.locator('span').boundingBox())!;
-      expect(ic.y + ic.height).toBeLessThanOrEqual(tx.y + 1);
+      if (phone) {
+        // telefon (19.12.2026): doar iconița; textul rămâne numele butonului, dar nu se vede
+        expect(b.width, 'țintă de deget').toBeGreaterThanOrEqual(44);
+        expect(((await t.locator('span').boundingBox())?.width ?? 0), 'text vizibil pe telefon').toBeLessThanOrEqual(1);
+      } else {
+        // iconița deasupra textului
+        const ic = (await t.locator('svg').boundingBox())!;
+        const tx = (await t.locator('span').boundingBox())!;
+        expect(ic.y + ic.height).toBeLessThanOrEqual(tx.y + 1);
+      }
       prevRight = b.x + b.width;
+    }
+    if (phone) {
+      // numărul unei facturi salvate încape întreg, fără iconița din stânga lui „Facturi”
+      await page.locator('[name="invoiceNumber"]').evaluate((e: HTMLInputElement) => { e.value = 'RFT 20260006'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+      await page.locator('.m-bar-store').click();
+      const cur = page.locator('#app-crumb [aria-current="page"]');
+      await expect(cur).toHaveText('RFT 20260006');
+      expect(await cur.evaluate(e => e.scrollWidth - e.clientWidth), 'număr tăiat cu „…”').toBeLessThanOrEqual(1);
+      await expect(page.locator('#app-crumb svg')).toBeHidden();
     }
     const hb = (await page.locator('.container > .header').boundingBox())!;
     expect(hb.height, 'antet scund').toBeLessThanOrEqual(vp.width < 721 ? 60 : 64);
