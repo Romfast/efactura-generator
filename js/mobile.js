@@ -71,13 +71,13 @@ function refreshLines(violations) {
         head.setAttribute('aria-expanded', line.classList.contains('m-line-open'));
         line.classList.toggle('m-err', bad.has(line));
     });
-    // Defalcare TVA restrânsă: rezumat pe titlu
-    const h = $('#vatBreakdown > h3');
-    if (h) {
-        h.dataset.mSummary = $$('#vatBreakdownRows .vat-row').map(r =>
-            `${getRaw($('.vat-rate', r)).toString()}%: ${format2(getRaw($('.vat-base', r)))} → ${format2(getRaw($('.vat-amount', r)))}`).join(' · ') || '—';
-        h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-expanded', $('#vatBreakdown').classList.contains('m-open'));
-    }
+    // Defalcare TVA restrânsă: se vede doar „Total TVA”; eticheta lui (și titlul, când e deschisă) o extinde/restrânge
+    const open = !!$('#vatBreakdown')?.classList.contains('m-open');
+    const lbl = $('#vatBreakdown .vat-total-group > .total-row > span:first-child');
+    lbl?.classList.add('vat-toggle');
+    [$('#vatBreakdown > h3'), lbl].forEach(el => {
+        if (el) { el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-expanded', open); }
+    });
 }
 
 // --- Acordeon: titlul fiecărei secțiuni arată un rezumat + starea (✓ / N erori) ---
@@ -384,9 +384,10 @@ document.addEventListener('click', (e) => {
         mobileOpenLine(line, !line.classList.contains('m-line-open'));
         return;
     }
-    const vh = e.target.closest('#vatBreakdown > h3');
+    const vh = e.target.closest('#vatBreakdown > h3, #vatBreakdown .vat-toggle');
     if (vh && !e.target.closest('button')) {
-        vh.setAttribute('aria-expanded', $('#vatBreakdown').classList.toggle('m-open'));
+        const open = $('#vatBreakdown').classList.toggle('m-open');
+        $$('#vatBreakdown > h3, #vatBreakdown .vat-toggle').forEach(el => el.setAttribute('aria-expanded', open));
         return;
     }
     if (e.target.closest('.m-bar-err')) {
@@ -402,7 +403,7 @@ document.addEventListener('input', (e) => {
     raf = requestAnimationFrame(() => { raf = 0; mobileRefresh(lastViolations); });
 });
 document.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#vatBreakdown > h3, [data-m-sec] > .section-title')) { e.preventDefault(); e.target.click(); }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#vatBreakdown > h3, #vatBreakdown .vat-toggle, [data-m-sec] > .section-title')) { e.preventDefault(); e.target.click(); }
 });
 
 // Bara de jos pe Verificare: iconițele trimit clicul la butoanele din card (același meniu, aceleași acțiuni).

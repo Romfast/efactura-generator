@@ -3,13 +3,13 @@
 import { formatter } from './formatter.js?v=0.9-beta-87';
 import { Big, parseStrict, parseStrictOr, format2, setRaw, getRaw, markDirty, DP_QTY, DP_PRICE, DP_RATE, wireDatasetRaw } from './numeric.js?v=0.9-beta-70';
 import { bnrFill, bnrCurrencyChanged, bnrTaxCurrencyTyped, bnrMarkManual } from './bnr.js?v=0.9-beta-77';
-import { revealField, mobileOpenLine } from './mobile.js?v=0.9-beta-95';
+import { revealField, mobileOpenLine } from './mobile.js?v=0.9-beta-96';
 import { VAT_TYPES, PAYMENT_MEANS_CODES, VAT_EXEMPTION_CODES, UNIT_CODES, CHARGE_REASON_CODES, ALLOWANCE_REASON_CODES, IDENTIFICATION_TYPES } from './codes.js?v=0.9-beta-80';
 import { getXMLValue, finalXMLDoc } from './xml.js?v=0.9-beta-80';
 import { showToast, _escapeHtml } from './dom.js?v=0.9-beta-87';
 import { validateDateInput } from './dates.js?v=0.9-beta-85';
 import { inclVat, netPrice, grossPrice, netOfGross, _rateOf, computeInvoice, calculateVATBreakdown, validateMath, isVATRegistered, isEmptyLineItem } from './totals.js?v=0.9-beta-86';
-import { _updateBRPanel } from './br-panel.js?v=0.9-beta-95';
+import { _updateBRPanel } from './br-panel.js?v=0.9-beta-96';
 import { updateTaxTotals, fillXmlFromForm } from './xml-write.js?v=0.9-beta-87';
 import { S, _markDirty } from './state.js?v=0.9-beta-88';
 

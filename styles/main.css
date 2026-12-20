@@ -2213,16 +2213,30 @@ body.has-xml-sidebar .container {
     content: "▲";
 }
 
-#vatBreakdown > h3::after {
-    content: attr(data-m-summary);
-    display: block;
-    margin-top: 2px;
-    font-family: 'Geist Mono', monospace;
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
+/* restrânsă: doar „Total TVA” (fără titlu și fără rânduri); clic pe eticheta lui o extinde */
+#vatBreakdown:not(.m-open) > h3 {
+    display: none;
+}
+
+#vatBreakdown:not(.m-open),
+#vatBreakdown:not(.m-open) .vat-total-group {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+
+#vatBreakdown .vat-toggle {
+    cursor: pointer;
+}
+
+#vatBreakdown .vat-toggle::after {
+    content: " ▼";
+    font-size: 11px;
     color: var(--text-muted);
+}
+
+#vatBreakdown.m-open .vat-toggle::after {
+    content: " ▲";
 }
 
 #vatBreakdown:not(.m-open) > :not(.section-title):not(.vat-total-group) {

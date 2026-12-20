@@ -4,7 +4,7 @@ import { getRaw } from './numeric.js?v=0.9-beta-70';
 import { validateCIF } from './validation/cif.js?v=0.9-beta-95';
 import { validateIBAN } from './validation/iban.js?v=0.9-beta-70';
 import { runBRRules, BR_RULES } from './validation/br-ro.js?v=0.9-beta-95';
-import { mobileRefresh, revealField } from './mobile.js?v=0.9-beta-95';
+import { mobileRefresh, revealField } from './mobile.js?v=0.9-beta-96';
 import { _escapeHtml } from './dom.js?v=0.9-beta-87';
 import { inclVat, lineAmounts, isEmptyLineItem } from './totals.js?v=0.9-beta-86';
 

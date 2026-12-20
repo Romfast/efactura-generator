@@ -3,15 +3,15 @@
 import { setRaw, DP_PRICE } from './numeric.js?v=0.9-beta-70';
 import { getJSON, setJSON } from './storage.js?v=0.9-beta-76';
 import { bnrFill } from './bnr.js?v=0.9-beta-77';
-import { mobileStartWizard } from './mobile.js?v=0.9-beta-95';
+import { mobileStartWizard } from './mobile.js?v=0.9-beta-96';
 import { _seqRead, _seqWrite, _seqFormat } from './numbering.js?v=0.9-beta-81';
 import { showToast, _escapeHtml } from './dom.js?v=0.9-beta-87';
 import { inclVat } from './totals.js?v=0.9-beta-86';
-import { _updateBRPanel } from './br-panel.js?v=0.9-beta-95';
+import { _updateBRPanel } from './br-panel.js?v=0.9-beta-96';
 import { createEmptyInvoice, fillXmlFromForm } from './xml-write.js?v=0.9-beta-87';
 import { S, _markDirty } from './state.js?v=0.9-beta-88';
-import { updateAllVATTypes, addLineItem, updateTotals, _setInclVatState, _syncInclVatToggle, _applyProfileInclVat, _bnrFilled } from './form.js?v=0.9-beta-95';
-import { parseXML } from './xml-read.js?v=0.9-beta-95';
+import { updateAllVATTypes, addLineItem, updateTotals, _setInclVatState, _syncInclVatToggle, _applyProfileInclVat, _bnrFilled } from './form.js?v=0.9-beta-96';
+import { parseXML } from './xml-read.js?v=0.9-beta-96';
 
 export const SUPPLIER_PROFILE_KEY = 'efactura.profil.v1';
 

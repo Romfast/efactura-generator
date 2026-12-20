@@ -13,14 +13,14 @@ import { inclVat, lineAmounts, validateMath } from './totals.js?v=0.9-beta-86';
 import { buildInvoicePdf } from './pdf.js?v=0.9-beta-70';
 import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-76';
 import { InvoicePrintHandler } from './print.js?v=0.9-beta-87';
-import { _setFieldError, _clearFieldError, _wireCIFValidation, collectInvoiceDataForBR, _setCifNote, _updateBRPanel, anafReadable } from './br-panel.js?v=0.9-beta-95';
+import { _setFieldError, _clearFieldError, _wireCIFValidation, collectInvoiceDataForBR, _setCifNote, _updateBRPanel, anafReadable } from './br-panel.js?v=0.9-beta-96';
 import { createEmptyInvoice, fillXmlFromForm } from './xml-write.js?v=0.9-beta-87';
 import { S, _markDirty, _setXmlOrig } from './state.js?v=0.9-beta-88';
-import { _currentXMLString, setupInlineEditing, validateForm, updateAllVATTypes, addUnitCode, createUnitCodeOptionsHTML, addPaymentMeansRow, removePaymentMeansRow, addAllowanceCharge, removeAllowanceCharge, addLineItem, withoutEmptyLines, removeLineItem, handleLineItemChange, handleStorno, updateTotals, refreshTotals, setPricesInclVat, _syncInclVatToggle, displayVATBreakdown, addExchangeRateField } from './form.js?v=0.9-beta-95';
-import { parseXML, updateNoteCounter } from './xml-read.js?v=0.9-beta-95';
-import { handleFileSelect, _markActiveDirty, setupDragAndDrop } from './files.js?v=0.9-beta-95';
-import { _updateProfileButtons, saveSupplierProfile, useSupplierProfile, deleteSupplierProfile, _keepInclVatRaw, _restoreInclVatRaw, _checkYearRollover } from './new-invoice.js?v=0.9-beta-95';
-import { _showSuggest, _hideCatalogDropdown, _initCatalogAutocomplete } from './suggest.js?v=0.9-beta-95';
+import { _currentXMLString, setupInlineEditing, validateForm, updateAllVATTypes, addUnitCode, createUnitCodeOptionsHTML, addPaymentMeansRow, removePaymentMeansRow, addAllowanceCharge, removeAllowanceCharge, addLineItem, withoutEmptyLines, removeLineItem, handleLineItemChange, handleStorno, updateTotals, refreshTotals, setPricesInclVat, _syncInclVatToggle, displayVATBreakdown, addExchangeRateField } from './form.js?v=0.9-beta-96';
+import { parseXML, updateNoteCounter } from './xml-read.js?v=0.9-beta-96';
+import { handleFileSelect, _markActiveDirty, setupDragAndDrop } from './files.js?v=0.9-beta-96';
+import { _updateProfileButtons, saveSupplierProfile, useSupplierProfile, deleteSupplierProfile, _keepInclVatRaw, _restoreInclVatRaw, _checkYearRollover } from './new-invoice.js?v=0.9-beta-96';
+import { _showSuggest, _hideCatalogDropdown, _initCatalogAutocomplete } from './suggest.js?v=0.9-beta-96';
 
 // Global variables
 

@@ -97,10 +97,10 @@ export async function setField(page: Page, name: string, value: string) {
   await loc.blur();
 }
 
-/** Deschide Defalcarea TVA (restransa implicit), ca utilizatorul: clic pe titlu. */
+/** Deschide Defalcarea TVA (restransa implicit), ca utilizatorul: clic pe „Total TVA” (din beta-96; înainte pe titlu). */
 export async function openVat(page: Page) {
   const vb = page.locator('#vatBreakdown');
-  if (!(await vb.evaluate((e: Element) => e.classList.contains('m-open')))) await vb.locator(':scope > h3').click();
+  if (!(await vb.evaluate((e: Element) => e.classList.contains('m-open')))) await vb.locator('.vat-toggle').click();
 }
 
 /**

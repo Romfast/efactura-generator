@@ -121,20 +121,20 @@ test.describe('formular', () => {
 });
 
 test.describe('defalcare TVA', () => {
-  test('defalcare restransa: rezumat pe titlu, Total TVA', async ({ page, context }) => {
+  test('defalcare restransa: doar Total TVA', async ({ page, context }) => {
     await openStableWithFixture(page, context, 'factura-scutiri.xml');
     await shot(page.locator('.totals'), 'defalcare-tva-restransa');
   });
 
   test('defalcare cu scutiri (S, Z, E, AE)', async ({ page, context }) => {
     await openStableWithFixture(page, context, 'factura-scutiri.xml');
-    await page.locator('#vatBreakdown > h3').click();
+    await page.locator('#vatBreakdown .vat-toggle').click(); // beta-96: se deschide din „Total TVA”
     await shot(page.locator('.totals'), 'defalcare-tva-scutiri');
   });
 
   test('defalcare K/G (livrare intracomunitara / export)', async ({ page, context }) => {
     await openStableWithFixture(page, context, 'factura-k-g.xml');
-    await page.locator('#vatBreakdown > h3').click();
+    await page.locator('#vatBreakdown .vat-toggle').click(); // beta-96: se deschide din „Total TVA”
     await shot(page.locator('.totals'), 'defalcare-tva-k-g');
   });
 });

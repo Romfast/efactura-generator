@@ -12,18 +12,19 @@ const opts = (page: any, idx = 0) =>
   page.locator(`[data-vat-combo="${idx}"] option`).evaluateAll((o: HTMLOptionElement[]) => o.map(x => x.value));
 
 test.describe('actiuni sub total', () => {
-  test('Defalcare TVA restransa ca pe mobil: rezumat pe titlu, Total TVA vizibil, clic / Enter deschide si inchide', async ({ page }) => {
+  // beta-96 (cerut de Marius, 20.12.2026): fără rezumatul cotelor și fără titlu cât e restrânsă; se deschide din „Total TVA”
+  test('Defalcare TVA restransa ca pe mobil: doar Total TVA, clic / Enter pe el deschide si inchide', async ({ page }) => {
     await openWithFixture(page);
-    const vb = page.locator('#vatBreakdown'), h = vb.locator('> h3');
+    const vb = page.locator('#vatBreakdown'), h = vb.locator('.vat-toggle');
     await expect(vb.locator('.vat-row').first()).toBeHidden();
+    await expect(vb.locator('> h3')).toBeHidden();
     await expect(vb.getByRole('button', { name: 'Adaugă Cotă TVA' })).toBeHidden();
     await expect(page.locator('#vat')).toBeVisible();
     await expect(h).toHaveAttribute('aria-expanded', 'false');
-    expect(await h.evaluate(e => getComputedStyle(e, '::after').content)).toMatch(/%: .+ → /);
-    const arrow = () => h.evaluate(e => getComputedStyle(e, '::before').content);
-    expect(await arrow()).toBe('"▼"');
+    const arrow = () => h.evaluate(e => getComputedStyle(e, '::after').content);
+    expect(await arrow()).toBe('" ▼"');
     await h.click();
-    expect(await arrow()).toBe('"▲"');
+    expect(await arrow()).toBe('" ▲"');
     await expect(vb.locator('.vat-row').first()).toBeVisible();
     await expect(h).toHaveAttribute('aria-expanded', 'true');
     await h.focus(); await page.keyboard.press('Enter');
@@ -45,7 +46,7 @@ test.describe('actiuni sub total', () => {
     await expect(head).toHaveCount(3);
     for (const [i, n] of ['Deschide XML', 'Factură Nouă', 'Stornează'].entries()) await expect(head.nth(i)).toHaveAccessibleName(n);
     // Recalculeaza sta la defalcarea TVA, nu printre actiuni
-    await page.locator('#vatBreakdown > h3').click();
+    await page.locator('#vatBreakdown .vat-toggle').click(); // beta-96: se deschide din „Total TVA”
     await expect(page.locator('#vatBreakdown').getByRole('button', { name: 'Recalculează Totaluri' })).toBeVisible();
     // panoul cu totalul e in dreapta formularului
     const t = (await page.locator('.totals').boundingBox())!;

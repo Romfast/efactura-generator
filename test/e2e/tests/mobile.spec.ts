@@ -216,26 +216,26 @@ test.describe('P2 — linii compacte, Defalcare TVA restransa', () => {
     await expect(page.locator('[name="quantity1"]')).toBeFocused();
   });
 
-  test('defalcare TVA: restransa cu rezumat; tap pe titlu o extinde', async ({ page }) => {
+  // beta-96 (cerut de Marius, 20.12.2026): restrânsă = doar „Total TVA”, fără rezumatul cotelor; tap pe „Total TVA” o extinde
+  test('defalcare TVA: restransa doar cu Total TVA; tap pe Total TVA o extinde', async ({ page }) => {
     await openWithFixture(page);
-    const h = page.locator('#vatBreakdown > h3');
-    await expect(h).toHaveAttribute('data-m-summary', /21%: 200,00 → 42,00/);
+    await expect(page.locator('#vatBreakdown > h3')).toBeHidden();
     await expect(page.locator('#vatBreakdownRows')).toBeHidden();
     await expect(page.locator('#vat')).toBeVisible();
-    await h.tap();
+    await page.locator('#vatBreakdown .vat-toggle').tap();
     await expect(page.locator('#vatBreakdownRows')).toBeVisible();
   });
 
   test('TVA editat de mana in defalcare: bara de jos si rezumatul urmeaza totalul', async ({ page }) => {
     await openWithFixture(page);
-    await page.locator('#vatBreakdown > h3').tap();
+    await page.locator('#vatBreakdown .vat-toggle').tap();
     const amt = page.locator('#vatBreakdownRows .vat-row').first().locator('.vat-amount');
     await amt.fill('42,02');
     await amt.blur();
     await expect(page.locator('#vat')).toHaveText('47,52');
     await expect(page.locator('#total')).toHaveText('297,52');
     await expect(page.locator('.m-bar-total')).toContainText('297,52');
-    await expect(page.locator('#vatBreakdown > h3')).toHaveAttribute('data-m-summary', /21%: 200,00 → 42,02/);
+    await expect(page.locator('#vatBreakdownRows .vat-row').first().locator('.vat-amount')).toHaveValue('42,02');
   });
 
   test('storno: rezumatele arata cantitatea negativa', async ({ page }) => {

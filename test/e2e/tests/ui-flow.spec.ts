@@ -30,6 +30,8 @@ for (const fx of FIXTURES) {
     if (!await billingRefDate.inputValue()) {
       await reveal(billingRefDate);
       await billingRefDate.fill(issueDate);
+      // beta-96: panoul cu totalul e mai scund, „Generează XML” ajunge sub calendarul nativ; Escape pe câmp îl închide
+      await billingRefDate.blur();
       await page.locator('h1').click(); // inchide calendarul, care acopera panoul cu totalul
     }
 

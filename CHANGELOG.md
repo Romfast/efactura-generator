@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9-beta-96 - 20.12.2026
+
+### Changed
+- Totaluri: restrânsă, defalcarea TVA arată doar „Total TVA” (fără titlu și fără rezumatul cotelor). Clic pe „Total TVA ▼” deschide defalcarea (cote, Adaugă Cotă TVA, Recalculează); „▲” o închide.
+
 ## 0.9-beta-95 - 20.12.2026
 
 ### Changed
