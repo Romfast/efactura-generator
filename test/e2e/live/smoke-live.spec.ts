@@ -32,7 +32,7 @@ test.describe('smoke live (read-only)', () => {
       await expect(page.getByRole('button', { name })).toBeVisible();
     }
     // Defalcarea TVA e restransa: Recalculeaza apare dupa clic pe titlu
-    await page.locator('#vatBreakdown > h3').click();
+    await page.locator('#vatBreakdown .vat-toggle').click(); // beta-96: se deschide din „Total TVA”
     await expect(page.getByRole('button', { name: 'Recalculează Totaluri' })).toBeVisible();
     expect(errors, errors.join('; ')).toHaveLength(0);
   });
