@@ -10,8 +10,8 @@ import { inclVat } from './totals.js?v=0.9-beta-86';
 import { _updateBRPanel } from './br-panel.js?v=0.9-beta-96';
 import { createEmptyInvoice, fillXmlFromForm } from './xml-write.js?v=0.9-beta-87';
 import { S, _markDirty } from './state.js?v=0.9-beta-88';
-import { updateAllVATTypes, addLineItem, updateTotals, _setInclVatState, _syncInclVatToggle, _applyProfileInclVat, _bnrFilled } from './form.js?v=0.9-beta-96';
-import { parseXML } from './xml-read.js?v=0.9-beta-96';
+import { updateAllVATTypes, addLineItem, updateTotals, _setInclVatState, _syncInclVatToggle, _applyProfileInclVat, _bnrFilled } from './form.js?v=0.9-beta-97';
+import { parseXML } from './xml-read.js?v=0.9-beta-97';
 
 export const SUPPLIER_PROFILE_KEY = 'efactura.profil.v1';
 

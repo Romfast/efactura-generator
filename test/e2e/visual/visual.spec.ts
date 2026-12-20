@@ -447,6 +447,16 @@ test.describe('mobil 390x844', () => {
 // (✕ peste săgeată, erori nevăzute, TVA rămas Neplătitor după „Caută”, titlu fix la derulare).
 test.describe('mobil 412x915', () => {
   test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
+  test('articol deschis: ▲▼ in Cantitate / Pret / Discount, Pret si TVA pe un rand (beta-97)', async ({ page, context }) => {
+    await openStableWithFixture(page, context);
+    await page.locator('[data-m-goto="4"]').tap();
+    const line = page.locator('#lineItems .line-item').first();
+    await line.locator('> .m-line-head').tap();
+    await line.getByRole('button', { name: /Detalii Suplimentare/ }).tap();
+    await line.evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await shot(line, 'mobil412-articol-pas');
+  });
+
   test('antet scund, unelte pe randul breadcrumb (beta-90)', async ({ page, context }) => {
     await openStableWithFixture(page, context);
     await shot(page, 'mobil412-antet-unelte');

@@ -172,6 +172,8 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 131 | Matricea TVA la ANAF real cu client din UE (DE123456788, Germania): 42 combinații; aplicația == ANAF fără ERRIdentif, fără erori la câmpuri | anaf-categorii (42) |
 | 132 | Telefon 412, Verificare: opționalele goale = cipuri pe un rând (<60px), clic deschide secțiunea întreagă. Pică pe beta-94 | verificare-cipuri (1) |
 | 133 | Defalcare TVA restrânsă = doar „Total TVA” (fără titlu/cote); clic pe „Total TVA” extinde și restrânge, aria-expanded; 1280 și 412 (beta-96). Pică pe beta-95 | tva-restransa (2) |
+| 134 | Articole: selectare la focus; ▲▼ pe Cantitate (totalul urmează), ↑ / Shift+↓ pe Preț, Discount nu scade sub 0; 1280 și 412 (beta-97). Pică pe beta-96 | articole-pas (2) |
+| 135 | Telefon 412 și 390: Preț și TVA pe același rând, fără suprapunere, și cu Discount deschis (beta-97). Pică pe beta-96. Captură mobil412-articol-pas (cu Detalii Suplimentare: ✕ la cod identificare nu mai acoperă câmpul) | articole-pas (2), visual |
 
 ## Fara CDN (E0, `fara-cdn.spec.ts`, toate cererile catre alte domenii blocate)
 

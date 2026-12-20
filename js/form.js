@@ -245,8 +245,10 @@ export function createLineItemHTML(index, description = '', quantity = '1', pric
                 </div>
                 <div class="form-group m-half">
                     <label class="form-label">Cantitate</label>
+                    <div class="num-wrap">
                     <input type="text" class="form-input num" name="quantity${index}"
                         value="${_escapeHtml(quantity)}" data-change="updateTotals()">
+                    <span class="num-step"><button type="button" tabindex="-1" data-step="1" aria-label="Crește cu 1">▲</button><button type="button" tabindex="-1" data-step="-1" aria-label="Scade cu 1">▼</button></span></div>
                 </div>
                 <div class="form-group m-half">
                     <label class="form-label">UM</label>
@@ -254,15 +256,19 @@ export function createLineItemHTML(index, description = '', quantity = '1', pric
                         ${createUnitCodeOptionsHTML(unitCode)}
                     </select>
                 </div>
-                <div class="form-group">
+                <div class="form-group m-half">
                     <label class="form-label">Preț<span class="iv"> cu TVA</span></label>
+                    <div class="num-wrap">
                     <input type="text" inputmode="decimal" class="form-input num" name="price${index}"
                         value="${_escapeHtml(price)}" data-change="updateTotals()">
+                    <span class="num-step"><button type="button" tabindex="-1" data-step="1" aria-label="Crește cu 1">▲</button><button type="button" tabindex="-1" data-step="-1" aria-label="Scade cu 1">▼</button></span></div>
                 </div>
                 <div class="form-group m-rare l-disc">
                     <label class="form-label">Discount<span class="iv"> cu TVA</span></label>
+                    <div class="num-wrap">
                     <input type="text" inputmode="decimal" class="form-input num" name="lineDiscount${index}"
                         value="${_escapeHtml(lineDiscount)}" data-change="updateTotals()">
+                    <span class="num-step"><button type="button" tabindex="-1" data-step="1" aria-label="Crește cu 1">▲</button><button type="button" tabindex="-1" data-step="-1" aria-label="Scade cu 1">▼</button></span></div>
                 </div>
                 <div class="form-group m-rare l-reason">
                     <label class="form-label">Cod Motiv Reducere</label>
@@ -270,7 +276,7 @@ export function createLineItemHTML(index, description = '', quantity = '1', pric
                         ${createLineDiscountReasonOptions(discountReasonCode)}
                     </select>
                 </div>
-                <div class="form-group l-vat">
+                <div class="form-group m-half l-vat">
                     <label class="form-label" for="vatCombo${index}">TVA</label>
                     <div class="vat-combo-wrap">
                         <select class="form-input vat-combo" id="vatCombo${index}" data-vat-combo="${index}"></select>

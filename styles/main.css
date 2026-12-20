@@ -782,10 +782,16 @@ button.button {
 }
 
 .identification-content {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
+    display: flex;
     gap: var(--space-2);
     align-items: center;
+}
+
+/* ✕ în rând, după câmp (absolut ajungea peste câmp pe telefon) */
+.identification-content .delete-identification {
+    position: static;
+    flex: 0 0 auto;
+    transform: none;
 }
 
 .identification-content .scheme-select {
@@ -1700,11 +1706,12 @@ div.card-actions {
     }
 
     .identification-content {
-        grid-template-columns: 1fr auto;
+        flex-wrap: wrap;
     }
 
-    .scheme-select {
-        grid-column: 1 / -1;
+    .identification-content .scheme-select {
+        flex: 1 1 100%;
+        width: auto;
     }
 
     /* telefon: tot pe un rând, cu spații mai mici */
@@ -4026,5 +4033,71 @@ body.is-offline :is(.anaf-cif-btn, #btnValidateAnaf, #btnPdfAnaf, .m-tool-anaf) 
 
     body.m-acc .opt-sections > .d-chip:not(.m-open) > .section-title::after {
         content: none;
+    }
+}
+
+/* Telefon (20.12.2026): Preț și TVA pe același rând; Discount / Motiv reducere (după „Mai multe”) vin după ele */
+@media (max-width: 720px) {
+    .line-item .l-disc,
+    .line-item .l-reason {
+        order: 1;
+    }
+}
+
+/* Articole (20.12.2026): ▲▼ în Cantitate / Preț / Discount */
+.num-wrap {
+    position: relative;
+}
+
+.num-wrap > .form-input {
+    padding-right: 26px;
+}
+
+.num-step {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    bottom: 1px;
+    display: flex;
+    flex-direction: column;
+    width: 22px;
+    border-left: 1px solid var(--border);
+}
+
+.num-step button {
+    flex: 1;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 9px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.num-step button:hover {
+    background: var(--surface-2, rgba(0, 0, 0, .05));
+    color: var(--text);
+}
+
+.num-step button + button {
+    border-top: 1px solid var(--border);
+}
+
+.num-wrap > .form-input:disabled ~ .num-step {
+    display: none;
+}
+
+@media (max-width: 720px) {
+    .num-wrap > .form-input {
+        padding-right: 40px;
+    }
+
+    .num-step {
+        width: 36px;
+    }
+
+    .num-step button {
+        font-size: 12px;
     }
 }

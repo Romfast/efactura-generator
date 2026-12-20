@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9-beta-97 - 20.12.2026
+
+### Added
+- Articole: câmpurile numerice (Cantitate, Preț, Discount, cote) selectează tot textul la focus, ca o valoare nouă să-l înlocuiască direct.
+- Articole: Cantitate, Preț și Discount au săgeți ▲▼ în câmp și tastele ↑↓ (pas 1, Shift = 10). Prețul și discountul nu scad sub 0; cantitatea da (storno).
+
+### Changed
+- Telefon, articol deschis: Preț și TVA pe același rând (ca Cantitate și UM); Discount și Cod motiv reducere vin după ele.
+
+### Fixed
+- Coduri de identificare la articol (telefon): ✕ nu mai acoperă marginea câmpului.
+
 ## 0.9-beta-96 - 20.12.2026
 
 ### Changed

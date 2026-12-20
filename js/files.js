@@ -3,8 +3,8 @@
 import JSZip from './vendor/jszip.mjs';
 import { showToast } from './dom.js?v=0.9-beta-87';
 import { _setXmlOrig } from './state.js?v=0.9-beta-88';
-import { _currentXMLString } from './form.js?v=0.9-beta-96';
-import { parseXML } from './xml-read.js?v=0.9-beta-96';
+import { _currentXMLString } from './form.js?v=0.9-beta-97';
+import { parseXML } from './xml-read.js?v=0.9-beta-97';
 
 // PR-A14: Multi-XML bulk state
 export let _multiXmlFiles = [];   // [{name, content, orig, dirty}]

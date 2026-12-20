@@ -12,7 +12,7 @@ import { parseIdentifications } from './identifications.js?v=0.9-beta-87';
 import { validateMath } from './totals.js?v=0.9-beta-86';
 import { _updateBRPanel } from './br-panel.js?v=0.9-beta-96';
 import { S, _setXmlOrig } from './state.js?v=0.9-beta-88';
-import { addDynamicVatExemptionCode, createLineItemHTML, addVATBreakdownRow, addUnitCode, populatePaymentMeans, seedNumericRawForLineItem, setupAllowanceChargeListeners, addChargeVatTypeChangeListener, displayAllowanceCharges, handleLineItemChange, _setInclVatState, _syncInclVatToggle, displayVATBreakdown, _updateExchangeRateField } from './form.js?v=0.9-beta-96';
+import { addDynamicVatExemptionCode, createLineItemHTML, addVATBreakdownRow, addUnitCode, populatePaymentMeans, seedNumericRawForLineItem, setupAllowanceChargeListeners, addChargeVatTypeChangeListener, displayAllowanceCharges, handleLineItemChange, _setInclVatState, _syncInclVatToggle, displayVATBreakdown, _updateExchangeRateField } from './form.js?v=0.9-beta-97';
 
 export function parseXML(xmlContent) {
     S.unsaved = false;
