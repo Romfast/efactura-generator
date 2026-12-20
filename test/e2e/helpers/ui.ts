@@ -2,7 +2,7 @@ import { Page, expect } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 import { pathToFileURL } from 'url';
-import { openApp, loadXmlFile, setField, setLineVat, fx, saveXml, recalc } from './app';
+import { openApp, loadXmlFile, setField, setLineVat, fx, saveXml, recalc, reveal } from './app';
 
 export * from './app';
 
@@ -26,7 +26,7 @@ export async function loadZipOf(page: Page, fixtures: string[], zipName = 'arhiv
 /** Completeaza antetul facturii (numar, tip, date). Datele in format dd.mm.yyyy. */
 export async function fillHeader(page: Page, h: { number?: string; type?: string; issueDate?: string; dueDate?: string; currency?: string }) {
   if (h.number !== undefined) await setField(page, 'invoiceNumber', h.number);
-  if (h.type !== undefined) await page.locator('[name="invoiceTypeCode"]').selectOption(h.type);
+  if (h.type !== undefined) { const t = page.locator('[name="invoiceTypeCode"]'); await reveal(t); await t.selectOption(h.type); }
   if (h.issueDate !== undefined) await setField(page, 'issueDate', h.issueDate);
   if (h.dueDate !== undefined) await setField(page, 'dueDate', h.dueDate);
   if (h.currency !== undefined) await setField(page, 'documentCurrencyCode', h.currency);

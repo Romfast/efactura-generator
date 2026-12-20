@@ -15,6 +15,7 @@ function groupHasValue(group) {
     if (!el) return false;
     const name = el.name;
     if (name.startsWith('lineDiscount') || name.startsWith('chargeBaseAmount')) return !getRaw(el).eq(0);
+    if (name === 'invoiceTypeCode') return el.value !== '380'; // 380 = implicit, stă după „Mai multe”
     if (name.startsWith('discountReasonCode')) {
         const d = group.closest('.line-item')?.querySelector('[name^="lineDiscount"]');
         return !!d && !getRaw(d).eq(0);

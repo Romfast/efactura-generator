@@ -1,5 +1,5 @@
 import { test, expect } from '../helpers/test';
-import { localOnly, openApp, openWithFixture, loadXmlFile, setField, fx } from '../helpers/app';
+import { localOnly, openApp, openWithFixture, loadXmlFile, setField, reveal, fx } from '../helpers/app';
 import { mockReceiver } from '../helpers/ui';
 
 localOnly(test);
@@ -144,6 +144,7 @@ test.describe('erorile BR nu raman vechi dupa nicio actiune (desktop)', () => {
     await openWithFixture(page);
     await page.locator('[name="customerCountrySubentity"]').selectOption('RO-CT');
     await expectFresh(page, 'judet');
+    await reveal(page.locator('[name="invoiceTypeCode"]'));
     await page.locator('[name="invoiceTypeCode"]').selectOption('381');
     await expectFresh(page, 'tip 381');
     await page.locator('#btnToggleDelivery').click();

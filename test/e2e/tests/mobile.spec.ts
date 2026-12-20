@@ -75,9 +75,9 @@ test.describe('P1 — bara de jos, foaia de erori, Mai multe', () => {
     await openWithFixture(page);
     await openSec(page, 'doc');
     await expect(groupOf(page, 'billingRefId')).toBeHidden();
-    await page.locator('[name="invoiceTypeCode"]').selectOption('381');
+    await page.locator('[name="invoiceTypeCode"]').selectOption('381', { force: true }); // tipul stă după „Mai multe” (beta-95)
     await expect(groupOf(page, 'billingRefId')).toBeVisible();
-    await page.locator('[name="invoiceTypeCode"]').selectOption('380');
+    await page.locator('[name="invoiceTypeCode"]').selectOption('380', { force: true });
     await expect(groupOf(page, 'billingRefId')).toBeHidden();
     await page.getByRole('button', { name: 'Stornează' }).tap();
     await expect(groupOf(page, 'billingRefId')).toBeVisible();
@@ -182,7 +182,8 @@ test.describe('P2 — linii compacte, Defalcare TVA restransa', () => {
       const [x, y] = [await page.locator(`[data-m-sec="${a}"]`).boundingBox(), await page.locator(`[data-m-sec="${b}"]`).boundingBox()];
       return Math.round(y!.y - (x!.y + x!.height));
     };
-    expect(await gap('doc', 'supplier')).toBe(await gap('note', 'delivery'));
+    // din beta-95 Text adițional și Livrare goale sunt cipuri pe același rând: se măsoară de la rândul lor la cardul următor
+    expect(await gap('doc', 'supplier')).toBe(await gap('delivery', 'payment'));
   });
 
   test('"Adauga Articol" deschide linia noua', async ({ page }) => {

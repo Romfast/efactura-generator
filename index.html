@@ -7,7 +7,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' blob:">
     <title>Editor Factură Electronică</title>
     <link rel="stylesheet" href="./js/vendor/pikaday.min.css">
-    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-94">
+    <link rel="stylesheet" href="./styles/main.css?v=0.9-beta-95">
     <link rel="shortcut icon" href="./favicon.ico" type="image/x-icon" />
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
@@ -60,15 +60,6 @@
                             </div>
                         </div>
                         <div class="form-group">
-                            <label class="form-label">Tip Factură</label>
-                            <select class="form-input" name="invoiceTypeCode">
-                                <option value="380">380 — Factură comercială</option>
-                                <option value="381">381 — Notă de credit</option>
-                                <option value="384">384 — Factură corectată</option>
-                                <option value="389">389 — Autofactură</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
                             <label class="form-label">Data Emiterii</label>
                             <div class="date-input-container">
                                 <input type="text" class="form-input date-input num" inputmode="numeric" name="issueDate" placeholder="dd.mm.yyyy" maxlength="10" pattern="\d{2}.\d{2}.\d{4}">
@@ -85,6 +76,16 @@
                         <div class="form-group">
                             <label class="form-label">Monedă Factură</label>
                             <input type="text" class="form-input mono" name="documentCurrencyCode" value="RON" maxlength="3" style="text-align:left">
+                        </div>
+                        <!-- opțional (20.12.2026): aproape toate sunt 380; alt tip rămâne vizibil (mobile.js groupHasValue) -->
+                        <div class="form-group m-rare">
+                            <label class="form-label">Tip Factură</label>
+                            <select class="form-input" name="invoiceTypeCode">
+                                <option value="380">380 — Factură comercială</option>
+                                <option value="381">381 — Notă de credit</option>
+                                <option value="384">384 — Factură corectată</option>
+                                <option value="389">389 — Autofactură</option>
+                            </select>
                         </div>
                         <div class="form-group m-rare">
                             <label class="form-label">Monedă TVA (opțional)</label>
@@ -407,7 +408,7 @@
                 <a href="https://romfast.ro" target="_blank" rel="noopener" class="footer-logo-link" title="romfast.ro">
                     <img src="./assets/romfast_logo.png" alt="Romfast" class="footer-logo">
                 </a>
-                <span id="app-version">v0.9-beta-94</span>
+                <span id="app-version">v0.9-beta-95</span>
                 <button type="button" class="footer-privacy-btn" aria-expanded="false" aria-controls="privacyPanel">Date și confidențialitate</button>
                 <a href="https://romfast.ro/menu/aplicatii-online.html" target="_blank" rel="noopener">Aplicații online</a>
             </div>
@@ -428,7 +429,7 @@
     </div>
 
     <script src="./js/vendor/pikaday.min.js"></script>
-    <script type="module" src="./js/script.js?v=0.9-beta-94"></script> 
+    <script type="module" src="./js/script.js?v=0.9-beta-95"></script> 
 
 
 </body>

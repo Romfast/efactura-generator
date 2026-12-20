@@ -2,7 +2,7 @@ import { test, expect } from '../helpers/test';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { localOnly, openWithFixture, openApp, loadXmlFile, saveXml, xmlTexts, getField, readTotals, fx } from '../helpers/app';
+import { localOnly, openWithFixture, openApp, loadXmlFile, saveXml, xmlTexts, getField, readTotals, reveal, fx } from '../helpers/app';
 
 localOnly(test);
 
@@ -55,6 +55,7 @@ test.describe('nota de credit 381 scrisa ca CreditNote', () => {
   test('380, 384, 389 raman Invoice', async ({ page }) => {
     await openWithFixture(page, 'nota-credit-381.xml');
     for (const code of ['380', '384', '389']) {
+      await reveal(page.locator('[name="invoiceTypeCode"]'));
       await page.selectOption('[name="invoiceTypeCode"]', code);
       const { xml } = await saveXml(page);
       expect(xml).toMatch(/<Invoice\b/);

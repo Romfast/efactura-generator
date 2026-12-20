@@ -28,6 +28,13 @@ export function validateCIF(value) {
 
     let normalized = value.trim().toUpperCase();
 
+    // Cod TVA din altă țară (DE…, FR…): fără cifra de control românească, doar forma (prefix + 2–12 caractere)
+    if (/^[A-Z]{2}/.test(normalized) && !normalized.startsWith('RO')) {
+        return /^[A-Z]{2}[A-Z0-9+*]{2,12}$/.test(normalized.replace(/[\s\-]/g, ''))
+            ? { valid: true, message: '' }
+            : { valid: false, message: 'Cod TVA străin invalid: prefixul țării urmat de 2–12 litere sau cifre' };
+    }
+
     // Elimină prefixul RO
     if (normalized.startsWith('RO')) {
         normalized = normalized.slice(2).trim();

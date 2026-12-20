@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9-beta-95 - 20.12.2026
+
+### Changed
+- „Tip Factură” stă după „Mai multe” în Detalii Factură (aproape toate facturile sunt 380). Un alt tip (381 notă de credit, 384, 389) rămâne la vedere.
+- Telefon, pasul Verificare: secțiunile opționale goale (Text adițional, Livrare, Reduceri) sunt cipuri mici pe un rând, ca pe desktop; totalul încape pe ecran.
+
+### Fixed
+- Client din altă țară UE (livrare intracomunitară): codul TVA cu prefix străin (DE…, FR…) nu mai e „CIF invalid” și nu mai dă BR-RO-002; se verifică doar forma (prefix + 2–12 caractere). „Caută” spune că ANAF caută doar firme din România.
+- Validarea ANAF la client străin: ERRIdentif („nu a fost identificat cui cumparator”) e explicată: validarea ANAF nu are opțiunea extern; factura se trimite în SPV cu extern=DA.
+
 ## 0.9-beta-94 - 20.12.2026
 
 ### Fixed

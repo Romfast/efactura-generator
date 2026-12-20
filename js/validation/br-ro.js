@@ -11,7 +11,7 @@
  * Toate funcțiile sunt pure — fără acces DOM, fără efecte secundare.
  */
 
-import { validateCIF } from './cif.js?v=0.9-beta-70';
+import { validateCIF } from './cif.js?v=0.9-beta-95';
 import { validateIBAN } from './iban.js?v=0.9-beta-70';
 import { parseStrict } from '../numeric.js?v=0.9-beta-70';
 

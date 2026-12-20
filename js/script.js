@@ -1,7 +1,7 @@
 import { format2, formatDp, getRaw, markDirty, DP_PRICE, DP_RATE } from './numeric.js?v=0.9-beta-70';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-70';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-95';
 import { validateIBAN } from './validation/iban.js?v=0.9-beta-70';
-import { runBRRules } from './validation/br-ro.js?v=0.9-beta-94';
+import { runBRRules } from './validation/br-ro.js?v=0.9-beta-95';
 import { probeReceiver, sendErrorsTo, anafValidate, anafCifLookup, anafPdf } from './anaf.js?v=0.9-beta-74';
 import { _seqRead, _seqAdvanceIfUsed, _seqFormat } from './numbering.js?v=0.9-beta-81';
 import { formatXML, serializeXML } from './xml.js?v=0.9-beta-80';
@@ -13,14 +13,14 @@ import { inclVat, lineAmounts, validateMath } from './totals.js?v=0.9-beta-86';
 import { buildInvoicePdf } from './pdf.js?v=0.9-beta-70';
 import { getBranding, setBranding, MODELS, openBrandingDialog, onBrandingChange } from './branding.js?v=0.9-beta-76';
 import { InvoicePrintHandler } from './print.js?v=0.9-beta-87';
-import { _setFieldError, _clearFieldError, _wireCIFValidation, collectInvoiceDataForBR, _setCifNote, _updateBRPanel, anafReadable } from './br-panel.js?v=0.9-beta-94';
+import { _setFieldError, _clearFieldError, _wireCIFValidation, collectInvoiceDataForBR, _setCifNote, _updateBRPanel, anafReadable } from './br-panel.js?v=0.9-beta-95';
 import { createEmptyInvoice, fillXmlFromForm } from './xml-write.js?v=0.9-beta-87';
 import { S, _markDirty, _setXmlOrig } from './state.js?v=0.9-beta-88';
-import { _currentXMLString, setupInlineEditing, validateForm, updateAllVATTypes, addUnitCode, createUnitCodeOptionsHTML, addPaymentMeansRow, removePaymentMeansRow, addAllowanceCharge, removeAllowanceCharge, addLineItem, withoutEmptyLines, removeLineItem, handleLineItemChange, handleStorno, updateTotals, refreshTotals, setPricesInclVat, _syncInclVatToggle, displayVATBreakdown, addExchangeRateField } from './form.js?v=0.9-beta-94';
-import { parseXML, updateNoteCounter } from './xml-read.js?v=0.9-beta-94';
-import { handleFileSelect, _markActiveDirty, setupDragAndDrop } from './files.js?v=0.9-beta-94';
-import { _updateProfileButtons, saveSupplierProfile, useSupplierProfile, deleteSupplierProfile, _keepInclVatRaw, _restoreInclVatRaw, _checkYearRollover } from './new-invoice.js?v=0.9-beta-94';
-import { _showSuggest, _hideCatalogDropdown, _initCatalogAutocomplete } from './suggest.js?v=0.9-beta-94';
+import { _currentXMLString, setupInlineEditing, validateForm, updateAllVATTypes, addUnitCode, createUnitCodeOptionsHTML, addPaymentMeansRow, removePaymentMeansRow, addAllowanceCharge, removeAllowanceCharge, addLineItem, withoutEmptyLines, removeLineItem, handleLineItemChange, handleStorno, updateTotals, refreshTotals, setPricesInclVat, _syncInclVatToggle, displayVATBreakdown, addExchangeRateField } from './form.js?v=0.9-beta-95';
+import { parseXML, updateNoteCounter } from './xml-read.js?v=0.9-beta-95';
+import { handleFileSelect, _markActiveDirty, setupDragAndDrop } from './files.js?v=0.9-beta-95';
+import { _updateProfileButtons, saveSupplierProfile, useSupplierProfile, deleteSupplierProfile, _keepInclVatRaw, _restoreInclVatRaw, _checkYearRollover } from './new-invoice.js?v=0.9-beta-95';
+import { _showSuggest, _hideCatalogDropdown, _initCatalogAutocomplete } from './suggest.js?v=0.9-beta-95';
 
 // Global variables
 
@@ -533,6 +533,11 @@ window.lookupCif = async function(party) {
     const cif = (cifInput.value || '').trim();
     if (!cif) {
         showToast('Introduceți un CIF/CUI în câmpul Cod TVA mai întâi.', 'warning');
+        return;
+    }
+
+    if (/^(?!RO)[A-Z]{2}/i.test(cif)) {
+        showToast('ANAF caută doar firme din România.', 'warning', 'Completați datele clientului străin manual.');
         return;
     }
 

@@ -1,6 +1,6 @@
 import { test, expect, Page } from '../helpers/test';
 import * as fs from 'fs';
-import { localOnly, openWithFixture } from '../helpers/app';
+import { localOnly, openWithFixture, setField } from '../helpers/app';
 
 localOnly(test);
 
@@ -81,6 +81,31 @@ test.describe('validare / PDF ANAF (receiver simulat)', () => {
     await expect(t).toContainText('BR-CO-26: In order for the buyer to automatically identify a supplier, the Seller identifier shall be present.');
     await expect(t).not.toContainText('tipAssert');
     await expect(t).not.toContainText('[BR-CO-26]');
+  });
+
+  // 20.12.2026: client din UE (livrare intracomunitară) cu cod TVA DE… era „CIF invalid: conține caractere nepermise”
+  test('client străin (DE…): codul TVA e valid, „Caută” nu întreabă ANAF, ERRIdentif explicat', async ({ page }) => {
+    await setup(page);
+    await page.locator('[name="customerCountry"]').selectOption('DE');
+    await setField(page, 'customerVAT', 'DE123456788');
+    await expect(page.locator('[name="customerVAT"]')).not.toHaveAttribute('aria-invalid', 'true');
+    expect(await page.locator('#br-panel-body .br-panel__item-code').allTextContents()).not.toContain('BR-RO-002');
+    await setField(page, 'customerVAT', 'DE1');
+    await expect(page.locator('[name="customerVAT"]')).toHaveAttribute('aria-invalid', 'true');
+    await setField(page, 'customerVAT', 'DE123456788');
+
+    let lookups = 0;
+    await page.route(/receiver\.php\?action=cif/, route => { lookups++; return route.fulfill({ json: {} }); });
+    await page.locator('#btnLookupCustomerCif').click();
+    await expect(page.locator('.toast-warning')).toContainText('ANAF caută doar firme din România');
+    expect(lookups).toBe(0);
+
+    await page.route(/receiver\.php\?action=validate/, route => route.fulfill({
+      json: { stare: 'nok', Messages: [{ message: 'tipAssert=E; codEroare=ERRIdentif; textEroare=nu a fost identificat cui cumparator' }] },
+    }));
+    await page.locator('#btnValidateAnaf').click();
+    await expect(page.locator('.toast-error')).toContainText('ERRIdentif: ANAF nu găsește clientul străin în registrul român');
+    await expect(page.locator('.toast-error')).toContainText('extern=DA');
   });
 
   test('Validare ANAF: raspuns fara "stare" (ex. Unauthorized) nu e "Factura valida"', async ({ page }) => {

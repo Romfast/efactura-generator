@@ -167,6 +167,10 @@ Verificare vizuala: `visual/visual.spec.ts` (vezi sectiunea de la sfarsit).
 | 126 | Matrice categorii TVA la ANAF real (beta-94): 7 categorii × furnizor cu/fără RO × client cu/fără RO = 28; aplicația fără erori ⇔ ANAF ok. A găsit BR-E-10 (E fără motiv). Pică pe beta-93 (4 cazuri E) | anaf-categorii (28) |
 | 127 | Țară: „România (RO)”, „Germania (DE)”, ordonate după nume, pe furnizor / client / livrare; XML-ul păstrează codul. Pică pe beta-93 | tari (1) |
 | 128 | Validare ANAF: mesajul real (tipAssert…codEroare…textEroare) devine „cod: mesajul aplicației” sau textul curat, câte unul pe rând. Pică pe beta-93 | anaf-mocked (1) |
+| 129 | Tip Factură după „Mai multe” (beta-95): 380 ascuns, apare la „Mai multe”; 381 la vedere cu „Mai multe” închis; 1280 și 412. Pică pe beta-94 | tip-factura (2) |
+| 130 | Client străin (DE…): cod TVA valid, fără BR-RO-002, „Caută” fără cerere ANAF, ERRIdentif explicat (beta-95). Pică pe beta-94 | anaf-mocked (1) |
+| 131 | Matricea TVA la ANAF real cu client din UE (DE123456788, Germania): 42 combinații; aplicația == ANAF fără ERRIdentif, fără erori la câmpuri | anaf-categorii (42) |
+| 132 | Telefon 412, Verificare: opționalele goale = cipuri pe un rând (<60px), clic deschide secțiunea întreagă. Pică pe beta-94 | verificare-cipuri (1) |
 
 ## Fara CDN (E0, `fara-cdn.spec.ts`, toate cererile catre alte domenii blocate)
 

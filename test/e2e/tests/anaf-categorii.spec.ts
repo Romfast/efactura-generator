@@ -21,7 +21,7 @@ async function fillDelivery(page: Page) {
   await setField(page, 'deliverySubdivision', 'DE-HH');
 }
 
-// 20.12.2026: matricea tipurilor de TVA. Pentru fiecare categorie × furnizor cu/fără RO × client cu/fără RO:
+// 20.12.2026: matricea tipurilor de TVA. Pentru fiecare categorie × furnizor cu/fără RO × client cu/fără RO / din UE:
 // „fără erori în aplicație” trebuie să însemne „ANAF acceptă”, iar o respingere ANAF trebuie să apară și în aplicație
 // (așa a scăpat BR-IC-02: K cu client fără prefix arăta „fără erori”, ANAF respingea).
 const blocking = (page: Page) =>
@@ -36,19 +36,37 @@ const formXml = (page: Page) => page.evaluate(() => {
 });
 
 test.describe('matrice categorii TVA: aplicația și ANAF spun același lucru', () => {
+  // clientul: român cu / fără RO și firmă din altă țară UE (cod TVA DE…, țara Germania) — cazul real la K (20.12.2026)
+  const CUSTOMERS = [
+    { vat: 'RO12345674' },
+    { vat: '12345674' },
+    { vat: 'DE123456788', country: 'DE', city: 'Hamburg' },
+  ];
   for (const cat of ['S', 'Z', 'E', 'AE', 'K', 'G', 'O']) {
     for (const sup of ['RO76543210', '76543210']) {
-      for (const cus of ['RO12345674', '12345674']) {
-        test(`${cat} · furnizor ${sup} · client ${cus}`, async ({ page, request }) => {
+      for (const cus of CUSTOMERS) {
+        test(`${cat} · furnizor ${sup} · client ${cus.vat}`, async ({ page, request }) => {
           await openWithFixture(page);
           await setAllLines(page, cat);
           if (cat === 'K') await fillDelivery(page);
           await setField(page, 'supplierVAT', sup);
-          await setField(page, 'customerVAT', cus);
+          if (cus.country) {
+            await page.locator('[name="customerCountry"]').selectOption(cus.country);
+            await setField(page, 'customerCity', cus.city!);
+          }
+          await setField(page, 'customerVAT', cus.vat);
           await recalc(page);
           const local = await blocking(page);
+          // și câmpurile: nicio eroare la câmp (ex. „CIF invalid” sub Cod TVA) când ANAF acceptă
+          const fieldErrs = await page.locator('#invoiceForm .invalid[name]').evaluateAll(els => els.map(e => (e as HTMLInputElement).name));
           const r = await anafValidate(request, await formXml(page));
-          expect(local.length === 0, `aplicația: [${local.join(', ')}] · ANAF ${r.stare}:\n${fmt(r)}`).toBe(r.stare === 'ok');
+          const msg = `aplicația: [${local.join(', ')}] câmpuri: [${fieldErrs.join(', ')}] · ANAF ${r.stare}:\n${fmt(r)}`;
+          // clientul străin: validarea ANAF caută CUI-ul în registrul român (ERRIdentif), la trimitere ROA pune extern=DA;
+          // restul regulilor trebuie să fie aceleași în aplicație și la ANAF
+          const anafErrs = r.errors.filter(e => !(cus.country && e.cod === 'ERRIdentif'));
+          if (cus.country && anafErrs.length === 0) expect(r.errors.map(e => e.cod), msg).toEqual(['ERRIdentif']);
+          expect(local.length === 0, msg).toBe(anafErrs.length === 0);
+          if (anafErrs.length === 0) expect(fieldErrs, msg).toEqual([]);
         });
       }
     }

@@ -1,10 +1,10 @@
 // Erorile: pe câmp (CIF / IBAN la ieșirea din câmp) și panoul BR/CIUS-RO (regulile din validation/br-ro.js pe datele formularului).
 // Nu depinde de script.js. Mutat din script.js (beta-87, docs/plan-script-split.md pasul 3).
 import { getRaw } from './numeric.js?v=0.9-beta-70';
-import { validateCIF } from './validation/cif.js?v=0.9-beta-70';
+import { validateCIF } from './validation/cif.js?v=0.9-beta-95';
 import { validateIBAN } from './validation/iban.js?v=0.9-beta-70';
-import { runBRRules, BR_RULES } from './validation/br-ro.js?v=0.9-beta-94';
-import { mobileRefresh, revealField } from './mobile.js?v=0.9-beta-79';
+import { runBRRules, BR_RULES } from './validation/br-ro.js?v=0.9-beta-95';
+import { mobileRefresh, revealField } from './mobile.js?v=0.9-beta-95';
 import { _escapeHtml } from './dom.js?v=0.9-beta-87';
 import { inclVat, lineAmounts, isEmptyLineItem } from './totals.js?v=0.9-beta-86';
 
@@ -344,6 +344,10 @@ export function anafReadable(messages) {
         const rule = code && BR_RULES.find(r => r.code === code);
         if (rule) {
             try { text = typeof rule.message === 'function' ? rule.message(d) : rule.message; } catch { /* textul ANAF */ }
+        }
+        // client cu cod TVA străin: validarea ANAF caută CUI-ul în registrul român; la trimitere ROA pune extern=DA
+        if (code === 'ERRIdentif' && /^(?!RO)[A-Z]{2}/i.test((d?.customerVAT || '').trim())) {
+            text = 'ANAF nu găsește clientul străin în registrul român. Validarea ANAF nu are opțiunea extern; factura se trimite în SPV cu extern=DA.';
         }
         return code ? `${code}: ${text}` : text;
     });
